@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 import xml.parsers.expat
 
 MAX_BYTES = 80 << 20
+SOUNDS = (".mp3", ".wav", ".m4a", ".ogg", ".opus", ".flac", ".aac", ".wma", ".webm", ".mp4", ".mkv", ".mov")
 PART_MAX = 64 << 20       # an Office part's text once unpacked, and all of a file's parts together
 ARCHIVE_MAX = 256 << 20
 SCAN_PAGES = 6
@@ -227,6 +228,9 @@ def extract(name, data):
         p.feed(_decode(data))
         text = re.sub(r"\n\s*\n+", "\n\n", "".join(p.out)).strip()
         out = {"kind": "html", "pages": 0, "text": text, "images": [], "note": ""}
+    elif ext in SOUNDS:
+        import speech
+        out = speech.transcribe(name, data)
     elif ext in (".doc", ".xls", ".ppt"):
         raise ValueError("il vecchio formato %s non si legge: salvalo come %sx o PDF" % (ext, ext))
     else:

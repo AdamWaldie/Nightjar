@@ -24,6 +24,7 @@ sys.path.insert(0, str(PAGE.parent))
 try:
     import brand
     import projects
+    import speech
     import tools
     from server import Handler
 finally:
@@ -392,6 +393,47 @@ class LoginTest(Served):
         for _ in range(10):
             self.call("/login", {"password": "wrong"})
         self.assertEqual(self.call("/login", {"password": self.password})[0], 429)
+
+
+class SpeechTest(Served):
+    def installed(self, kind):
+        folder = self.home / kind
+        folder.mkdir()
+        (folder / "model.bin").write_bytes(b"x")
+        (self.home / "home" / "speech" / "lib").mkdir(parents=True, exist_ok=True)
+        (self.home / "home" / "speech" / "lib" / "installed.txt").write_text(speech.wanted(), encoding="utf-8")
+        (self.home / "home" / "speech" / (kind + ".json")).write_text(json.dumps({"path": str(folder)}))
+
+    def test_a_recording_becomes_text(self):
+        sound = {"X-File-Name": "call.mp3", "Content-Type": "application/octet-stream"}
+        code, d = self.call("/doc/extract", b"sound", sound)
+        self.assertEqual((code, "not installed" in d["error"]), (400, True))
+        self.installed("listen")
+        with mock.patch.object(speech, "work", return_value={"text": "[0:00] Hello", "language": "en", "seconds": 61.2}) as work:
+            self.assertEqual(self.call("/doc/extract", b"sound", sound)[1]["text"], "[0:00] Hello")
+        self.assertFalse(os.path.exists(work.call_args[0][0]["file"]))      # the copy is removed
+        with mock.patch.object(speech, "wanted", return_value="newer versions"):
+            self.assertFalse(self.call("/speech")[1]["listen"]["ready"])
+
+    def test_the_translation_tool(self):
+        call = {"text": "Uno. Due.\n\nTre", "source": "it-IT", "target": "swh_Latn"}
+        with self.assertRaises(ValueError):       # not offered before it is installed
+            tools.prepare("translate_text", call, None, False, True)
+        self.installed("translate")
+        with mock.patch.object(speech, "work", return_value={"text": "ok"}) as work:
+            self.assertEqual(tools.prepare("translate_text", call, None, False, True).go(None), "ok")
+        job = work.call_args[0][0]
+        self.assertEqual((job["from"], job["to"], job["lines"]), ("ita_Latn", "swh_Latn", ["Uno.", "Due.", "", "Tre"]))
+        with self.assertRaises(ValueError):
+            tools.prepare("translate_text", dict(call, target="../x"), None, False, True)
+
+    def test_an_install_that_fails_says_why(self):
+        self.assertEqual(self.call("/speech", {"kind": "listen"}, {"X-Colibri-UI": "0"})[0], 403)
+        with mock.patch.object(speech.subprocess, "run", return_value=mock.Mock(returncode=1, stdout=b"no network")):
+            self.call("/speech", {"kind": "listen"})
+            self.until(lambda: self.call("/speech")[1]["listen"]["error"])
+        d = self.call("/speech")[1]["listen"]
+        self.assertEqual((d["ready"], d["installing"], d["error"]), (False, False, "no network"))
 
 
 class BrandTest(Served):

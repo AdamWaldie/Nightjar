@@ -873,7 +873,8 @@ def hub_screen(text, step, hub_sources):
 
 def model_words(choice, hub_sources=None):
     if choice.get("model_path"):
-        return os.path.basename(choice["model_path"].rstrip("/\\"))
+        import model_library
+        return model_library.ollama_name(choice["model_path"]) or os.path.basename(choice["model_path"].rstrip("/\\"))
     if choice.get("model"):
         try:
             import setup_catalog
@@ -931,17 +932,36 @@ def bind_host(access):
 
 
 def import_own(path):
-    """A folder as it is; a GGUF linked into a model folder next to it (as `coli import` does), once."""
+    """A folder as it is; a GGUF linked into a model folder next to it (as `coli import` does), once. One of Ollama's
+    is linked in colibri's models folder: Ollama clears what it does not know out of its own."""
     if os.path.isdir(path):
         return path
+    import model_library
+    import setup_flow
     stem = re.sub(r"-\d{5}-of-\d{5}$", "", os.path.splitext(os.path.basename(path))[0])
     out = os.path.join(os.path.dirname(path), stem + ".colibri")
-    if os.path.isfile(os.path.join(out, "gguf.json")) or os.path.isfile(os.path.join(out, "config.json")):
+    name = model_library.ollama_name(path)
+    if name:
+        out = model_library.import_target({"name": name}, setup_flow.models_root_for(None))
+        try:        # the tag may have been pulled again since: another blob
+            with open(os.path.join(out, "gguf.json"), encoding="utf-8") as f:
+                if os.path.samefile(json.load(f)["gguf"], path):
+                    return out
+        except (OSError, ValueError, KeyError):
+            pass
+    elif os.path.isfile(os.path.join(out, "gguf.json")) or os.path.isfile(os.path.join(out, "config.json")):
         return out
     rc = subprocess.call([sys.executable, os.path.join(HERE, "tools", "gguf_import.py"), path, out, "--mode", "link"],
                          stdout=subprocess.DEVNULL)
     if rc != 0:
         raise LaunchError(f"{path}: the GGUF could not be imported (`coli import {path}` shows why)")
+    if name:        # the file's own name can be anything ("Source")
+        config = os.path.join(out, "config.json")
+        with open(config, encoding="utf-8") as f:
+            cfg = json.load(f)
+        cfg.setdefault("colibri_gguf", {})["name"] = name
+        with open(config, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=1)
     return out
 
 

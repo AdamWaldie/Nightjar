@@ -62,7 +62,8 @@ WRITING = [
 
 def schemas(folder, soc, worker):
     out = (READING + (WRITING if worker else [])) if folder else []
-    return out + (soctools.schemas(bool(folder)) if soc else [])
+    import speech       # it uses this module
+    return out + (soctools.schemas(bool(folder)) if soc else []) + speech.schemas()
 
 
 def cut(text, n):
@@ -154,6 +155,10 @@ def prepare(name, args, folder, soc, worker):
     if name in soctools.NAMES:
         label, go = soctools.prepare(name, args, (lambda p: inside(folder, p)) if folder else None)
         return Call("read", lambda R: go(), label=label)
+    if name == "translate_text":
+        import speech
+        label, go = speech.prepare(args)
+        return Call("read", lambda R: go(), label=label)
     return {"list_files": list_files, "read_file": read_file, "search_files": search_files, "write_file": write_file,
             "edit_file": edit_file, "run_command": run_command}[name](args, folder)
 
@@ -200,7 +205,7 @@ def load(path):
 
 def text_of(path):
     data = load(path)
-    if path.lower().endswith(DOCUMENTS):
+    if path.lower().endswith(DOCUMENTS + docs.SOUNDS):
         return docs.extract(os.path.basename(path), data)["text"]
     if b"\0" in data[:4096] and data[:2] not in (b"\xff\xfe", b"\xfe\xff"):
         raise ValueError("a binary file")

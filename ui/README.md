@@ -60,6 +60,10 @@ who can reach the proxy may use the key.
   holds one at a time, so it is restarted between them. It needs a model that calls tools well.
 - **A password**: `COLI_UI_PASSWORD` (12 characters or more) puts a login before everything. Projects answer
   only this machine or a login, whatever `--allow-remote-ui` says.
+- **Speech and translation** (`speech.py`, Settings): Whisper large-v3 turns an attached recording into text and
+  NLLB-200 gives a project's threads `translate_text`. Neither is installed until asked for: the library's exact
+  versions are in `speech-requirements.txt`, the models go to the Hugging Face cache, or are used from it. Both run
+  on the CPU. NLLB's licence (CC BY-NC 4.0) does not allow commercial use.
 - **Its look**: the name and the tagline are in `brand.py` and can be changed in Settings, the logo is
   `logo.png`, the colours are the `--accent` values at the top of `index.html`.
 - **Language**: the page is in nine languages, and the model is told the user's: the page's, or an

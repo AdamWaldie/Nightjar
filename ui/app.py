@@ -11,6 +11,7 @@ measured against each other, the server, the access. Standard library only.
     GET  /app/state                   the setup, the server, its addresses and key, the launch in progress
     GET  /app/machine                 this computer, as the Start screen says it
     GET  /app/models?q=TEXT           the Model screen's rows (q: the search)
+    GET  /app/local                   the GGUFs Ollama, LM Studio and the Hugging Face cache hold on this computer
     GET  /app/versions?source=KEY     a GGUF model's versions, each judged on this computer
     GET  /app/hub?q=TEXT              the Hub's GGUF repositories for TEXT
     POST /app/hub {repo}              that repository as a model (its architecture read from the file's header)
@@ -56,6 +57,7 @@ if COLI_DIR not in sys.path:
 import connect  # noqa: E402
 import launch  # noqa: E402
 import launch_models  # noqa: E402
+import model_library  # noqa: E402
 import screens  # noqa: E402
 import setup_catalog  # noqa: E402
 import setup_flow  # noqa: E402
@@ -252,7 +254,7 @@ def clean_choice(raw):
         p = os.path.abspath(os.path.expanduser(choice["model_path"].strip().strip('"')))
         if not os.path.exists(p):
             raise ValueError(f"{p}: not found")
-        if os.path.isfile(p) and not p.lower().endswith(".gguf"):
+        if os.path.isfile(p) and not p.lower().endswith(".gguf") and not model_library.ollama_name(p):
             raise ValueError(f"{p}: a model folder, or a .gguf file")
         choice.update(model_path=p, model=None, source=None, version=None)
     if choice.get("data_dir"):
@@ -288,7 +290,7 @@ def plan(raw):
                    gb=round((v["bytes"] + v["extra_bytes"]["mtp"]) / GB, 1),
                    vision_gb=round(v["extra_bytes"]["vision"] / GB, 1))
     elif choice.get("model_path"):
-        out.update(name=os.path.basename(choice["model_path"].rstrip("/\\")), gb=0)
+        out.update(name=launch.model_words(choice), gb=0)
     if not choice.get("model_path"):
         folder = choice.get("data_dir") or setup_flow.models_root_for(entry, None)
         free = launch._free_under(folder)
@@ -956,6 +958,9 @@ def get(path, q):
         if machine() is None and q.get("wait") != "1":
             return 200, {"ready": False, "error": MACHINE["error"]}
         return 200, dict(model_items(q.get("q", "")), ready=True)
+    if path == "/app/local":
+        return 200, {"rows": [{k: r[k] for k in ("source", "name", "path", "size", "runs", "arch")}
+                              for r in model_library.elsewhere()]}
     if path == "/app/versions":
         return 200, versions(q["source"])
     if path == "/app/hub":

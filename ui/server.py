@@ -15,7 +15,7 @@ this machine, else a models service on the engine's machine (--models-backend);
 with neither it answers 404 and the page says the feature is not available.
 /projects/ is the coordinator and its worker threads (ui/projects.py): they change files and run
 commands, so they answer only a caller on this machine or one that gave the password.
-/brand and /brand/logo are the build's name and logo (ui/brand.py).
+/brand and /brand/logo are the build's name and logo (ui/brand.py), /speech the speech and translation models (ui/speech.py).
 COLI_UI_PASSWORD puts a login in front of everything here, for a server reached over a network.
 /app/ is what `colibri launch` does, for the page (ui/app.py): a model chosen, set up,
 served and shared on this machine, without a terminal (the desktop app's screens). It
@@ -28,7 +28,7 @@ import argparse, hmac, ipaddress, json, os, secrets, sys, threading, time, urlli
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import agents, brand, docs, projects, responses_shim, web   # noqa: E402
+import agents, brand, docs, projects, responses_shim, speech, web   # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROXIED = ("/v1/", "/health", "/profile", "/experts", "/power")
@@ -542,10 +542,12 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
 
     def _brand(self, path):
-        """/brand (its name: the login page shows it too; a POST changes it) and /brand/logo"""
+        """/brand (its name: the login page shows it too; a POST changes it), /brand/logo and /speech"""
         if self.command == "GET":
             if path == "/brand":
                 return self._json(200, brand.brand())
+            if path == "/speech":
+                return self._json(200, speech.status())
             if path != "/brand/logo":
                 return self._json(404, {"error": "no such route"})
             with open(brand.LOGO, "rb") as f:
@@ -564,7 +566,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(413 if n > 65536 else 403, {"error": "not allowed, or too large"})
         try:
             d = json.loads(self.rfile.read(n))
-            return self._json(200, brand.set_brand(d if isinstance(d, dict) else {}))
+            d = d if isinstance(d, dict) else {}
+            return self._json(200, speech.install(d.get("kind")) if path == "/speech" else brand.set_brand(d))
         except (ValueError, OSError) as e:
             return self._json(400, {"error": str(e)[:400]})
 
@@ -638,7 +641,7 @@ class Handler(BaseHTTPRequestHandler):
             self._app()
         elif path.startswith(PROJECTS):
             self._projects(path)
-        elif path.split("/")[1] == "brand":
+        elif path.split("/")[1] in ("brand", "speech"):
             self._brand(path)
         elif self.command == "GET":
             self._static()

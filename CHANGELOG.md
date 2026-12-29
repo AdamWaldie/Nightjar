@@ -14,6 +14,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   that come with colibri (`c/skills.d`); five security models on the Models page and in `colibri launch`.
 - **Reviewed updates.** The engines come only from the release named in `APPROVED_RELEASE`; the installers install the
   copy of the repository they are in, and `colibri update` never brings upstream's app (`docs/updates.md`).
+- **Models already on the computer.** The start page lists what Ollama (also in `<drive>:\ollama`), LM Studio and the
+  Hugging Face cache hold, and runs it where it is. Qwen3.5-4B and three Huihui models can be downloaded too.
+- **Speech to text and translation**, installed on request: Whisper large-v3 turns an attached recording into text,
+  NLLB-200 gives a project's threads a translation tool (its licence is non-commercial).
 - **Its own look.** The Cybanetix logo and colours, and a name that can be changed in Settings.
 - **On a server.** `docker/compose.app.yml` runs the page with a password (`COLI_UI_PASSWORD`, `docs/cloud.md`).
 - **The user's language.** The model is told it: the page's, or an answer language chosen in Settings.

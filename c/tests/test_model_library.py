@@ -81,8 +81,8 @@ class Scanning(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def ollama(self, name, tag, arch, namespace="library"):
-        store = os.path.join(self.home, ".ollama", "models")
+    def ollama(self, name, tag, arch, namespace="library", store=None):
+        store = store or os.path.join(self.home, ".ollama", "models")
         digest = "sha256:" + hashlib.sha256(f"{namespace}/{name}:{tag}".encode()).hexdigest()
         write(os.path.join(store, "blobs", digest.replace(":", "-")), gguf_bytes(arch, tokens=3))
         data = {"layers": [{"mediaType": "application/vnd.ollama.image.template", "digest": "sha256:" + "0" * 64},
@@ -144,6 +144,30 @@ class Scanning(unittest.TestCase):
         store = os.path.join(self.home, "elsewhere")
         self.assertEqual(model_library.ollama_root({"OLLAMA_MODELS": store}, self.home), store)
         self.assertEqual(model_library.ollama_root({}, self.home), os.path.join(self.home, ".ollama", "models"))
+
+    def test_an_ollama_store_on_another_drive(self):
+        store = os.path.join(self.home, "ollama")        # D:\\ollama
+        self.ollama("qwen3.5", "4b", "qwen35", store=store)
+        row, = model_library.elsewhere(env={}, home=self.home, drives=[self.home])
+        self.assertEqual((row["name"], row["runs"]), ("qwen3.5:4b", "import"))
+        self.assertEqual(model_library.ollama_name(row["path"]), "qwen3.5:4b")
+        self.assertIsNone(model_library.ollama_name(os.path.join(self.home, "blobs", "x.gguf")))
+        import launch
+        import setup_flow
+        write(os.path.join(self.root, "qwen3.5-4b-gguf", "config.json"), b'{"colibri_gguf": {"name": "Source"}}')
+        with mock.patch.object(setup_flow, "models_root_for", lambda entry: self.root), \
+                mock.patch.object(launch.subprocess, "call", return_value=0) as run:
+            out = launch.import_own(row["path"])
+            self.assertEqual(out, os.path.join(self.root, "qwen3.5-4b-gguf"))      # never in Ollama's own folder
+            with open(os.path.join(out, "config.json"), encoding="utf-8") as f:
+                self.assertEqual(json.load(f)["colibri_gguf"]["name"], "qwen3.5:4b")
+            write(os.path.join(out, "gguf.json"), json.dumps({"gguf": row["path"]}).encode())
+            launch.import_own(row["path"])
+            self.assertEqual(run.call_count, 1)
+            write(os.path.join(out, "gguf.json"), json.dumps({"gguf": store}).encode())      # pulled again since
+            launch.import_own(row["path"])
+            self.assertEqual(run.call_count, 2)
+        self.assertEqual(launch.model_words({"model_path": row["path"]}), "qwen3.5:4b")
 
     def test_hugging_face_cache_from_the_environment(self):
         roots = {p for _s, p in model_library.other_roots({"HF_HOME": "/hf"}, self.home)}
