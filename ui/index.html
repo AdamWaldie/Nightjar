@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Colibrì</title>
+<title>Nightjar</title>
 <link rel="icon" type="image/png" href="/brand/logo">
 <!--
   Colibrì: design preview with the pixel mascot (static, no server connected).
@@ -83,7 +83,7 @@ button{font:inherit;color:inherit}
 .nav{display:flex;flex-direction:column;min-width:0;overflow:hidden;background:var(--surface);border-right:1px solid var(--line)}
 .app:not([data-nav="open"]) .nav{border-right:0}
 .nav__top{display:flex;align-items:center;gap:10px;height:60px;padding:0 14px 0 18px;flex:none}
-.nav__brand{font-family:"Bytesized",var(--mono);font-size:28px;line-height:1;flex:1;margin-top:-3px;white-space:nowrap}
+.nav__brand{font-size:20px;font-weight:600;line-height:1.1;flex:1;white-space:nowrap}
 .nav__scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:6px 12px 14px;display:flex;flex-direction:column;gap:6px;min-width:var(--nav-w)}
 .nav-new{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;border:0;border-radius:13px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:14px;cursor:pointer;margin-bottom:12px;white-space:nowrap}
 .nav-new:hover{background:var(--accent-hover)}
@@ -101,7 +101,7 @@ button{font:inherit;color:inherit}
 
 .main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
 .top{display:flex;align-items:center;gap:12px;height:60px;flex:none;padding:0 18px}
-.top__brand{font-family:"Bytesized",var(--mono);font-size:22px;font-weight:400;line-height:1;margin-top:-2px}
+.top__brand{font-size:16px;font-weight:600;line-height:1}
 .top__sep{width:1px;height:20px;background:var(--line)}
 .top__title{color:var(--ink-muted);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .top__spacer{flex:1}
@@ -797,7 +797,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
     <button class="railbtn" data-view="settings" data-tip="Impostazioni"><svg class="ic"><use href="#i-gear"/></svg></button>
   </nav>
   <aside class="nav" aria-label="Menu">
-    <div class="nav__top"><img class="nav__logo" src="/brand/logo" alt=""><span class="nav__names" data-noi18n><span class="nav__brand">colibri</span><small id="tagline"></small></span><button class="btn-icon" id="navClose" title="Chiudi"><svg class="ic"><use href="#i-panel"/></svg></button></div>
+    <div class="nav__top"><img class="nav__logo" src="/brand/logo" alt=""><span class="nav__names" data-noi18n><span class="nav__brand">Nightjar</span><small id="tagline"></small></span><button class="btn-icon" id="navClose" title="Chiudi"><svg class="ic"><use href="#i-panel"/></svg></button></div>
     <div class="nav__scroll">
       <button class="nav-new" id="newProj"><svg class="ic"><use href="#i-folder"/></svg>Nuovo progetto</button>
       <button class="nav-new nav-new--quiet" id="newChat"><svg class="ic"><use href="#i-plus-c"/></svg>Nuova chat</button>
@@ -814,7 +814,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
   <main class="main">
     <header class="top">
       <button class="btn-icon" id="navToggle" title="Menu"><svg class="ic"><use href="#i-panel"/></svg></button>
-      <span class="top__brand" data-noi18n>Colibrì</span><span class="top__sep"></span><span class="top__title" id="topTitle">Nuova chat</span>
+      <span class="top__brand" data-noi18n>Nightjar</span><span class="top__sep"></span><span class="top__title" id="topTitle">Nuova chat</span>
       <span class="top__spacer"></span>
       <span style="position:relative"><button class="chip" id="chipModel"><svg class="ic ic--sm"><use href="#i-chip"/></svg><span id="chipModelName">Qwen3.8-Flash-Next</span><svg class="ic ic--sm muted"><use href="#i-chev"/></svg></button></span>
       <span class="pill" id="pill" data-s="idle"><i></i><span id="pillText">Pronto</span></span>
@@ -1994,17 +1994,20 @@ function i18nPats(){if(I18N_PAT[LANG])return I18N_PAT[LANG];const D=I18N[LANG]||
   for(const k in D)if(k.includes('{s}'))out.push([new RegExp('^'+k.split('{s}').map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('(.+?)')+'$','s'),D[k]]);
   return I18N_PAT[LANG]=out}
 /* what a conversation holds: the answer, its reasoning, the user's text, the tools' and the web's steps */
+let BRAND={name:'Nightjar',tagline:''};      /* ui/brand.py's */
+/* the page's own sentences say this build's name: a name inside a path, an address, a model's id or a user's words stays */
+const named=(src,out)=>out!==src||src.trim() in I18N.en?out.replace(/(?<![\w.\/\\-])[Cc]olibr[iì](?![\w\/\\]|\.\w|-[a-z0-9])/g,()=>BRAND.name):out;
 const I18N_SKIP='script,style,svg,.md,.thinking__body,.msg-user,.lv-steps,.wsteps,pre,code,textarea,[data-noi18n]';
 const I18N_ATTRS=['title','placeholder','data-tip','aria-label'];
 /* node -> {src: its Italian, out: what this script wrote}; an element -> {attr: {src, out}} */
 const i18nText=new WeakMap(),i18nAttr=new WeakMap();
 function trNode(n,again){const p=n.parentElement;if(!p||p.closest(I18N_SKIP))return;const v=n.nodeValue,r=i18nText.get(n);
   let src=v;if(r&&v===r.out){if(!again)return;src=r.src}   /* the page wrote anything else: that is the new source */
-  const t=tr(src);i18nText.set(n,{src,out:t});if(t!==v)n.nodeValue=t}
+  const t=named(src,tr(src));i18nText.set(n,{src,out:t});if(t!==v)n.nodeValue=t}
 function trEl(el,again){const sk=el.tagName==='TEXTAREA'?el.parentElement:el;if(sk&&sk.closest(I18N_SKIP))return;   /* a textarea: its placeholder and title, never what it holds */let m=i18nAttr.get(el);if(!m){m={};i18nAttr.set(el,m)}
   for(const a of I18N_ATTRS){const v=el.getAttribute(a);if(!v)continue;const r=m[a];let src=v;
     if(r&&v===r.out){if(!again)continue;src=r.src}
-    const t=tr(src);m[a]={src,out:t};if(t!==v)el.setAttribute(a,t)}}
+    const t=named(src,tr(src));m[a]={src,out:t};if(t!==v)el.setAttribute(a,t)}}
 function trTree(r,again){const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))trNode(n,again);
   if(r.querySelectorAll)r.querySelectorAll('[title],[placeholder],[data-tip],[aria-label]').forEach(e=>trEl(e,again));if(r.nodeType===1)trEl(r,again)}
 const I18N_RENDER=[];   /* the page's renderers that format numbers: run again on a change of language */
@@ -3039,10 +3042,10 @@ function dropProj(p){if(!confirm(tr('Elimino il progetto con tutti i suoi thread
 $('#projDel').onclick=()=>dropProj(projEdit);$('#projArch').onclick=()=>{$('#mProj').classList.remove('open');pDo('update',{id:projEdit.id,archived:!projEdit.archived})};
 
 /* ================================================= the name and the tagline (ui/brand.py) */
-let BRAND={name:'colibri',tagline:''};
-async function brand(b){try{BRAND=b||await jget('/brand')}catch(e){return}
+async function brand(b){const was=BRAND.name;try{BRAND=b||await jget('/brand')}catch(e){return}
+  if(BRAND.name!==was)trTree(document.body,true);
   document.title=BRAND.name;$('#tagline').textContent=BRAND.tagline;$('#brandName').value=BRAND.name;$('#brandTag').value=BRAND.tagline;
-  for(const e of $$('.top__brand,.nav__brand')){e.textContent=BRAND.name;e.style.fontFamily=BRAND.name.toLowerCase()==='colibri'?'':'inherit'}}
+  for(const e of $$('.top__brand,.nav__brand'))e.textContent=BRAND.name}
 const setBrand=async()=>{const r=await fetch(url('/brand'),{method:'POST',headers:MH(),body:JSON.stringify({name:$('#brandName').value,tagline:$('#brandTag').value})});if(!r.ok)throw new Error(await errText(r));return r.json()};
 for(const id of ['brandName','brandTag'])$('#'+id).addEventListener('change',()=>setBrand().then(brand,e=>say(e.message,5000)));
 let speechTimer=0;

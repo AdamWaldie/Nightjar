@@ -18,7 +18,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   Hugging Face cache hold, and runs it where it is. Qwen3.5-4B and three Huihui models can be downloaded too.
 - **Speech to text and translation**, installed on request: Whisper large-v3 turns an attached recording into text,
   NLLB-200 gives a project's threads a translation tool (its licence is non-commercial).
-- **Its own look.** The Cybanetix logo and colours, and a name that can be changed in Settings.
+- **Its own name and look.** It is called Nightjar (the command is still `colibri`), with the Cybanetix logo and
+  colours, and the name can be changed in Settings.
 - **On a server.** `docker/compose.app.yml` runs the page with a password (`COLI_UI_PASSWORD`, `docs/cloud.md`).
 - **The user's language.** The model is told it: the page's, or an answer language chosen in Settings.
 - **Skills and more documents in the chat page.** `/name` turns an Agent Skill on for the conversation, and Excel,

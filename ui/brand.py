@@ -8,7 +8,7 @@ import tempfile
 
 import tools
 
-NAME, TAGLINE = "colibri", "Cybanetix"
+NAME, TAGLINE = "Nightjar", "Cybanetix"
 LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo.png")
 WORDS = {"name": 40, "tagline": 120}
 

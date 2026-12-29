@@ -11,7 +11,7 @@ package for your computer, when `colibri launch` needs them.
 
 ## Install
 
-Get a copy of the repository: `git clone https://github.com/AdamWaldie/colibri`, or Code, Download ZIP. In its folder,
+Get a copy of the repository: `git clone https://github.com/AdamWaldie/nightjar`, or Code, Download ZIP. In its folder,
 run `./setup.sh` on Linux or macOS, or double-click `START-HERE.bat` on Windows. The copy you have is the app that is
 installed; the Python and the engines come from the upstream release it approves ([updates](updates.md)).
 

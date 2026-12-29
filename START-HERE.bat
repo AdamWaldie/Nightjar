@@ -3,7 +3,7 @@ rem colibri for Windows: double-click. The first run installs the colibri comman
 rem administrator rights, nothing compiled) and starts `colibri launch`; later runs just start `colibri launch`.
 rem Words after it go to colibri launch:  START-HERE.bat qwen4   START-HERE.bat glm-5.3-flash UD-IQ2_XXS
 setlocal
-title colibri
+title Nightjar
 set "here=%~dp0"
 if defined COLI_SETUP_HOME (set "home=%COLI_SETUP_HOME%") else (set "home=%LOCALAPPDATA%\colibri")
 if exist "%home%\bin\colibri.cmd" goto :launch

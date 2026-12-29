@@ -27,10 +27,10 @@ far larger than your memory run on an ordinary computer. Nothing leaves your mac
 
 ## Install
 
-This is a separate build of [colibri](https://github.com/JustVugg/colibri), with projects (a coordinator and worker
+This is **Nightjar**, a separate build of [colibri](https://github.com/JustVugg/colibri), with projects (a coordinator and worker
 threads that edit files and run commands), security skills and tools, and updates that are [reviewed first](docs/updates.md).
 
-1. **Get a copy**: Code, Download ZIP, and unzip it; or `git clone https://github.com/AdamWaldie/colibri`.
+1. **Get a copy**: Code, Download ZIP, and unzip it; or `git clone https://github.com/AdamWaldie/nightjar`.
 2. **Run it**: on Windows double-click `START-HERE.bat`; on Linux or a Mac run `./setup.sh`.
 
 Nothing is compiled and nothing else is installed: colibri brings its own Python, and the signed engine for your

@@ -30,8 +30,8 @@ import setup_catalog  # noqa: E402
 import setup_flow  # noqa: E402
 
 #: this fork's own releases: upstream's reach it only through a reviewed merge (docs/updates.md)
-RELEASES_PAGE = "https://github.com/AdamWaldie/colibri/releases/latest"
-RELEASES_API = "https://api.github.com/repos/AdamWaldie/colibri/releases"
+RELEASES_PAGE = "https://github.com/AdamWaldie/nightjar/releases/latest"
+RELEASES_API = "https://api.github.com/repos/AdamWaldie/nightjar/releases"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 

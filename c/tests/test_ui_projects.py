@@ -582,6 +582,13 @@ class PageTest(Served):
         p.locator("#brandName").fill("Acme SOC")
         p.locator("#brandName").press("Tab")
         self.until(lambda: p.locator(".nav__brand").text_content() == "Acme SOC")
+        said = p.locator("#mascotToggle2").locator("xpath=..").locator("span").first
+        self.until(lambda: said.text_content() == "Show Acme SOC above the message bar")
+        # the page's own words take the name, a path in the same sentence keeps its own
+        p.evaluate("""()=>{const d=document.createElement('p');d.id='own';
+            d.textContent="acceso da un'altra installazione di colibri: /srv/colibri/c";document.body.append(d)}""")
+        self.until(lambda: "Acme SOC" in p.locator("#own").text_content())
+        self.assertIn("/srv/colibri/c", p.locator("#own").text_content())
         p.locator("#newChat").click()
 
         def offered():
