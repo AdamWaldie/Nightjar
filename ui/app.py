@@ -352,7 +352,8 @@ def job_view():
     return {k: v for k, v in j.items() if k not in ("cancel", "thread")}
 
 
-def start_launch(raw):
+def start_launch(raw, default=True):
+    """`default`: the model started is the one the conversations use, unless they name another"""
     choice = clean_choice(raw)
     if choice.get("preset"):
         p = launch.load_preset(choice["preset"])
@@ -379,6 +380,9 @@ def start_launch(raw):
             cfg = setup_flow.load_config() or {}
             _write_owned(cfg.get("port"))
             _server_moved(cfg)
+            if default and cfg.get("model_dir"):
+                import models
+                models.set_default(cfg["model_dir"])
             job["state"] = "done"
         except Cancelled:
             job["state"] = "cancelled"

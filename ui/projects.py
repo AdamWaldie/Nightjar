@@ -2,16 +2,23 @@
 
 A project is a conversation with the coordinator (kind 'project') and its threads (kind 'thread'), each with
 its own context. The runs live here, not in the page: closing the page does not stop them, and every tab and
-device sees the same project. A thread works in the project's folder with tools (tools.py); what it wants to
+device sees the same project. A thread's result is posted in the coordinator's conversation as soon as it is
+there, and the coordinator goes on from it. A thread works in the project's folder with tools (tools.py); what it wants to
 change or run waits for the user's yes, by the project's mode:
 
     ask     each edit and each command is asked for (the default)
     edits   edits in the folder go ahead, commands are asked for
     all     nothing is asked
+    plan    the thread only reads, and shows a plan; the user's yes to it gives it the tools for changes
+
+A thread can have a mode of its own.
 
     GET  /projects/watch?rev=N&conv=ID:N,...   what changed since revision N; waits up to WATCH_S for it
     GET  /projects/skills                      the Agent Skills a thread can use
-    POST /projects/<op>                        create, update, delete, thread, send, stop, regen, results, answer, seen
+    GET  /projects/changes|files|file?id=ID    what the threads saved; the folder's names (q); one file's text (path)
+    POST /projects/<op>                        create, update, delete, thread, send, stop, regen, rewind, unqueue,
+                                               results, answer, seen
+    POST /projects/engine, /release            a chat of the page holds the engine, on the model it wants
 
 One JSON file a project in <colibri's home>/projects, readable by this user only. Standard library only.
 shortcut: a restart of this server stops the runs (they show as stopped and a message goes on from there);
@@ -31,15 +38,16 @@ import web
 WATCH_S = 25
 ROUNDS = 60              # model calls in one turn
 THREADS_MAX = 16         # of one project at work at once
-AUTO_MAX = 8             # times results wake the coordinator before the user writes again
+AUTO_MAX = 24            # times results wake the coordinator before the user writes again
 REPORT_MAX = 6000
-MODES = ("ask", "edits", "all")
+MODES = ("plan", "ask", "edits", "all")
 BUSY = ("run", "queued", "ask")
 STATE_EN = {"run": "working", "queued": "waiting for the engine", "ask": "waiting for the user's permission",
             "done": "finished", "error": "failed", "stopped": "stopped by the user", "idle": "not started"}
 
 COND = threading.Condition(threading.RLock())
 CONVS = {}               # id -> conversation
+CHATS = {}               # a chat of the page -> the Run that holds the engine for it
 RUNS = {}                # conversation id -> Run
 WAIT = []                # runs waiting for the engine
 ENGINE = {"used": 0, "switching": False, "at": 0, "slots": 1, "context": 0, "compaction": False, "id": None,
@@ -93,7 +101,7 @@ def start(folder, gateway, models=None):
 
 
 def project_of(c):
-    return c if c["kind"] == "project" else CONVS[c["project"]]
+    return c if c["kind"] != "thread" else CONVS[c["project"]]
 
 
 def threads_of(p):
@@ -140,22 +148,34 @@ def new_conv(kind, title, **more):
 
 def new_thread(p, title):
     p["seq"] = p.get("seq", 0) + 1
-    return new_conv("thread", title, project=p["id"], n=p["seq"], skills=list(p.get("skills") or []))
+    return new_conv("thread", title, project=p["id"], n=p["seq"],
+                    skills=[s for s in p.get("skills") or [] if s != "skill-creator"])
 
 
 # ---------------------------------------------------------------- what the page sees
 SUMMARY = ("id", "kind", "project", "n", "title", "t", "state", "unseen", "archived", "skills", "queue",
-           "instructions", "folder", "mode", "soc", "model", "worker_model")
+           "instructions", "folder", "mode", "effort", "soc", "model", "worker_model", "pinned", "paused", "todos")
 
 
 def summary(c):
     out = {k: c[k] for k in SUMMARY if c.get(k)}
     if c["kind"] == "project":
-        out["inbox"] = len(c.get("inbox") or [])
+        out["inbox"] = len(unread(c))
+    else:
+        out["line"] = first_line(last_answer(c))
+        a = c["messages"][-1] if c["messages"] else {}
+        if c.get("state") in BUSY and a.get("steps"):
+            out["at"] = {k: str(a["steps"][-1].get(k) or "")[:120] for k in ("name", "label")}
     if c.get("state") == "ask":      # shown in the coordinator's conversation too
         s = c["messages"][-1]["steps"][-1]
-        out["asks"] = {k: s[k] for k in ("name", "label", "ask", "risk", "command", "diff") if s.get(k)}
+        out["asks"] = {k: s[k] for k in ("name", "label", "ask", "risk", "command", "diff", "options", "plan") if s.get(k)}
     return out
+
+
+def first_line(text):
+    """an answer in one line for the list: its first words, without the markdown"""
+    line = next((x for x in (re.sub(r"[*`#>|]+|^\s*[-\d.]+\s", "", y).strip() for y in text.splitlines()) if re.search(r"\w", x)), "")
+    return line[:140]
 
 
 def page_message(m):
@@ -211,8 +231,10 @@ def engine_facts(key="", fresh=False):
 
 
 def wanted_model(c):
+    """its own, its project's, then the default of all; "" is the one in use"""
     p = project_of(c)
-    return (p.get("model") if c is p else p.get("worker_model") or p.get("model")) or ""
+    return (c.get("model") or c is not p and (p.get("worker_model") or p.get("model"))
+            or CFG["models"] and CFG["models"].default_model() or "")
 
 
 def model_now():
@@ -225,7 +247,7 @@ def take(R):
     c = R.conv
     with COND:
         WAIT.append(R)
-        WAIT.sort(key=lambda r: r.conv["kind"] != "project")
+        WAIT.sort(key=lambda r: r.conv["kind"] == "thread")
     try:
         while True:
             try:
@@ -265,6 +287,8 @@ def switch(R, path):
     while not models.gw_idle():      # another chat's answer is not cut
         R.check()
         time.sleep(1)
+    if not models.default_model():      # what the other conversations go on with
+        models.set_default(model_now())
     job = models.switch_model(path)
     while job["state"] not in ("done", "error"):
         time.sleep(.5)
@@ -280,11 +304,23 @@ def give(R):
             COND.notify_all()
 
 
+# how much a model reasons before it answers: the level its template knows, and the most tokens for the families that
+# know none (the page has the same table)
+EFFORT = {"off": (None, None), "low": ("low", 512), "medium": ("medium", 2048), "high": ("high", 8192), "max": ("xhigh", None)}
+
+
+def effort_fields(c):
+    p = project_of(c)
+    level, budget = EFFORT[c.get("effort") or p.get("effort") or (p.get("opts") or {}).get("effort") or "medium"]
+    return dict({"enable_thinking": level is not None}, **({"reasoning_effort": level} if level else {}),
+                **({"thinking_budget": budget} if budget else {}))
+
+
 def call_model(R, msgs, schemas, a, i):
     """one streamed answer into message a: (its text, its reasoning, its tool calls)"""
     c, opts = R.conv, project_of(R.conv).get("opts") or {}
-    body = {"model": ENGINE["id"], "messages": msgs, "stream": True, "stream_options": {"include_usage": True},
-            "temperature": opts.get("temp", .7), "enable_thinking": bool(opts.get("reason", True))}
+    body = dict({"model": ENGINE["id"], "messages": msgs, "stream": True, "stream_options": {"include_usage": True},
+                 "temperature": opts.get("temp", .7)}, **effort_fields(c))
     if schemas:
         body.update(tools=schemas, tool_choice="auto")
     if opts.get("max_tokens"):
@@ -300,13 +336,22 @@ def call_model(R, msgs, schemas, a, i):
         conn.connect()
         R.sock = conn.sock
         R.check()
-        conn.request("POST", "/v1/chat/completions", json.dumps(body).encode(), dict(
-            {"Content-Type": "application/json"}, **({"Authorization": "Bearer " + key} if key else {})))
-        r = conn.getresponse()
-        if r.status != 200:
+        while True:
+            conn.request("POST", "/v1/chat/completions", json.dumps(body).encode(), dict(
+                {"Content-Type": "application/json"}, **({"Authorization": "Bearer " + key} if key else {})))
+            r = conn.getresponse()
+            if r.status == 200:
+                break
             raw = r.read(65536)
             try:
                 e = json.loads(raw).get("error")
+                # a level or a limit this family does not take: the same without it
+                if r.status == 400 and isinstance(e, dict) and e.get("param") in ("reasoning_effort", "thinking_budget") and body.pop(e["param"], None):
+                    if r.will_close:
+                        conn.close()
+                        conn.connect()
+                        R.sock = conn.sock
+                    continue
                 raw = e.get("message") if isinstance(e, dict) else e
             except (ValueError, AttributeError):
                 raw = raw.decode("utf-8", "replace")
@@ -385,18 +430,27 @@ def system_text(c):
     if c["kind"] == "thread":
         parts.append(f'You are worker thread t{c["n"]} ("{c["title"]}") of the project "{p["title"]}". Do the task you are '
                      "given completely, on your own. The coordinator reads only your last message: put the whole result "
-                     "in it. If something is missing that you cannot work out, say exactly what.")
+                     "in it, the answer in its first sentence. When only the user can decide something, call ask_user "
+                     "with one short question; do not ask what you can find out. When the work takes several steps, "
+                     "write them down with update_tasks and keep the list true as you go.")
+        if mode_of(c) == "plan":
+            parts.append("You are planning: read what you need and change nothing yet. When you know what to do, call "
+                         "present_plan. After the user's yes you get the tools to carry it out.")
     else:
         parts.append(f'You are the coordinator of the project "{p["title"]}". You talk with the user, split the work into '
                      "tasks and hand them to worker threads that run at the same time, each in its own context.\n"
+                     "- When the user's message is about a thread's work, send it there with message_thread.\n"
                      "- When the work has parts that can go on separately, or needs long reading, writing or commands, call "
                      "start_thread once for each part. Answer small questions yourself.\n"
                      "- A worker sees only the prompt you write and the project instructions: put in it everything the task "
                      "needs. Never give two threads the same file to change.\n"
                      "- start_thread returns at once. After starting the threads, say in a sentence or two what you started "
                      "and end your turn. Do not wait for them and never invent their results.\n"
-                     "- Their results arrive later in a message that begins with [Thread. Then check them, send a follow-up "
-                     "with message_thread if something is missing, or give the user the finished answer.")
+                     "- Each result arrives on its own in a message that begins with [Thread. The user already sees it here "
+                     "under the thread's name: never repeat it. While others are still at work, say in a sentence what it "
+                     "changes. Once all are in, check them, send a follow-up with message_thread if something is missing, "
+                     "or give the user the finished answer and what needs their decision.\n"
+                     "- To the user, name a thread by its title. Call resolve_thread when a thread's work is accepted.")
     if p.get("folder"):
         parts.append("The project's folder is " + p["folder"] + ". Paths in the tools are relative to it. " + (
             "Read a file before you change it, make the smallest change that does the task, and check it (tests, a run). "
@@ -431,13 +485,13 @@ def skill_names():
         return []
 
 
-def report_text(reports):
-    return "\n\n---\n\n".join('[Thread t%d "%s" %s]\n\n%s' % (r["n"], r["title"], STATE_EN.get(r["state"], r["state"]), r["text"])
+def report_text(reports, still=()):
+    return ("[Still at work: %s]\n\n" % ", ".join(still) if still else "") + "\n\n---\n\n".join('[Thread t%d "%s" %s]\n\n%s' % (r["n"], r["title"], STATE_EN.get(r["state"], r["state"]), r["text"])
                               for r in reports)
 
 
 def user_message(m, tail=""):
-    parts = [report_text(m["reports"])] if m.get("reports") else []
+    parts = [report_text(m["reports"], m.get("still") or [])] if m.get("reports") else []
     parts += ['<document name="%s">\n%s\n</document>' % (str(d.get("name", "")).replace('"', "'"), d.get("text", ""))
               for d in m.get("docs") or []]
     if m.get("content"):
@@ -454,7 +508,13 @@ def history(c):
     out, tail = [], (project_of(c).get("opts") or {}).get("tail")
     for m in c["messages"]:
         if m["role"] == "user":
-            out.append(user_message(m, tail))
+            um = user_message(m, tail)
+            if out and out[-1]["role"] == "user":      # results, then the user's words: one turn for the model
+                blocks = [x if isinstance(x, list) else [{"type": "text", "text": x}] for x in (out[-1]["content"], um["content"])]
+                um["content"] = (blocks[0] + blocks[1] if any(isinstance(x["content"], list) for x in (out[-1], um))
+                                 else out[-1]["content"] + "\n\n" + um["content"])
+                out.pop()
+            out.append(um)
             continue
         out += m.get("trace") or []
         if (m.get("last") or "").strip():
@@ -473,8 +533,59 @@ THREAD_TOOLS = [
                  "message.", thread="the id, for example t1", message="what to tell it"),
     tools.schema("read_thread", "Read a thread: its state and its last answer in full.", thread="the id, for example t1"),
     tools.schema("stop_thread", "Stop a thread that is no longer needed.", thread="the id, for example t1"),
+    tools.schema("resolve_thread", "Mark a thread as resolved: its work is accepted and it leaves the list. A new message opens "
+                 "it again.", thread="the id, for example t1"),
     tools.schema("list_threads", "List every thread of the project with its state.")]
+ASK_USER = [tools.schema("ask_user", "Ask the user one question and wait for the answer. Only for a decision that is theirs.",
+                         question="one short question", options="optional: two to four short answers to pick from, separated by |"),
+            tools.schema("update_tasks", "Write or update the list of steps of this task. The user sees it.",
+                         tasks="all the steps, one a line: [x] done, [>] being done, [ ] to do")]
+PLAN = [tools.schema("present_plan", "Show the user the plan and wait for their yes.",
+                     plan="the plan in markdown: what will change, where, in what order, and how it is checked")]
+OWN_NAMES = ("ask_user", "update_tasks", "present_plan")
 THREAD_NAMES = {t["function"]["name"] for t in THREAD_TOOLS}
+
+
+def mode_of(c):
+    return c.get("mode") or project_of(c).get("mode") or "ask"
+
+
+def own_tool(R, i, name, args, step):
+    """what a thread says to the user: a question, its steps, a plan"""
+    c = R.conv
+    if name == "update_tasks":
+        rows = re.findall(r"^\s*(?:[-*]\s*)?\[([ xX>])\]\s*(.+)$", str(args.get("tasks") or ""), re.M)[:40]
+        if not rows:
+            raise ValueError("tasks: one a line, each beginning with [x], [>] or [ ]")
+        with COND:
+            c["todos"] = [{"s": {">": "now", " ": "todo"}.get(s, "done"), "text": t.strip()[:200]} for s, t in rows]
+            step["label"] = "%d/%d" % (sum(t["s"] == "done" for t in c["todos"]), len(rows))
+            touch(c, i)
+        return "Noted."
+    if name == "present_plan":
+        plan = str(args.get("plan") or "").strip()
+        if mode_of(c) != "plan" or not plan:
+            raise ValueError("empty plan" if mode_of(c) == "plan" else "the plan is approved already: carry it out")
+        with COND:
+            step.update(plan=plan[:20000], risk="plan")
+        said = answer(R, i, step)
+        if said["answer"] == "deny":
+            return "Not yet. The user says: " + (said["note"] or "improve the plan")
+        with COND:
+            own = project_of(c).get("mode")
+            c["mode"] = "edits" if said["answer"] == "always" else own if own != "plan" else "ask"
+            touch(c)
+        return "The user approved the plan. Carry it out now." + (" They add: " + said["note"] if said["note"] else "")
+    question = str(args.get("question") or "").strip()
+    if not question:
+        raise ValueError("empty question")
+    with COND:
+        step.update(label=question[:600], risk="question",
+                    options=[o.strip()[:200] for o in str(args.get("options") or "").split("|") if o.strip()][:4])
+    note = answer(R, i, step)["note"]
+    with COND:
+        step["output"] = note
+    return "The user says: " + (note or "(nothing: decide yourself)")
 
 
 def last_answer(c):
@@ -492,9 +603,9 @@ def thread_tool(R, name, args, step):
     """a coordinator's thread tool; the caller holds COND"""
     p = R.conv
     step["kind"] = "thread"
-    threads = [t for t in threads_of(p) if not t.get("archived")]
+    threads = threads_of(p)
     if name == "list_threads":
-        return "\n".join(map(thread_line, threads)) or "No threads yet."
+        return "\n".join(thread_line(t) for t in threads if not t.get("archived")) or "No threads yet."
     if name == "start_thread":
         prompt = str(args.get("prompt") or "").strip()
         title = str(args.get("title") or "").strip() or prompt[:40]
@@ -517,6 +628,12 @@ def thread_tool(R, name, args, step):
         t["notify"] = False
         stop(t)
         return "Stopped t%d." % t["n"]
+    if name == "resolve_thread":
+        if t["id"] in RUNS:
+            raise ValueError("t%d is still at work" % t["n"])
+        t["archived"] = True
+        touch(t)
+        return "Resolved t%d." % t["n"]
     message = str(args.get("message") or "").strip()
     if not message:
         raise ValueError("empty message")
@@ -526,6 +643,7 @@ def thread_tool(R, name, args, step):
 
 def tell(t, message, key):
     t["notify"] = True
+    t.pop("archived", None)
     if t["id"] in RUNS:
         t.setdefault("queue", []).append(message)
         return touch(t)
@@ -534,8 +652,8 @@ def tell(t, message, key):
     begin(t, key)
 
 
-def ask(R, i, step, remember):
-    """the user's yes for a step; `remember` is what "always" allows from now on. True, or what they said"""
+def answer(R, i, step):
+    """what the user says to a step that waits for them: {answer, note}"""
     c, sid = R.conv, uuid.uuid4().hex[:8]
     give(R)      # it can be a long wait
     with COND:
@@ -551,9 +669,16 @@ def ask(R, i, step, remember):
             step.pop("ask", None)
         said = R.answers.pop(sid)
         step["state"] = c["state"] = "run"
-        if said["answer"] == "always":
-            remember()
         touch(c, i)
+    return said
+
+
+def ask(R, i, step, remember):
+    """the user's yes for a step; `remember` is what "always" allows from now on. True, or what they said"""
+    said = answer(R, i, step)
+    if said["answer"] == "always":
+        with COND:
+            remember()
     if said["answer"] in ("allow", "always"):
         return True
     return "The user refused this." + (" They said: " + said["note"] if said.get("note") else "")
@@ -561,11 +686,11 @@ def ask(R, i, step, remember):
 
 def allowed(R, i, step, call):
     """whether a tool call may go ahead (call.risk says what it does): True, or the refusal for the model"""
-    p = project_of(R.conv)
-    if call.risk == "read" or p.get("mode") == "all":
+    p, mode = project_of(R.conv), mode_of(R.conv)
+    if call.risk == "read" or mode == "all":
         return True
     if call.risk == "edit":
-        return p.get("mode") == "edits" or ask(R, i, step, lambda: p.update(mode="edits"))
+        return mode == "edits" or ask(R, i, step, lambda: (R.conv if R.conv.get("mode") else p).update(mode="edits"))
     if call.risk == "run":
         return call.key in (p.get("allow") or []) or ask(R, i, step, lambda: p.setdefault("allow", []).append(call.key))
     return ask(R, i, step, lambda: None)
@@ -588,10 +713,12 @@ def run_tool(R, a, i, x):
         if x["name"] in THREAD_NAMES and c is p:
             with COND:
                 out = thread_tool(R, x["name"], args, step)
+        elif x["name"] in OWN_NAMES and c is not p:
+            out = own_tool(R, i, x["name"], args, step)
         elif x["name"] in ("search", "open") and (p.get("opts") or {}).get("web"):
             out = web_tool(x["name"], args, a, step)
         else:
-            call = tools.prepare(x["name"], args, p.get("folder"), bool(p.get("soc")), c["kind"] == "thread")
+            call = tools.prepare(x["name"], args, p.get("folder"), bool(p.get("soc")), c is not p and mode_of(c) != "plan")
             with COND:
                 step.update(call.shown, risk=call.risk)
                 touch(c, i)
@@ -669,13 +796,12 @@ def turn(R, a, i):
         with COND:
             p = project_of(c)
             msgs = [{"role": "system", "content": system_text(c)}] + history(c)
-        schemas = (THREAD_TOOLS if c is p else []) + tools.schemas(p.get("folder"), bool(p.get("soc")), c is not p)
-        if (p.get("opts") or {}).get("web"):
-            schemas = schemas + tools.WEB
-        if skill_names():
-            schemas = schemas + tools.SKILL
         for n in range(ROUNDS + 1):
             R.check()
+            planning = c is not p and mode_of(c) == "plan"
+            schemas = ((THREAD_TOOLS if c is p else ASK_USER + (PLAN if planning else []))
+                       + tools.schemas(p.get("folder"), bool(p.get("soc")), c is not p and not planning)
+                       + (tools.WEB if (p.get("opts") or {}).get("web") else []) + (tools.SKILL if skill_names() else []))
             if not R.holds:
                 take(R)
             try:
@@ -685,6 +811,7 @@ def turn(R, a, i):
             finally:
                 if c is not p:      # a coordinator keeps its slot to the end of its turn, which is short: the threads it
                     give(R)         # starts would take every slot, or change the model, before it says what it started
+            R.check()               # a stop closes the stream, which can look like the answer's end
             if not calls or n == ROUNDS:
                 break
             made = [dict({"role": "assistant", "content": said, "tool_calls": [
@@ -695,6 +822,10 @@ def turn(R, a, i):
                 made.append({"role": "tool", "tool_call_id": x["id"] or "call_%d_%d" % (n, k), "name": x["name"],
                              "content": run_tool(R, a, i, x)})
             with COND:
+                if c.get("queue"):      # what the user wrote meanwhile is heard now, not after the answer
+                    said = "\n\n".join(c.pop("queue"))
+                    made.append({"role": "user", "content": said})
+                    a["steps"].append({"kind": "said", "text": said})
                 a.pop("finish", None)
                 a.setdefault("trace", []).extend(made)
                 a["last"] = a["last_reason"] = ""
@@ -722,39 +853,122 @@ def finish(R, i, state):
         p = project_of(c)
         c["state"], c["unseen"] = state, True
         touch(c, i)
+        if c is p:
+            post_results(p)
         if state == "done" and c.get("queue"):
             return deliver(c, {}, R.key)
         if c is not p and c.get("notify"):
-            c["notify"] = False
-            p.setdefault("inbox", []).append({"id": c["id"], "n": c["n"], "title": c["title"], "state": state,
+            quiet = c.pop("notify") == "quiet"
+            p.setdefault("inbox", []).append({"id": c["id"], "n": c["n"], "title": c["title"], "state": state, "quiet": quiet,
+                                              "files": files_of(c["messages"][i]),
                                               "text": tools.cut(last_answer(c) or "(no answer)", REPORT_MAX)})
+            post_results(p)
         save(c)
         if c is not p or state == "done":     # a coordinator stopped or failed goes on when the user says
             wake(p, R.key)
 
 
+def files_of(m):
+    """the files an answer's steps saved"""
+    return list(dict.fromkeys(s["label"] for s in m.get("steps") or []
+                              if s.get("name") in ("write_file", "edit_file") and s.get("state") == "ok"))
+
+
+def changes(p):
+    """what the threads saved in the project's folder, file by file, the last change first"""
+    out = {}
+    for t in threads_of(p):
+        for m in t["messages"]:
+            for s in m.get("steps") or []:
+                if s.get("name") in ("write_file", "edit_file") and s.get("state") == "ok":
+                    out.setdefault(s["label"], []).append({"id": t["id"], "title": t["title"], "diff": s.get("diff") or "",
+                                                           "new": bool(s.get("new"))})
+    return [{"path": k, "changes": v[::-1]} for k, v in out.items()][::-1]
+
+
+def folder_files(p, q):
+    """names in the project's folder for the @ of the message box"""
+    root, out = os.path.realpath(p["folder"]), []
+    for n, path in enumerate(tools.walk(root)):
+        rel = os.path.relpath(path, root).replace(os.sep, "/")
+        if q.lower() in rel.lower():
+            out.append(rel)
+        if len(out) == 20 or n > 20000:
+            break
+    return out
+
+
+def post_results(p):
+    """the results that came in are shown in the coordinator's conversation, after the answer it is writing"""
+    if p.get("inbox") and p["id"] not in RUNS:
+        still = ["t%d" % t["n"] for t in threads_of(p) if t["id"] in RUNS]
+        p["messages"].append({"role": "user", "content": "", "reports": p.pop("inbox"), "still": still})
+        touch(p, len(p["messages"]) - 1)
+
+
+def unread(p):
+    """the results the coordinator has not answered yet"""
+    out = []
+    for m in reversed(p["messages"]):
+        if m["role"] == "assistant":
+            break
+        out += m.get("reports") or []
+    return out
+
+
 def wake(p, key="", asked=False):
-    """the threads' results go to the coordinator once none is at work any more"""
-    inbox = p.get("inbox") or []
-    if (not inbox or p["id"] in RUNS or any(t["id"] in RUNS for t in threads_of(p))
-            or not asked and (all(r["state"] == "stopped" for r in inbox) or p.get("auto", 0) >= AUTO_MAX)):
+    """the coordinator goes on from the results. One that would take the engine from the threads at work (a single
+    slot, whose cache they would lose, or another model) waits for them all."""
+    new, busy = unread(p), [t for t in threads_of(p) if t["id"] in RUNS]
+    if not new or p["id"] in RUNS or not asked and (
+            p.get("paused") or p.get("auto", 0) >= AUTO_MAX or all(r["state"] == "stopped" or r.get("quiet") for r in new)
+            or busy and (ENGINE["slots"] < 2 or any(wanted_model(t) != wanted_model(p) for t in busy))):
         return
     p["auto"] = 1 if asked else p.get("auto", 0) + 1
-    p.pop("inbox")
-    p["messages"].append({"role": "user", "content": "", "reports": inbox})
-    touch(p, len(p["messages"]) - 1)
     begin(p, key)
 
 
+def chat_model(b, key):
+    """A chat of the page (it talks to the engine itself) that wants another model: waits its turn like a run, and
+    holds the engine until /projects/release, or until the engine has nothing to do for it any more."""
+    path = os.path.realpath(text(b, "model", 4000))
+    if not CFG["models"] or not CFG["models"].under_roots(path):
+        raise ValueError("model: not one of the installed models")
+    R = Run({"kind": "chat", "model": path, "messages": []}, key)
+    with COND:
+        old = CHATS.pop(text(b, "id", 80), None)
+        CHATS[text(b, "id", 80)] = R
+    if old:
+        old.stop.set()
+        give(old)
+    take(R)
+
+    def end():
+        time.sleep(20)
+        while R.holds and not CFG["models"].gw_idle():
+            time.sleep(5)
+        give(R)
+    threading.Thread(target=end, daemon=True).start()
+    return {}
+
+
+def release(b):
+    with COND:
+        R = CHATS.pop(text(b, "id", 80), None)
+    if R:
+        R.stop.set()
+        give(R)
+    return {}
+
+
 def deliver(c, m, key=""):
-    """the user's message m, after what waited in the queue; for a coordinator with the results that came in"""
+    """the user's message m, after what waited in the queue"""
     waited = c.pop("queue", None) or []
     um = {k: m[k] for k in ("images", "docs") if m.get(k)}
     um.update(role="user", content="\n\n".join(x for x in waited + [m.get("content") or ""] if x))
     if c["kind"] == "project":
         c["auto"] = 0
-        if c.get("inbox"):
-            um["reports"] = c.pop("inbox")
+        c.pop("paused", None)
     elif not c["messages"] and um["content"] and c["title"] == "Thread":   # not one the user named
         c["title"] = um["content"][:40] + ("..." if len(um["content"]) > 40 else "")
     c["messages"].append(um)
@@ -794,6 +1008,29 @@ def text(b, key, most):
     return v.strip()[:most]
 
 
+def set_mode(c, b):
+    if "mode" in b:
+        if b["mode"] not in MODES:
+            raise ValueError("mode: one of " + ", ".join(MODES))
+        c["mode"] = b["mode"]
+
+
+def set_effort(c, b):
+    if "effort" in b:
+        if b["effort"] and b["effort"] not in EFFORT:
+            raise ValueError("effort: one of " + ", ".join(EFFORT))
+        c["effort"] = b["effort"] or ""
+
+
+def set_models(c, b):
+    for k in ("model", "worker_model"):
+        if k in b:
+            path = text(b, k, 4000)
+            if path and not (CFG["models"] and CFG["models"].under_roots(os.path.realpath(path))):
+                raise ValueError(k + ": not one of the installed models")
+            c[k] = os.path.realpath(path) if path else ""
+
+
 def settings(p, b):
     if "title" in b:
         p["title"] = text(b, "title", 80) or p.get("title") or "Project"
@@ -802,18 +1039,12 @@ def settings(p, b):
     if "folder" in b:
         folder = text(b, "folder", 4000)
         p["folder"] = tools.check_folder(folder) if folder else ""
+    set_mode(p, b)
+    set_effort(p, b)
     if "mode" in b:
-        if b["mode"] not in MODES:
-            raise ValueError("mode: one of " + ", ".join(MODES))
-        p["mode"] = b["mode"]
         if b["mode"] == "ask":
             p.pop("allow", None)      # asking again also means the commands always allowed before
-    for k in ("model", "worker_model"):
-        if k in b:
-            path = text(b, k, 4000)
-            if path and not (CFG["models"] and CFG["models"].under_roots(os.path.realpath(path))):
-                raise ValueError(k + ": not one of the installed models")
-            p[k] = os.path.realpath(path) if path else ""
+    set_models(p, b)
     if "soc" in b:
         p["soc"] = bool(b["soc"])
 
@@ -835,8 +1066,12 @@ def post(op, b, key=""):
         if op == "update":
             if c is p:
                 settings(p, b)
-            elif "title" in b:
-                c["title"] = text(b, "title", 80) or c["title"]
+            else:
+                set_models(c, b)
+                set_mode(c, b)
+                set_effort(c, b)
+                if "title" in b:
+                    c["title"] = text(b, "title", 80) or c["title"]
             if "skills" in b:
                 known = set(skill_names())
                 c["skills"] = [n for n in b["skills"] if n in known] if isinstance(b["skills"], list) else []
@@ -845,6 +1080,11 @@ def post(op, b, key=""):
                     for x in [c] + (threads_of(c) if c is p else []):
                         stop(x)
                 c["archived"] = bool(b["archived"])
+            if "pinned" in b:
+                c["pinned"] = bool(b["pinned"])
+            if "paused" in b:
+                p["paused"] = bool(b["paused"])
+                wake(p, key)
         elif op == "delete":
             gone = [c] + (threads_of(c) if c is p else [])
             for x in gone:
@@ -869,10 +1109,12 @@ def post(op, b, key=""):
             if not (m["content"] or m["images"] or m["docs"]):
                 raise ValueError("empty message")
             o = b.get("opts") if isinstance(b.get("opts"), dict) else {}
-            p["opts"] = {"temp": min(2.0, max(0.0, float(o.get("temp", .7)))), "reason": bool(o.get("reason", True)),
+            p["opts"] = {"temp": min(2.0, max(0.0, float(o.get("temp", .7)))), "effort": o.get("effort") if o.get("effort") in EFFORT else "medium",
                          "web": bool(o.get("web")),
                          "max_tokens": int(o["max_tokens"]) if o.get("max_tokens") else None,
                          "lang": text(o, "lang", 400), "tail": text(o, "tail", 80)}
+            if c is not p:         # the coordinator hears of it, without being woken for it
+                c["notify"] = c.get("notify") or "quiet"
             if c["id"] in RUNS:
                 if m["images"] or m["docs"]:
                     raise ValueError("wait for this answer before attaching files")
@@ -889,6 +1131,15 @@ def post(op, b, key=""):
             if c["messages"][-1]["role"] == "assistant":
                 c["messages"].pop()
             begin(c, key)
+        elif op == "rewind":        # back to before the user's message i, to write it again; files stay as they are
+            i = int(b.get("i", -1))
+            if c["id"] in RUNS or not 0 <= i < len(c["messages"]) or c["messages"][i]["role"] != "user":
+                raise ValueError("nothing to do again")
+            del c["messages"][i:]
+            c.pop("todos", None)
+            c["state"] = "idle" if not c["messages"] else "done"
+        elif op == "unqueue":
+            c.pop("queue", None)
         elif op == "results":
             wake(p, key, asked=True)
         elif op == "answer":
@@ -913,6 +1164,16 @@ def handle(method, path, query, body, key=""):
             convs = [x.rsplit(":", 1) for x in query.get("conv", "").split(",") if ":" in x]
             return 200, watch(int(query.get("rev") or 0), [(i, int(n)) for i, n in convs][:4],
                               0 if query.get("wait") == "0" else WATCH_S)
+        if method == "GET" and path in ("/projects/changes", "/projects/files", "/projects/file"):
+            with COND:
+                p = project_of(CONVS[query.get("id", "")])
+                if path == "/projects/changes":
+                    return 200, {"files": changes(p)}
+            if not p.get("folder"):
+                return 200, {"files": []}
+            if path == "/projects/files":
+                return 200, {"files": folder_files(p, query.get("q", ""))}
+            return 200, {"text": tools.cut(tools.text_of(tools.inside(p["folder"], query.get("path", ""))), 400000)}
         if method == "GET" and path == "/projects/skills":
             return 200, {"data": [{"name": s["name"], "description": s["description"]}
                                   for s in tools.skills().discover().values()]}
@@ -920,11 +1181,16 @@ def handle(method, path, query, body, key=""):
             b = json.loads(body or b"{}")
             if not isinstance(b, dict):
                 raise ValueError("a JSON object")
-            return 200, post(path[len("/projects/"):], b, key)
+            op = path[len("/projects/"):]
+            if op in ("engine", "release"):
+                return 200, chat_model(b, key) if op == "engine" else release(b)
+            return 200, post(op, b, key)
         return 404, {"error": "no such route"}
     except KeyError as e:
         return 404, {"error": str(e.args[0]) if e.args else "not found"}
     except (ValueError, TypeError) as e:
         return 400, {"error": str(e)[:400]}
-    except OSError as e:
+    except Stopped:
+        return 409, {"error": "stopped"}
+    except (OSError, RuntimeError) as e:
         return 500, {"error": str(e)[:400]}

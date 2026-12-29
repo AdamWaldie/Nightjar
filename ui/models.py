@@ -197,8 +197,32 @@ def http_range(url, start, end, timeout=60):
         return r.read()
 
 
+def setup_here():
+    """the setup whose server is the gateway: how a system that does not show another process's arguments (Windows)
+    says which model and key it serves with; {} when the gateway is not the setup's"""
+    cfg = setup_flow.load_config() or {}
+    return cfg if cfg.get("status") == "ready" and cfg.get("port") == CFG.port else {}
+
+
+def can_switch():
+    return LINUX or DARWIN or bool(setup_here())
+
+
+def default_model():
+    """the model of the conversations that name none; "" is the one in use"""
+    path = jload(spath("default-model.json"), {}).get("path") or ""
+    return path if os.path.isdir(path) else ""
+
+
+def set_default(path):
+    path = os.path.realpath(path) if path else ""
+    if path and not under_roots(path):
+        raise ValueError("cartella del modello non valida")
+    jsave(spath("default-model.json"), {"path": path})
+
+
 def gw_json(path, timeout=5):
-    key = (gateway_proc() or {}).get("key") or os.environ.get("COLI_API_KEY")
+    key = (gateway_proc() or {}).get("key") or (not (LINUX or DARWIN) and _app().configured_key()) or os.environ.get("COLI_API_KEY")
     return http_json(CFG.gateway + path, timeout=timeout, headers={"Authorization": "Bearer " + key} if key else None)
 
 
@@ -394,7 +418,15 @@ def gateway_proc():
     return info
 
 
+def _app():
+    import app
+    return app
+
+
 def gateway_model_dir():
+    if not (LINUX or DARWIN):
+        md = setup_here().get("model_dir")
+        return os.path.realpath(md) if md else None
     p = gateway_proc()
     m = _argval(p["argv"], "--model") if p and p["coli"] else None
     return os.path.realpath(os.path.join(p["cwd"], os.path.expanduser(m))) if m else None
@@ -1448,16 +1480,65 @@ def wait_up(proc, log, job, limit_s=1800):
 _switching = threading.Lock()
 
 
-def switch_model(path, force=False, tier=None, slots=None):
+def _switch_by_launch(path, slots, default, force=False):
+    """switch_model where the gateway's process cannot be read: the setup's launch again with another model, and the
+    launch before it when that one does not start. The caller holds _switching."""
+    try:
+        before = dict(setup_here().get("launch") or {})
+        if not before:
+            raise RuntimeError("avvia il modello da questa finestra: poi si può cambiare da qui")
+        if not under_roots(path):
+            raise ValueError("cartella del modello non valida")
+        if not force and not gw_idle():
+            raise RuntimeError("il motore sta rispondendo a una richiesta: riprova quando ha finito")
+        job = new_job("switch", os.path.basename(path), dest=path)
+    except BaseException:
+        _switching.release()
+        raise
+
+    def run(choice):
+        app = _app()
+        app.start_launch({k: v for k, v in choice.items() if k in app.CHOICE_KEYS and k not in ("preset", "save_preset")},
+                         default=False)
+        while app.JOB["job"]["state"] == "running":
+            time.sleep(.5)
+        if app.JOB["job"]["state"] != "done":
+            raise RuntimeError(app.JOB["job"].get("error") or "annullato")
+
+    def go():
+        try:
+            job.update(state="starting", msg="avvio il nuovo modello")
+            keep = {k: before[k] for k in ("context", "access", "port", "api_key", "gpu") if before.get(k)}
+            try:
+                run(dict(keep, model_path=path, parallel=int(slots or before.get("parallel") or 1)))
+            except Exception:
+                job["note"] = "non parte: riavvio il modello di prima"
+                run(before)
+                raise
+            if default:
+                set_default(path)
+            job.update(state="done", msg="in uso")
+        except Exception as e:   # noqa: BLE001 - said on the page
+            job.update(state="error", msg=str(e)[:400])
+        finally:
+            _inst["at"] = 0
+            _switching.release()
+    threading.Thread(target=go, daemon=True).start()
+    return job
+
+
+def switch_model(path, force=False, tier=None, slots=None, default=False):
     """Restart the gateway on another model of this disk, the way it was started (its command,
     folder and environment) with --model changed; `tier` ram or gpu also turns the GPU off or
     on, `slots` sets how many answers are written at once (as many as the family can). A model
-    that does not start brings the previous one back."""
+    that does not start brings the previous one back. `default`: the conversations that name no model go on with it."""
     path = os.path.realpath(path)
     if not os.path.isdir(path):
         raise ValueError("cartella del modello non valida")
     if not _switching.acquire(blocking=False):
         raise RuntimeError("sto già cambiando modello: aspetta che finisca")
+    if not (LINUX or DARWIN):
+        return _switch_by_launch(path, slots, default, force)
     try:
         # The current gateway and its health must belong to this admitted
         # operation, not a snapshot from before another switch completed.
@@ -1549,6 +1630,8 @@ def switch_model(path, force=False, tier=None, slots=None):
                 except RuntimeError as e2:
                     job["note"] = "e il modello di prima non riparte: %s" % str(e2)[:300]
                 raise
+            if default:
+                set_default(path)
             job.update(state="done", msg="in uso")
             _inst["at"] = 0
             _gw["at"] = 0
@@ -1577,7 +1660,7 @@ def get(path, q):
         return 200, {"machine": MACHINE, "eta": CAL["eta"], "cal": CAL, "catalog": rows, "installed": inst,
                      "best": best_per_tier(rows + [r for r in inst if r.get("tiers")]),
                      "in_use": gateway_model_dir(), "in_use_tier": gateway_tier(), "roots": roots(),
-                     "can_switch": LINUX or DARWIN, "gguf_arches": sorted(gguf_arches())}
+                     "can_switch": can_switch(), "gguf_arches": sorted(gguf_arches())}
     if path == "/models/local":       # what the page's model menu lists: quick, no estimates
         rows = []
         for r in installed():
@@ -1590,8 +1673,9 @@ def get(path, q):
                 rows.append({"path": r["path"], "name": r["name"],
                              "max_slots": family_registry.family_by_id(fam).limits.max_kv_slots})
         p = gateway_proc() or {}
-        return 200, {"models": rows, "in_use": gateway_model_dir(), "can_switch": LINUX or DARWIN,
-                     "slots": int(_argval(p.get("argv") or [], "--kv-slots") or 1)}
+        return 200, {"models": rows, "in_use": gateway_model_dir(), "can_switch": can_switch(), "default": default_model(),
+                     "slots": int(_argval(p.get("argv") or [], "--kv-slots")
+                                  or not p and (setup_here().get("launch") or {}).get("parallel") or 1)}
     if path == "/models/search":
         return 200, {"q": q.get("q", ""), "results": hf_search(q.get("q", ""))}
     if path == "/models/files":
@@ -1612,9 +1696,12 @@ def post(path, b):
         return 200, refresh_machine(measure=True)
     if path == "/models/download":
         return 200, job_view(start_catalog_download(b["id"]) if b.get("id") else start_gguf_download(b["repo"], b["stem"]))
+    if path == "/models/default":
+        set_default(b.get("path") or "")
+        return 200, {"default": default_model()}
     if path == "/models/use":
         return 200, job_view(switch_model(b["path"], bool(b.get("force")), b.get("tier"),
-                                               int(b["slots"]) if b.get("slots") else None))
+                                               int(b["slots"]) if b.get("slots") else None, default=True))
     m = re.fullmatch(r"/models/jobs/([0-9a-f]+)/cancel", path)
     if m and m.group(1) in JOBS:
         JOBS[m.group(1)]["cancel"] = True

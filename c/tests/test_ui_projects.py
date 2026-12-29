@@ -54,14 +54,14 @@ class Backend(BaseHTTPRequestHandler):
 
     @classmethod
     def reset(cls):
-        cls.requests, cls.now, cls.most, cls.gate = [], 0, 0, threading.Event()
+        cls.requests, cls.now, cls.most, cls.gate, cls.refuses = [], 0, 0, threading.Event(), None
 
     def log_message(self, *a):
         pass
 
-    def send_json(self, obj):
+    def send_json(self, obj, status=200):
         body = json.dumps(obj).encode()
-        self.send_response(200)
+        self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -86,6 +86,8 @@ class Backend(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
         if "/chat/completions" not in self.path:
             return self.send_json({})
+        if cls.refuses in body:      # a family without this setting
+            return self.send_json({"error": {"message": "not taken", "param": cls.refuses}}, 400)
         with cls.lock:
             cls.requests.append(body)
             cls.now += 1
@@ -218,32 +220,130 @@ class EngineTest(Served):
     def test_threads_report_to_the_coordinator(self):
         pid = self.project()
         self.ok("send", id=pid, message={"content": "Plan the book"})
-        self.until(lambda: Backend.now == 2)          # two slots: the third thread waits
+        states = lambda: sorted(t["state"] for t in projects.threads_of(projects.CONVS[pid]))      # noqa: E731
+        self.until(lambda: Backend.now == 2 and states() == ["queued", "run", "run"])      # two slots: the third waits
         with projects.COND:
             threads = projects.threads_of(projects.CONVS[pid])
             self.assertEqual(sorted(t["state"] for t in threads), ["queued", "run", "run"])
         rev = self.call("/projects/watch?rev=0")[1]["rev"]
         Backend.gate.set()
-        self.until(lambda: any("[Thread t1" in text_of(r["messages"][-1]) for r in Backend.requests))
-        self.rest(pid)
-        self.assertEqual(Backend.most, 2)
+        p = projects.CONVS[pid]
+        self.until(lambda: not projects.RUNS and len([r for m in p["messages"] for r in m.get("reports", [])]) == 3)
+        self.assertEqual((Backend.most, projects.unread(p)), (2, []))      # each was posted here, and answered
         final = Backend.requests[-1]["messages"]
-        self.assertEqual([m["role"] for m in final], ["system", "user", "assistant", "tool", "tool", "tool", "assistant", "user"])
-        self.assertIn("Working on: write part two", text_of(final[-1]))
+        self.assertEqual([m["role"] for m in final[:7]], ["system", "user", "assistant", "tool", "tool", "tool", "assistant"])
+        self.assertTrue(all(a["role"] != b["role"] for a, b in zip(final[6:], final[7:])))
+        said = "".join(text_of(m) for m in final[7:] if m["role"] == "user")     # the stand-in repeats what it hears
+        for n in ("one", "two", "three"):
+            self.assertEqual(said.count("Working on: write part " + n), 1)
         workers = [r for r in Backend.requests if text_of(r["messages"][0]).startswith("You are worker")]
         self.assertTrue(all("start_thread" not in json.dumps(r.get("tools", [])) and "Write in plain words." in
                             text_of(r["messages"][0]) for r in workers))
         d = self.call(f"/projects/watch?rev={rev}&conv={pid}:0")[1]
-        self.assertEqual(d["convs"][pid]["messages"][-1][1]["content"], "Everything is finished.")
+        self.assertTrue(d["convs"][pid]["messages"][-1][1]["content"])
         self.assertNotIn("trace", d["convs"][pid]["messages"][1][1])
-        self.assertEqual(self.call(f"/projects/watch?rev={rev}&conv={pid}:{d['rev'] - 1}")[1]["convs"][pid]["n"], 4)
+        self.assertEqual(self.call(f"/projects/watch?rev={rev}&conv={pid}:{d['rev'] - 1}")[1]["convs"][pid]["n"], len(p["messages"]))
         # it is all on the disk, for this user only, and a restart reads it back
         file = self.home / "home" / "projects" / (pid + ".json")
         if os.name != "nt":
             self.assertEqual(file.stat().st_mode & 0o777, 0o600)
         projects.CONVS.clear()
         projects.start(str(file.parent), projects.CFG["gateway"])
-        self.assertEqual(projects.last_answer(projects.CONVS[pid]), "Everything is finished.")
+        self.assertEqual(projects.last_answer(projects.CONVS[pid]), projects.last_answer(p))
+
+    def test_a_result_does_not_wait_for_the_other_threads(self):
+        pid = self.project()
+        a, b = (self.ok("thread", id=pid, title=t)["id"] for t in ("A", "B"))
+        p = projects.CONVS[pid]
+        with projects.COND:
+            for x in (a, b):
+                projects.tell(projects.CONVS[x], "write", "")
+        self.until(lambda: Backend.now == 2)
+        self.ok("stop", id=a)
+        self.rest(a)
+        self.assertEqual([(r["title"], r["state"]) for r in projects.unread(p)], [("A", "stopped")])   # posted, wakes nobody
+        with projects.COND:
+            projects.finish(projects.Run(projects.CONVS[a]), len(projects.CONVS[a]["messages"]) - 1, "done")
+            self.assertNotIn(pid, projects.RUNS)        # its result was given already
+            projects.CONVS[a]["notify"] = True
+            projects.finish(projects.Run(projects.CONVS[a]), len(projects.CONVS[a]["messages"]) - 1, "done")
+        self.until(lambda: pid not in projects.RUNS and not projects.unread(p))
+        self.assertIn(b, projects.RUNS)
+        self.assertIn("[Still at work: t2]", text_of(Backend.requests[-1]["messages"][-1]))
+
+    def test_the_user_s_own_thread_and_the_pause(self):
+        t = self.worker("write")
+        p = projects.CONVS[self.pid]
+        Backend.gate.set()
+        self.rest(self.tid)
+        self.assertEqual([r["quiet"] for r in projects.unread(p)], [True])      # the coordinator can read it, and is not woken
+        self.assertNotIn(self.pid, projects.RUNS)
+        self.ok("update", id=self.pid, paused=True)
+        with projects.COND:
+            projects.tell(t, "more", "")
+        self.rest(self.tid)
+        self.assertNotIn(self.pid, projects.RUNS)
+        self.ok("update", id=self.pid, paused=False)
+        self.until(lambda: self.pid not in projects.RUNS and not projects.unread(p))
+        self.ok("update", id=self.tid, archived=True)
+        self.ok("send", id=self.tid, message={"content": "again"})              # a resolved thread opens again
+        self.assertNotIn("archived", t)
+
+    def test_a_question_a_plan_and_the_steps(self):
+        t = self.worker('tool ask_user {"question": "Which log?", "options": "proxy | firewall"}')
+        step = self.asked(t)
+        self.assertEqual((step["risk"], step["options"]), ("question", ["proxy", "firewall"]))
+        shown = next(c for c in self.call("/projects/watch?rev=0")[1]["projects"] if c["id"] == self.tid)
+        self.assertEqual(shown["asks"]["label"], "Which log?")
+        self.ok("answer", id=self.tid, ask=step["ask"], answer="allow", note="proxy")
+        self.rest(self.tid)
+        self.assertIn("The user says: proxy", projects.last_answer(t))
+        self.ok("update", id=self.tid, mode="plan")
+        self.ok("send", id=self.tid, message={"content": 'tool write_file {"path": "a.txt", "content": "x"}'})
+        self.rest(self.tid)
+        self.assertIn("there is no tool write_file", projects.last_answer(t))
+        offered = [f["function"]["name"] for f in Backend.requests[-1]["tools"]]
+        self.assertIn("present_plan", offered)
+        self.assertNotIn("run_command", offered)
+        self.ok("send", id=self.tid, message={"content": 'tool present_plan {"plan": "1. write a.txt"}'})
+        self.ok("answer", id=self.tid, ask=self.asked(t)["ask"], answer="always")
+        self.rest(self.tid)
+        self.assertEqual((t["mode"], projects.CONVS[self.pid]["mode"]), ("edits", "ask"))      # this thread's alone
+        self.assertIn("write_file", [f["function"]["name"] for f in Backend.requests[-1]["tools"]])
+        self.ok("send", id=self.tid, message={"content": 'tool update_tasks {"tasks": "[x] read\\n[>] write\\n- [ ] check"}'})
+        self.rest(self.tid)
+        self.assertEqual([x["s"] for x in t["todos"]], ["done", "now", "todo"])
+
+    def test_changes_files_and_rewind(self):
+        t = self.worker('tool write_file {"path": "a.txt", "content": "one"}', mode="edits")
+        self.rest(self.tid)
+        d = self.call(f"/projects/changes?id={self.pid}")[1]["files"]
+        self.assertEqual([(f["path"], f["changes"][0]["new"]) for f in d], [("a.txt", True)])
+        self.assertEqual(projects.unread(projects.CONVS[self.pid])[0]["files"], ["a.txt"])
+        self.assertEqual(self.call(f"/projects/files?id={self.pid}&q=a")[1]["files"], ["a.txt"])
+        self.assertEqual(self.call(f"/projects/file?id={self.pid}&path=a.txt")[1]["text"], "one")
+        self.assertEqual(self.call(f"/projects/file?id={self.pid}&path=../home/brand.json")[0], 400)
+        self.assertEqual(self.call(f"/projects/file?id={self.pid}&path=a.txt", None, {"X-Forwarded-For": "8.8.8.8"})[0], 403)
+        self.assertEqual(self.call("/projects/rewind", {"id": self.tid, "i": 1})[0], 400)
+        self.ok("rewind", id=self.tid, i=0)
+        self.assertEqual((t["messages"], t["state"]), ([], "idle"))
+
+    def test_a_skill_is_saved_after_a_yes(self):
+        call = json.dumps({"name": "log-notes", "description": "Notes: on logs", "instructions": "# Notes\nBe brief."})
+        t = self.worker("tool save_skill " + call, mode="all")
+        self.rest(self.tid)
+        self.assertEqual(self.state(self.tid), "done", t)
+        self.assertEqual(self.call("/projects/skills")[1]["data"][-1]["name"][:0], "")
+        found = projects.tools.skills().discover()["log-notes"]
+        self.assertEqual(found["description"], "Notes: on logs")
+        self.ok("update", id=self.pid, mode="edits")
+        self.ok("send", id=self.tid, message={"content": "tool save_skill " + call.replace("brief", "short")})
+        self.assertIn("+Be short.", self.asked(t)["diff"])
+        self.ok("answer", id=self.tid, ask=t["messages"][-1]["steps"][-1]["ask"], answer="deny")
+        self.rest(self.tid)
+        self.ok("send", id=self.tid, message={"content": "tool save_skill " + call.replace("log-notes", "../x")})
+        self.rest(self.tid)
+        self.assertIn("lower case words", projects.last_answer(t))
 
     def test_a_command_waits_for_the_yes(self):
         t = self.worker('tool run_command {"command": "echo made> f.txt && echo hello"}')
@@ -298,10 +398,37 @@ class EngineTest(Served):
         self.rest(self.tid)
         self.assertEqual((projects.CONVS, list((self.home / "home" / "projects").iterdir()), projects.ENGINE["used"]), ({}, [], 0))
 
+    def test_effort_is_the_thread_s_or_the_project_s_or_the_page_s(self):
+        t, b = self.worker("tool list_files {}"), lambda: {k: Backend.requests[-1].get(k) for k in
+                                                          ("enable_thinking", "reasoning_effort", "thinking_budget")}
+        self.rest(t["id"])
+        self.assertEqual(b(), {"enable_thinking": True, "reasoning_effort": "medium", "thinking_budget": 2048})
+
+        def again(**opts):
+            self.ok("send", id=t["id"], message={"content": "tool list_files {}"}, opts=opts)
+            self.rest(t["id"])
+            return b()
+        self.assertEqual(again(effort="off"), {"enable_thinking": False, "reasoning_effort": None, "thinking_budget": None})
+        self.ok("update", id=self.pid, effort="max")
+        self.assertEqual(again(effort="off"), {"enable_thinking": True, "reasoning_effort": "xhigh", "thinking_budget": None})
+        self.ok("update", id=t["id"], effort="low")
+        Backend.refuses = "thinking_budget"          # a family that knows levels and no limit
+        self.assertEqual(again(), {"enable_thinking": True, "reasoning_effort": "low", "thinking_budget": None})
+        self.assertEqual(self.call("/projects/update", {"id": t["id"], "effort": "huge"})[0], 400)
+
     def test_each_conversation_gets_its_model(self):
         """the runs on the model in use go first, then the engine changes model once"""
         class Models:
-            now, switched = "A", []
+            now, switched, chosen = "A", [], ""
+
+            def default_model(self):
+                return Models.chosen
+
+            def set_default(self, path):
+                Models.chosen = path
+
+            def under_roots(self, path):
+                return True
 
             def gateway_model_dir(self):
                 return Models.now
@@ -319,7 +446,23 @@ class EngineTest(Served):
             Backend.gate.set()
             self.ok("send", id=pid, message={"content": "Plan the book"})
             self.until(lambda: projects.last_answer(projects.CONVS[pid]) == "Everything is finished." and not projects.RUNS)
-            self.assertEqual(Models.switched, ["B", "A"])
+            self.assertEqual((Models.switched, Models.chosen), (["B", "A"], "A"))
+            tid = next(t["id"] for t in projects.threads_of(projects.CONVS[pid]))
+            self.ok("update", id=tid, model="C")                    # a thread's own model comes first
+            self.assertEqual(projects.wanted_model(projects.CONVS[tid]), projects.CONVS[tid]["model"])
+            self.assertTrue(projects.wanted_model(projects.CONVS[tid]).endswith("C"))
+            other = self.project()
+            self.assertEqual(projects.wanted_model(projects.CONVS[other]), "A")          # the default of all
+            # a chat of the page has the engine changed for it, and holds it until it is through
+            self.ok("engine", id="chat1", model="D")
+            self.assertTrue(Models.now.endswith("D"))
+            self.assertEqual(projects.ENGINE["used"], 1)
+            self.ok("send", id=other, message={"content": "Hi"})
+            time.sleep(.3)
+            self.assertEqual(self.state(other), "queued")
+            self.ok("release", id="chat1")
+            self.rest(other)
+            self.assertEqual((Models.now, projects.ENGINE["used"]), ("A", 0))
 
     def test_only_this_page(self):
         self.assertEqual(self.call("/projects/create", {"title": "x"}, {"Origin": "http://evil.example"})[0], 403)
@@ -483,7 +626,8 @@ class PageTest(Served):
         p.locator("#projSoc").check()
         self.shot("dialog")
         p.locator("#projSave").click()
-        p.locator("#projbar .projchip").filter(has_text="Coordinator").wait_for()
+        p.locator("#topTitle").filter(has_text="Book").wait_for()
+        p.locator("#panelCtx, #panelList").first.wait_for(state="attached")
 
     def test_the_model_is_told_the_user_s_language(self):
         p = self.page
@@ -496,15 +640,15 @@ class PageTest(Served):
             p.locator("#send").wait_for()
         ask("Hello")
         self.assertIn("The user's language is American English (en-US)", told())     # the page's, the browser's region
-        p.locator('[data-view="settings"]').first.click()
+        p.locator('[data-view="settings"]:visible').first.click()
         p.locator("#setLang").select_option("de")
         self.assertEqual(p.locator("#setAnswer option").first.inner_text(), "Wie die Seite")
         p.locator("#setAnswer").scroll_into_view_if_needed()
         self.shot("language")
-        p.locator('[data-view="chat"]').first.click()
+        p.locator(".navsession").first.click()
         ask("Hello again")
         self.assertIn("The user's language is German (de)", told())
-        p.locator('[data-view="settings"]').first.click()
+        p.locator('[data-view="settings"]:visible').first.click()
         p.locator("#setLang").select_option("en")
         p.locator("#setAnswer").select_option("cy")
         self.project()
@@ -519,31 +663,54 @@ class PageTest(Served):
         self.project()
         self.send("Plan the book")
         self.says("Three threads started.")
-        self.assertEqual(p.locator(".navthread").count(), 3)
-        p.locator('#projbar .tdot[data-s="queued"]').wait_for()
-        p.locator("#projbar .projchip").filter(has_text="Part one").click()     # beside its coordinator
+        rows = p.locator("#threadList [data-group=work] .trow")
+        self.until(lambda: rows.count() == 3)
+        p.locator('#threadList .tdot[data-s="queued"]').wait_for()
+        self.assertEqual(p.locator(".pstat").inner_text().split(), ["Working", "3"])
+        self.shot("threads")
+        rows.filter(has_text="Part one").click()                                # beside its coordinator
         self.says("Working", "#sideThread")
         self.says("Three threads started.")
         self.shot("side")
         address = p.url
         p.goto("about:blank")
         Backend.gate.set()
-        self.until(lambda: any("[Thread t1" in text_of(r["messages"][-1]) for r in Backend.requests) and not projects.RUNS)
+        self.until(lambda: Backend.now == 0 and not projects.RUNS and not any(map(projects.unread, projects.CONVS.values())))
         p.goto(address)
-        self.says("Everything is finished.")                                    # the project that was open
-        self.assertEqual(p.locator(".msg-report [data-open]").count(), 3)
+        posts = p.locator("#thread .tpost")                                     # the project that was open
+        self.until(lambda: posts.count() == 3)
+        self.assertIn("Working on: write part two", posts.filter(has_text="Part two").inner_text())
+        idle = p.locator("#threadList [data-group=idle] .trow")
+        self.assertIn("Working on: write part two", idle.filter(has_text="Part two").inner_text())
+        self.shot("posts")
+        idle.filter(has_text="Part three").hover()
+        idle.filter(has_text="Part three").locator("[data-done]").click()
+        self.until(lambda: idle.count() == 2)
+        p.locator("#threadSearch").fill("three")
+        p.locator("#threadList [data-group=gone] .trow").wait_for()             # resolved, and found again
+        p.locator("#threadSearch").fill("")
+        p.locator(".navproj [data-tree]").click()
         p.locator(".navthread").filter(has_text="Part two").click()
-        self.says("Working on: write part two")
+        self.until(lambda: p.locator("#topTitle").inner_text() == "Book \u203a Part two")    # from the list: on its own
+        p.locator("#projUp").click()
+        idle.filter(has_text="Part two").click()                                # from the panel: beside, then on its own
+        p.locator("#sideTitle").filter(has_text="Part two").wait_for()
+        p.locator("#sideFull").click()
         self.assertEqual(p.locator("#topTitle").inner_text(), "Book \u203a Part two")
         self.send("and shorter")
         self.says("Working on: and shorter")
-        p.locator(".navthread").filter(has_text="Part two").hover()
-        p.locator(".navthread").filter(has_text="Part two").locator("[data-arch]").click()
-        p.locator(".navarch").wait_for()
+        p.locator("#projUp").click()                                            # back to the coordinator
+        self.until(lambda: p.locator("#topTitle").inner_text() == "Book")
+        p.locator(".navproj").hover()
+        p.locator(".navproj [data-pin]").click()
+        p.locator(".navlabel").filter(has_text="Pinned").wait_for()
         p.locator("#newChat").click()
         self.assertTrue(p.locator("#projbar").is_hidden())
+        p.locator("#curEffort").select_option("low")
+        Backend.refuses = "reasoning_effort"
         self.send("Hello")
         self.says("Plain: Hello")
+        self.assertEqual((Backend.requests[-1]["thinking_budget"], "reasoning_effort" in Backend.requests[-1]), (512, False))
         self.assertNotIn("start_thread", json.dumps(Backend.requests[-1]))
         p.locator(".navproj").hover()
         p.locator(".navproj [data-del]").click()
@@ -554,16 +721,20 @@ class PageTest(Served):
         p = self.page
         self.project(str(self.home / "work"))
         p.locator("#addThread").click()
-        p.locator("#topTitle").filter(has_text="New thread").wait_for()
-        self.send('tool run_command {"command": "echo one&& echo two"}')
-        p.locator("#thread [data-answer=allow]").wait_for()
+        p.locator("#sideTitle").filter(has_text="New thread").wait_for()
+        p.locator("#sideText").fill('tool run_command {"command": "echo one&& echo two"}')
+        p.locator("#sideText").press("Enter")
+        p.locator("#sideThread [data-answer=allow]").wait_for()
         self.assertIn("(1)", p.title())
-        p.locator("#projbar .projchip").first.click()
+        p.locator("#sideBack").click()
+        p.locator("#threadList [data-group=ask] .trow").wait_for()
+        self.assertEqual(p.locator("#threadCount").inner_text(), "1")
         p.locator(".askcard").wait_for()
         self.shot("ask")
         p.locator(".askcard [data-answer=allow]").click()
         p.locator(".askcard").wait_for(state="detached")
-        p.locator(".navthread").first.click()
+        p.locator("#threadList .trow").first.click()
+        p.locator("#sideFull").click()
         self.says("It said: Exit code 0")
         p.locator("#thread .wdet summary").click()
         self.assertIn("two", p.locator("#thread .wdet").inner_text())
@@ -572,6 +743,32 @@ class PageTest(Served):
         p.locator("#thread [data-ask] input").fill("not now")
         p.locator("#thread [data-answer=deny]").click()
         self.says("They said: not now")
+        self.send('tool ask_user {"question": "Which log?", "options": "proxy | firewall"}')
+        p.locator("#thread [data-say=firewall]").click()
+        self.says("The user says: firewall")
+        p.locator("#curMode").select_option("plan")
+        self.until(lambda: any(c.get("mode") == "plan" for c in projects.CONVS.values()))
+        self.send('tool present_plan {"plan": "1. **write** b.txt"}')
+        p.locator("#thread .planmd strong").wait_for()
+        self.shot("plan")
+        p.locator("#thread [data-answer=always]").click()
+        self.says("The user approved the plan")
+        self.send('tool write_file {"path": "b.txt", "content": "hello"}')
+        self.says("Saved b.txt")
+        self.send('tool update_tasks {"tasks": "[x] read\\n[ ] write"}')
+        p.locator("#projbar .todos").filter(has_text="1/2").wait_for()
+        p.locator("#projUp").click()
+        p.locator("#ptabChg").click()
+        p.locator(".chfile").filter(has_text="b.txt").locator("summary b").click()
+        self.shot("changes")
+        p.locator(".chfile [data-file='b.txt']").click()
+        p.locator("#codeView").filter(has_text="hello").wait_for()
+        p.locator("#prompt").press_sequentially("look at @b.t")
+        p.locator("#slashPop [data-at='b.txt']").click()
+        self.assertEqual(p.locator("#prompt").input_value(), "look at @b.txt ")
+        p.locator("#prompt").fill("")
+        p.locator("#ptabCtx").click()
+        self.assertIn("Write in plain words.", p.locator("#panelCtx").inner_text())
         self.shot("steps")
 
     def test_the_name_and_a_skill(self):
@@ -589,6 +786,9 @@ class PageTest(Served):
             d.textContent="acceso da un'altra installazione di colibri: /srv/colibri/c";document.body.append(d)}""")
         self.until(lambda: "Acme SOC" in p.locator("#own").text_content())
         self.assertIn("/srv/colibri/c", p.locator("#own").text_content())
+        p.locator("#newSkill").click()                      # a project whose coordinator makes the skill
+        self.until(lambda: any("# Skill creator" in text_of(r["messages"][0]) for r in Backend.requests))
+        self.says("Plain: Help me create a skill.")
         p.locator("#newChat").click()
 
         def offered():

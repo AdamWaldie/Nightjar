@@ -314,5 +314,48 @@ class ModelSwitchTests(unittest.TestCase):
         self.assertIsNone(self.owned[self.current['pid']].poll())
 
 
+class SwitchByLaunchTests(unittest.TestCase):
+    """Windows: the setup's launch is run again with the other model, and the one before it when that fails"""
+
+    def switch(self, broken='', busy=False):
+        starts, wrote = [], []
+        before = dict(model_path='/m/old', context=8192, parallel=2, vision=True)
+
+        class App:
+            CHOICE_KEYS, JOB = {k: str for k in ('model_path', 'context', 'parallel', 'vision')}, {}
+
+            @staticmethod
+            def start_launch(choice, default=True):
+                starts.append((choice, default))
+                bad = choice['model_path'] == broken
+                App.JOB['job'] = {'state': 'error' if bad else 'done', 'error': 'no room'}
+        with patch.multiple(models, LINUX=False, DARWIN=False, _app=lambda: App, setup_here=lambda: {'launch': before},
+                            under_roots=lambda p: True, gw_idle=lambda: not busy, set_default=wrote.append,
+                            _switching=threading.Lock()), tempfile.TemporaryDirectory() as new:
+            new = os.path.realpath(new)
+            if broken:
+                broken = new
+            job = models.switch_model(new, default=True)
+            end = time.time() + 5
+            while job['state'] not in ('done', 'error') and time.time() < end:
+                time.sleep(.01)
+            self.assertTrue(models._switching.acquire(timeout=5))
+        return new, before, starts, wrote, job
+
+    def test_the_launch_again_with_the_other_model(self):
+        new, _, starts, wrote, job = self.switch()
+        self.assertEqual(starts, [({'model_path': new, 'context': 8192, 'parallel': 2}, False)])
+        self.assertEqual((job['state'], wrote), ('done', [new]))
+
+    def test_a_model_that_does_not_start_brings_the_last_one_back(self):
+        _, before, starts, wrote, job = self.switch(broken='yes')
+        self.assertEqual([c for c, _ in starts][1:], [before])
+        self.assertEqual((job['state'], job['msg'], wrote), ('error', 'no room', []))
+
+    def test_an_answer_being_written_is_not_cut(self):
+        with self.assertRaises(RuntimeError):
+            self.switch(busy=True)
+
+
 if __name__ == '__main__':
     unittest.main()

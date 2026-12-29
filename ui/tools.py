@@ -4,12 +4,13 @@ the security ones (soctools.py). A model asks, projects.py decides whether it ne
     read    looks only                          never asked
     edit    changes a file in the folder        asked, or allowed for the project
     run     runs a command                      asked, or this exact command allowed for the project
-    guard   changes a file that other programs execute (.git, .vscode, ...): asked each time
+    guard   changes a file that other programs execute (.git, .vscode, ...), or a skill: asked each time
 
 File paths stay inside the folder, links followed. A command does not: it runs with this user's rights, which
 is why it is asked for. Standard library only."""
 import difflib
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -44,7 +45,10 @@ WEB = [schema("search", "Search the web.", query="the search words"),
        schema("open", "Read a web page from the results.", url="the page's full address")]
 SKILL = [schema("use_skill", "Read a skill's instructions, or one of the files it names.", name="the skill's name",
                 file="optional: a file inside the skill, as its instructions name it",
-                offset="optional: the character to start from, for a long text")]
+                offset="optional: the character to start from, for a long text"),
+         schema("save_skill", "Create a skill, or replace one you saved. The user is shown it and says yes.",
+                name="lower case words joined by hyphens", description="what it does and when to use it",
+                instructions="the skill's text, in markdown")]
 READING = [
     schema("list_files", "List the files below a folder of the project.", path="optional: the folder, default the project's"),
     schema("read_file", "Read a text file or a document (PDF, Word, Excel, PowerPoint, ...), with line numbers.",
@@ -150,8 +154,8 @@ def prepare(name, args, folder, soc, worker):
     offered = {t["function"]["name"] for t in schemas(folder, soc, worker) + SKILL}
     if name not in offered:
         raise ValueError("there is no tool %s. There are: %s" % (name, ", ".join(sorted(offered))))
-    if name == "use_skill":
-        return use_skill(args)
+    if name in ("use_skill", "save_skill"):
+        return use_skill(args) if name == "use_skill" else save_skill(args)
     if name in soctools.NAMES:
         label, go = soctools.prepare(name, args, (lambda p: inside(folder, p)) if folder else None)
         return Call("read", lambda R: go(), label=label)
@@ -360,6 +364,27 @@ def run_command(args, folder):
         return "Exit code %s%s\n%s" % (proc.returncode, note, text or "(no output)")
     call.go = go
     return call
+
+
+def skills_folder():
+    """where the skills made here go: the first of COLI_SKILLS_DIRS, else ~/.agents/skills"""
+    first = (os.environ.get("COLI_SKILLS_DIRS") or "").split(os.pathsep)[0].strip()
+    return first or os.path.join(os.path.expanduser("~"), ".agents", "skills")
+
+
+def save_skill(args):
+    name, about, body = (string(args, k).strip() for k in ("name", "description", "instructions"))
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name) or len(name) > 64:
+        raise ValueError("name: lower case words joined by hyphens")
+    about = " ".join(about.split())
+    if not about or not body:
+        raise ValueError("a description and instructions are needed")
+    whole = "---\nname: %s\ndescription: %s\n---\n\n%s\n" % (name, about[:1024], body)
+    if len(whole) > skills().MAX_SKILL_BYTES:
+        raise ValueError("too long: keep it under 150 lines")
+    os.makedirs(skills_folder(), exist_ok=True)
+    call = change({"path": os.path.join(name, "SKILL.md")}, skills_folder(), lambda old: whole)
+    return Call("guard", call.go, **call.shown)
 
 
 def use_skill(args):

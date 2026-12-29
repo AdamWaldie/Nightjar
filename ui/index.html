@@ -65,6 +65,7 @@ button{font:inherit;color:inherit}
 .ic--sm{width:16px;height:16px}.ic--xs{width:14px;height:14px}
 .muted{color:var(--ink-muted)}
 *{scrollbar-color:var(--line) transparent}
+.btn-icon[hidden]{display:none!important}
 .btn-icon{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:10px;background:transparent;color:var(--ink-muted);cursor:pointer}
 .btn-icon:hover{background:var(--surface-2);color:var(--ink)}
 .badge{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--surface-2);color:var(--ink-muted);border:1px solid var(--line);white-space:nowrap}
@@ -76,24 +77,53 @@ button{font:inherit;color:inherit}
 
 /* shell */
 .app{display:grid;grid-template-columns:var(--rail) 0 minmax(0,1fr) 0;height:100vh;height:100dvh;transition:grid-template-columns 240ms cubic-bezier(.4,0,.2,1)}
-.app[data-nav="open"]{grid-template-columns:var(--rail) var(--nav-w) minmax(0,1fr) 0}
+.app[data-nav="open"]{grid-template-columns:0 var(--nav-w) minmax(0,1fr) 0}
 .app[data-preview="open"]{grid-template-columns:var(--rail) 0 minmax(0,1fr) minmax(420px,46%)}
-.app[data-nav="open"][data-preview="open"]{grid-template-columns:var(--rail) var(--nav-w) minmax(0,1fr) minmax(420px,42%)}
+.app[data-nav="open"][data-preview="open"]{grid-template-columns:0 var(--nav-w) minmax(0,1fr) minmax(420px,42%)}
+.app[data-panel="project"][data-preview="open"]{grid-template-columns:var(--rail) 0 minmax(0,1fr) minmax(340px,35%)}
+.app[data-nav="open"][data-panel="project"][data-preview="open"]{grid-template-columns:0 var(--nav-w) minmax(0,1fr) minmax(340px,35%)}
+.app[data-panel="project"] :is(.artifact-panel__head,.artifact-content){min-width:0}
+@media (min-width:621px){.app[data-nav="open"] .rail{overflow:hidden;border:0;visibility:hidden}.app[data-nav="open"] :is(.top__brand,.top__sep){display:none}}
+.app:not([data-kind="project"]):not([data-kind="thread"]) .proj-only,.app:not([data-view="chat"]) .proj-only,.app:not([data-kind="thread"]) #projUp{display:none!important}
+.app:is([data-kind="project"],[data-kind="thread"]) :is(#pill,#topMeta,#mapBtn){display:none!important}
+.app:is([data-kind="project"],[data-kind="thread"])[data-view="chat"] .top__title{color:var(--ink);font-weight:600}
+.projhead{display:inline-flex;align-items:center;gap:4px;flex:none}.pstat{display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 10px;border-radius:999px;background:var(--surface-2);color:var(--ink-soft);font-size:12.5px;white-space:nowrap}
+#panelList,#panelChg,#panelCtx{flex:1;min-height:0;overflow:auto;padding:12px 14px;background:var(--bg)}#panelList[hidden],#panelChg[hidden],#panelCtx[hidden]{display:none}
+.tsearch{position:sticky;top:0;z-index:2;margin-bottom:10px}
+.tgroup{margin:0 0 14px}.tgroup>summary{display:flex;align-items:center;gap:6px;padding:6px 4px;list-style:none;cursor:pointer;color:var(--ink-muted);font-size:13px}.tgroup>summary::-webkit-details-marker{display:none}
+summary .chev{transition:transform var(--dur)}details:not([open])>summary .chev{transform:rotate(-90deg)}
+.trow{position:relative;display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:2px 8px;align-items:baseline;width:100%;padding:9px 6px;border-radius:10px;cursor:pointer;font-size:13.5px}
+.trow:hover,.trow:focus-visible,.trow[aria-current]{background:var(--surface-2)}.trow .tdot{align-self:center;justify-self:center}
+.trow b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.trow small{color:var(--ink-muted);font-size:12px}.trow p{grid-column:2;margin:0;color:var(--ink-muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trow .tdone{display:none;position:absolute;right:4px;top:5px;background:var(--surface-3)}.trow:hover .tdone,.trow:focus-within .tdone{display:grid}.trow:hover>small,.trow:focus-within>small{visibility:hidden}
+.trow.is-new b{font-weight:700}.trow.is-gone b{color:var(--ink-muted)}.tmore{display:block;margin:4px auto;border:0;background:transparent;color:var(--ink-soft);font-size:13px;font-weight:600;cursor:pointer}
+.count{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-size:11px}.count[hidden]{display:none}
+.tpost{display:flex;flex-direction:column;gap:6px;padding:4px 0 4px 14px;border-left:2px solid var(--line)}.tpost__by{display:flex;align-items:center;gap:7px;align-self:flex-start;max-width:100%;padding:0;border:0;background:transparent;color:var(--ink-muted);font-size:13px;cursor:pointer}.tpost__by:hover{color:var(--ink)}
+.tpost.is-long:not(.is-all) .md{max-height:360px;overflow:hidden;mask-image:linear-gradient(#000 75%,transparent)}.tpost.is-all .tmore{display:none}.tpost .tmore{margin:0;align-self:flex-start}
+.ctxrow{padding:10px 4px;border-bottom:1px solid var(--line-soft);font-size:13.5px}.ctxrow small{display:block;margin-bottom:3px;color:var(--ink-muted);font-size:12px}.ctxrow div{white-space:pre-wrap;overflow-wrap:anywhere}
+.chip--s{height:28px;max-width:190px;font-size:12px;padding:0 9px}.chip--s span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mode{height:28px;max-width:170px;padding:0 6px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink-soft);font-size:12px}
+.todos{max-width:930px;width:100%;font-size:13px}.todos summary{cursor:pointer;color:var(--ink-muted)}.todos li{list-style:none;padding:2px 0;color:var(--ink-soft)}.todos ul{margin:4px 0 0;padding:0 0 0 4px}.todos .is-done{color:var(--ink-muted);text-decoration:line-through}.todos .is-now{color:var(--ink);font-weight:600}
+.chfile{border-bottom:1px solid var(--line-soft);padding:8px 2px;font-size:13px}.chfile summary{display:flex;gap:8px;align-items:center;cursor:pointer;list-style:none}.chfile summary b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font:500 12.5px var(--mono)}.chfile .add{color:var(--add)}.chfile .del{color:var(--del)}
+.filechips{display:flex;gap:6px;flex-wrap:wrap}.filechips button{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink-soft);font:12px var(--mono);cursor:pointer;overflow-wrap:anywhere}.filechips button:hover{background:var(--surface-2)}
+.msg-user{position:relative}.msg-user .redo{position:absolute;right:calc(100% + 4px);top:50%;transform:translateY(-50%);opacity:0}.msg-user:hover .redo,.msg-user .redo:focus-visible{opacity:1}@media (hover:none){.msg-user .redo{opacity:.7}}
+.planmd{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-size:14px;max-height:50vh;overflow:auto;white-space:normal}
+.navviews{display:flex;flex-direction:column}.navviews summary{list-style:none}.navviews details .navitem:not(summary){padding-left:41px}
+.navproj .chev{border:0;background:transparent;padding:4px;margin:-4px;color:inherit;cursor:pointer;display:grid}.navproj .chev .ic{transition:transform var(--dur)}.navproj .chev[aria-expanded="false"] .ic{transform:rotate(-90deg)}.navsession .pin{right:58px;font-size:12px}
+.mrow2{display:flex;align-items:center}.mrow2 .menu__item{flex:1;min-width:0}.menu__title{padding:8px 12px 4px;color:var(--ink-muted);font-size:12px}
 
 .nav{display:flex;flex-direction:column;min-width:0;overflow:hidden;background:var(--surface);border-right:1px solid var(--line)}
 .app:not([data-nav="open"]) .nav{border-right:0}
 .nav__top{display:flex;align-items:center;gap:10px;height:60px;padding:0 14px 0 18px;flex:none}
 .nav__brand{font-size:20px;font-weight:600;line-height:1.1;flex:1;white-space:nowrap}
-.nav__scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:6px 12px 14px;display:flex;flex-direction:column;gap:6px;min-width:var(--nav-w)}
-.nav-new{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;border:0;border-radius:13px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:14px;cursor:pointer;margin-bottom:12px;white-space:nowrap}
-.nav-new:hover{background:var(--accent-hover)}
+.nav__scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px 10px 14px;display:flex;flex-direction:column;gap:0;min-width:var(--nav-w)}
 .navlabel{display:flex;align-items:center;justify-content:space-between;padding:8px 10px 4px;font-size:12.5px;font-weight:600;color:var(--ink-muted);white-space:nowrap}
 .navsession{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:10px;font-size:13.5px;color:var(--ink-soft);cursor:pointer;white-space:nowrap}
 .navsession:hover{background:var(--surface-2)}
 .navsession.is-current{background:var(--surface-2);color:var(--ink);font-weight:600}
 .navsession small{color:var(--ink-muted);font-size:11.5px}
 .nav__foot{flex:none;padding:10px 12px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:2px;min-width:var(--nav-w)}
-.navitem{display:flex;align-items:center;gap:11px;width:100%;height:40px;padding:0 10px;border:0;border-radius:11px;background:transparent;color:var(--ink-soft);font-weight:500;font-size:14px;cursor:pointer;text-align:left;text-decoration:none;white-space:nowrap}
+.navitem{display:flex;align-items:center;gap:11px;width:100%;height:34px;flex:none;padding:0 10px;border:0;border-radius:9px;background:transparent;color:var(--ink-soft);font-weight:500;font-size:13.5px;cursor:pointer;text-align:left;text-decoration:none;white-space:nowrap}
 .navitem:hover{background:var(--surface-2);color:var(--ink)}
 .navitem .ic{color:var(--icon)}
 .navitem__text{flex:1}
@@ -196,6 +226,7 @@ code.inl{font-family:var(--mono);font-size:.86em;padding:2px 6px;border-radius:6
 .bubble::after{content:"";position:absolute;right:24px;top:100%;width:9px;height:9px;background:var(--surface);border-right:1.5px solid var(--line);border-bottom:1.5px solid var(--line);transform:translateY(-5px) rotate(45deg)}
 .bubble.show{opacity:1;transform:scale(1)}
 .bubble.wrap{white-space:normal;width:240px}
+.bubble.toast{position:fixed;z-index:90;left:50%;right:auto;bottom:130px;transform:translateX(-50%);white-space:normal;width:max-content;max-width:min(520px,90vw)}.bubble.toast::after{display:none}
 .zz{position:absolute;font-family:"Bytesized",var(--mono);font-size:16px;color:var(--accent-text);pointer-events:none;animation:zz 2.4s linear forwards}
 @keyframes zz{from{opacity:0;transform:translate(0,0)}15%{opacity:.8}to{opacity:0;transform:translate(14px,-34px)}}
 .spark{position:absolute;width:6px;height:6px;pointer-events:none;animation:sp .7s ease-out forwards}
@@ -205,7 +236,8 @@ code.inl{font-family:var(--mono);font-size:.86em;padding:2px 6px;border-radius:6
 .artifact-panel{min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--surface);border-left:1px solid var(--line);overflow:hidden}
 .app:not([data-preview="open"]) .artifact-panel{border-left:0}
 .artifact-panel__head{display:flex;align-items:center;gap:6px;height:60px;flex:none;padding:0 12px;border-bottom:1px solid var(--line);min-width:420px}
-.ptab{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 13px;border:0;border-radius:11px;background:transparent;color:var(--ink-muted);font-size:13px;font-weight:500;cursor:pointer}
+.ptabs{display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.ptab{flex:none;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 13px;border:0;border-radius:11px;background:transparent;color:var(--ink-muted);font-size:13px;font-weight:500;cursor:pointer}
 .ptab[aria-selected="true"]{background:var(--surface-2);color:var(--ink);font-weight:600}
 .artifact-content{flex:1;min-height:0;display:flex;flex-direction:column;min-width:420px}
 .artifact-content iframe{flex:1;width:100%;border:0;background:#0f1a24}
@@ -255,6 +287,7 @@ code.inl{font-family:var(--mono);font-size:.86em;padding:2px 6px;border-radius:6
 .pop hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
 .navsearch{display:flex;align-items:center;gap:8px;height:38px;padding:0 10px;margin:0 0 6px;border:1px solid var(--line);border-radius:11px;background:var(--surface-2);color:var(--ink-muted)}
 .navsearch input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:13.5px}
+.nav .navsearch{height:34px;margin:0;border:0;background:transparent}.nav .navsearch:focus-within{background:var(--surface-2)}
 .navitem[aria-current="page"]{background:var(--surface-2);color:var(--ink);font-weight:700}
 .navitem[aria-current="page"] .ic{color:var(--accent)}
 .navgroup{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
@@ -420,7 +453,7 @@ a.sbtn{text-decoration:none}
 /* ---------------- icon rail: always open, black */
 .rail{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0;background:var(--bg);border-right:1px solid #1d1d1d;z-index:20}
 .rail__logo{display:grid;place-items:center;width:42px;height:42px;margin-bottom:12px;border-radius:12px}
-.rail__logo canvas{width:40px;height:40px;image-rendering:pixelated}
+.rail__logo img{width:30px}
 .railbtn{position:relative;display:grid;place-items:center;width:42px;height:42px;border:0;border-radius:12px;background:transparent;color:var(--ink-muted);cursor:pointer;transition:background var(--dur),color var(--dur)}
 .railbtn:hover{background:var(--surface-2);color:var(--ink)}
 .railbtn[aria-current="page"]{background:var(--surface-2);color:var(--accent-text)}
@@ -462,9 +495,6 @@ math{font-family:math,'Cambria Math','STIX Two Math','Latin Modern Math',serif;f
 .convdel{display:none;position:absolute;right:6px;top:50%;transform:translateY(-50%);width:22px;height:22px;border:0;border-radius:6px;background:var(--surface-3);color:var(--ink-muted);cursor:pointer;font-size:15px;line-height:1}
 .navsession:hover .convdel,.navsession:focus-within .convdel{display:block}.navsession:hover small,.navsession:focus-within small{visibility:hidden}
 /* projects: the list, the strip of threads over the composer, the reports in the coordinator's thread */
-.nav-new--quiet{background:transparent;color:var(--ink-soft);border:1px solid var(--line);height:38px;flex:none}
-.nav-new--quiet:hover{background:var(--surface-2);color:var(--ink)}
-.nav-new{flex:none}.nav-new+.nav-new{margin-top:-10px}
 .navsession .ic{flex:none}.navsession .navname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .navthread{margin-left:18px;height:32px;font-size:13px}.navsession.is-new .navname{font-weight:700;color:var(--ink)}
 .tdot{flex:none;display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ink-muted);opacity:.55}
@@ -484,7 +514,7 @@ math{font-family:math,'Cambria Math','STIX Two Math','Latin Modern Math',serif;f
 .wdet pre .a{color:#6ddc9f}.wdet pre .d{color:#ff9aa5}
 .navarch>summary{cursor:pointer;list-style:none}.navsession .arch{font-size:12px;right:32px}
 #mProj [hidden]{display:none}[data-preview="open"] #topMeta{display:none}
-.sidehead{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line-soft);font-weight:600;font-size:14px}.sidehead span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sidehead{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line-soft);font-weight:600;font-size:14px}.sidehead span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sidehead{flex-wrap:wrap}#sideTitle{flex:1 1 calc(100% - 190px)}.sidehead .popwrap,.sidehead .mode{order:1}.sidehead .popwrap{max-width:45%}
 #panelThread{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}#panelThread[hidden]{display:none}
 #sideThread{flex:1;min-height:0;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:16px;font-size:14px}#sideThread .msg-actions{display:none}
 #sideForm{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line-soft)}#sideForm textarea{flex:1;min-height:40px;height:40px;resize:none}
@@ -692,21 +722,23 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
 /* ---------------- phones: the conversation list and the side panel open over the page
    instead of squeezing it, and nothing is wider than the screen */
 @media (max-width:620px){
+  #exportBtn,#pauseProj{display:none}
 :root{--rail:50px}
-.app,.app[data-nav="open"],.app[data-preview="open"],.app[data-nav="open"][data-preview="open"]{grid-template-columns:var(--rail) minmax(0,1fr)}
+.app[data-panel="project"][data-preview="open"],.app[data-nav="open"][data-panel="project"][data-preview="open"],.app,.app[data-nav="open"],.app[data-preview="open"],.app[data-nav="open"][data-preview="open"]{grid-template-columns:var(--rail) minmax(0,1fr)}
 .nav{position:fixed;top:0;bottom:0;left:var(--rail);width:min(var(--nav-w),calc(100vw - var(--rail)));z-index:40;box-shadow:var(--sh-pop)}
 .nav__scroll,.nav__foot{min-width:0}
+.navviews{display:none}
 .app:not([data-nav="open"]) .nav{display:none}
 .artifact-panel{position:fixed;inset:0;z-index:45;border-left:0}
 .artifact-panel__head,.artifact-content{min-width:0}
 #panelMap .legend{flex-wrap:wrap}
 .top{gap:6px;padding:0 10px}
-.app[data-chat="on"][data-view="chat"] .top :is(.top__brand,.top__sep,.top__title,.top__meta){display:none}
+.app[data-chat="on"][data-view="chat"] .top :is(.top__brand,.top__sep,.top__meta){display:none}
+.app[data-chat="on"][data-view="chat"]:not([data-kind="project"]):not([data-kind="thread"]) .top__title{display:none}
 .top>span:has(>.chip){min-width:0;flex:0 1 auto}
 .top .chip{max-width:100%}
 #chipModelName{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .app:not([data-preview="open"]) .artifact-panel{display:none}
-.rail__logo canvas{width:34px;height:34px}
 .picker__btn{width:calc(100vw - var(--rail) - 32px);max-width:none}
 .menu{width:calc(100vw - var(--rail) - 16px);max-width:none}
 .menu--top{position:fixed;top:62px!important;left:calc(var(--rail) + 8px);right:8px;width:auto}
@@ -740,6 +772,8 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 6 8.5 12l6 6"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12"/></symbol>
   <symbol id="i-panel-r" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14.5 4.5v15"/></symbol>
   <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/><path d="M9.5 3v3.5M14.5 3v3.5M9.5 17.5V21M14.5 17.5V21M3 9.5h3.5M3 14.5h3.5M17.5 9.5H21M17.5 14.5H21"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
@@ -785,7 +819,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
 
 <div class="app" id="app" data-nav="closed" data-chat="off" data-preview="closed" data-view="chat" data-mode="text">
   <nav class="rail" aria-label="Sezioni">
-    <a class="rail__logo" href="#chat" title="Colibrì"><canvas id="railLogo" width="40" height="40"></canvas></a>
+    <a class="rail__logo" href="#chat" title="Colibrì"><img src="/brand/logo" alt=""></a>
     <button class="railbtn" data-view="chat" data-tip="Chat"><svg class="ic"><use href="#i-chatb"/></svg></button>
     <button class="railbtn" data-view="launch" data-tip="Avvia un modello" data-app-only><svg class="ic"><use href="#i-play"/></svg></button>
     <button class="railbtn" data-view="share" data-tip="Condividi e collega" data-app-only><svg class="ic"><use href="#i-share"/></svg></button>
@@ -799,14 +833,23 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
   <aside class="nav" aria-label="Menu">
     <div class="nav__top"><img class="nav__logo" src="/brand/logo" alt=""><span class="nav__names" data-noi18n><span class="nav__brand">Nightjar</span><small id="tagline"></small></span><button class="btn-icon" id="navClose" title="Chiudi"><svg class="ic"><use href="#i-panel"/></svg></button></div>
     <div class="nav__scroll">
-      <button class="nav-new" id="newProj"><svg class="ic"><use href="#i-folder"/></svg>Nuovo progetto</button>
-      <button class="nav-new nav-new--quiet" id="newChat"><svg class="ic"><use href="#i-plus-c"/></svg>Nuova chat</button>
-      <label class="navsearch"><svg class="ic ic--sm"><use href="#i-search"/></svg><input id="navSearch" placeholder="Cerca nelle conversazioni"></label>
+      <button class="navitem" id="newChat"><svg class="ic"><use href="#i-plus"/></svg><span class="navitem__text">Nuova chat</span></button>
+      <button class="navitem" id="newProj"><svg class="ic"><use href="#i-folder"/></svg><span class="navitem__text">Nuovo progetto</span></button>
+      <label class="navitem navsearch"><svg class="ic"><use href="#i-search"/></svg><input id="navSearch" placeholder="Cerca" aria-label="Cerca nelle conversazioni"></label>
+      <div class="navviews">
+        <button class="navitem" data-view="launch" data-app-only><svg class="ic"><use href="#i-play"/></svg><span class="navitem__text">Avvia un modello</span></button>
+        <button class="navitem" data-view="share" data-app-only><svg class="ic"><use href="#i-share"/></svg><span class="navitem__text">Condividi e collega</span></button>
+        <button class="navitem" id="newSkill"><svg class="ic"><use href="#i-spark2"/></svg><span class="navitem__text">Crea una skill</span></button>
+        <button class="navitem" data-view="models"><svg class="ic"><use href="#i-cube"/></svg><span class="navitem__text">Modelli</span></button>
+        <details><summary class="navitem"><svg class="ic"><use href="#i-pulse"/></svg><span class="navitem__text">Motore</span><svg class="ic ic--sm chev"><use href="#i-chev"/></svg></summary>
+          <button class="navitem" data-view="monitor"><span class="navitem__text">Monitor</span></button>
+          <button class="navitem" data-view="sysone"><span class="navitem__text">System One</span></button>
+          <button class="navitem" data-view="map"><span class="navitem__text">Mappa esperti</span></button></details>
+        <button class="navitem" data-view="settings"><svg class="ic"><use href="#i-gear"/></svg><span class="navitem__text">Impostazioni</span></button>
+      </div>
       <div id="convList"></div>
     </div>
     <div class="nav__foot">
-      <button class="navitem" id="openGallery"><svg class="ic"><use href="#i-bird"/></svg><span class="navitem__text">Mascotte</span><kbd>G</kbd></button>
-      <div class="navitem" style="cursor:default"><span class="navitem__text" style="padding-left:31px">Mostra Colibrì</span><button class="toggle" id="mascotToggle" role="switch" aria-checked="true" title="Mostra o nascondi Colibrì"></button></div>
       <button class="navitem" id="themeBtn"><svg class="ic"><use id="themeIcon" href="#i-sun"/></svg><span class="navitem__text" id="themeText">Tema chiaro</span></button>
     </div>
   </aside>
@@ -814,7 +857,8 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
   <main class="main">
     <header class="top">
       <button class="btn-icon" id="navToggle" title="Menu"><svg class="ic"><use href="#i-panel"/></svg></button>
-      <span class="top__brand" data-noi18n>Nightjar</span><span class="top__sep"></span><span class="top__title" id="topTitle">Nuova chat</span>
+      <span class="top__brand" data-noi18n>Nightjar</span><span class="top__sep"></span><button class="btn-icon proj-only" id="projUp" title="Torna al coordinatore"><svg class="ic"><use href="#i-back"/></svg></button><span class="top__title" id="topTitle">Nuova chat</span>
+      <span class="projhead proj-only" id="projHead"></span>
       <span class="top__spacer"></span>
       <span style="position:relative"><button class="chip" id="chipModel"><svg class="ic ic--sm"><use href="#i-chip"/></svg><span id="chipModelName">Qwen3.8-Flash-Next</span><svg class="ic ic--sm muted"><use href="#i-chev"/></svg></button></span>
       <span class="pill" id="pill" data-s="idle"><i></i><span id="pillText">Pronto</span></span>
@@ -822,6 +866,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
       <button class="btn-icon chat-only" id="mapBtn" title="Esperti dal vivo mentre scrive"><svg class="ic"><use href="#i-gridm"/></svg></button>
       <span class="popwrap chat-only"><button class="btn-icon" id="exportBtn" title="Esporta conversazione"><svg class="ic"><use href="#i-download"/></svg></button>
         <div class="pop" id="exportPop"><button data-export="md"><svg class="ic ic--sm"><use href="#i-file"/></svg>Markdown (.md)</button><button data-export="json"><svg class="ic ic--sm"><use href="#i-file"/></svg>JSON (.json)</button></div></span>
+      <button class="btn-icon proj-only" id="threadsBtn" title="Thread del progetto"><svg class="ic"><use href="#i-panel-r"/></svg></button>
     </header>
 
     <section class="view is-active" id="view-chat">
@@ -842,19 +887,19 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
       <div class="composer-chips" id="cchips"></div>
       <div class="composer-wrap" id="cwrap">
         <div class="mascot" id="mascot" aria-label="Colibrì, la mascotte. Cliccalo o trascinalo." role="img">
-          <div class="bubble" id="bubble"></div>
+          <div class="bubble" id="bubble" role="status"></div>
           <canvas id="mcv" width="60" height="60"></canvas>
         </div>
         <div class="composer">
           <span class="popwrap"><button class="btn-icon" id="plusBtn" title="Aggiungi"><svg class="ic"><use href="#i-plus"/></svg></button>
-            <div class="pop pop--up" id="plusPop"><button data-k="attach"><svg class="ic ic--sm"><use href="#i-image"/></svg>Allega un'immagine</button><button data-k="image" disabled><svg class="ic ic--sm"><use href="#i-spark2"/></svg>Genera un'immagine</button><hr><button data-k="reason"><svg class="ic ic--sm"><use href="#i-bulb"/></svg>Ragionamento<small id="reasonText">Acceso</small></button></div></span>
+            <div class="pop pop--up" id="plusPop"><button data-k="attach"><svg class="ic ic--sm"><use href="#i-image"/></svg>Allega un'immagine</button><button data-k="image" disabled><svg class="ic ic--sm"><use href="#i-spark2"/></svg>Genera un'immagine</button><hr></div></span>
           <span class="modetag">Immagine<button id="modeOff" title="Torna al testo"><svg class="ic ic--xs"><use href="#i-x"/></svg></button></span>
           <div class="pop pop--up slashpop" id="slashPop" data-noi18n></div>
           <textarea id="prompt" rows="1" placeholder="Scrivi un messaggio..."></textarea>
           <button class="send" id="send" title="Invia"><svg class="ic ic--sm"><use id="sendIcon" href="#i-up"/></svg></button>
         </div>
       </div>
-      <div class="hint"><span id="hintText">Invio per inviare · Shift+Invio per andare a capo</span></div>
+      <div class="hint"><select class="mode proj-only" id="curMode" title="Permessi" aria-label="Permessi"><option value="plan">Piano</option><option value="ask">Chiedi</option><option value="edits">Modifiche libere</option><option value="all">Non chiedere</option></select><select class="mode effort" id="curEffort" title="Quanto ragiona prima di rispondere" aria-label="Quanto ragiona prima di rispondere"><option value="off">Spento</option><option value="low">Basso</option><option value="medium">Medio</option><option value="high">Alto</option><option value="max">Massimo</option></select><span id="hintText">Invio per inviare · Shift+Invio per andare a capo</span></div>
     </div>
     </section>
     <!-- =================== SYSTEM ONE -->
@@ -1047,7 +1092,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
           <div class="field"><span>Sessione KV <small>contesto isolato: la conversazione segue lo slot scelto</small></span><select class="select" id="setSlot"></select></div></div>
           <div class="grid2"><div class="field"><span>Temperatura <small id="tempOut">0,7</small></span><input type="range" class="range" min="0" max="2" step="0.1" value="0.7" id="tempIn"></div>
           <div class="field"><span>Token di output massimi <small>vuoto: nessun limite, scrive finché non finisce</small></span><input class="input" type="number" min="16" step="16" id="maxTokIn" placeholder="nessun limite"></div></div>
-          <div class="field"><span>Ragionamento</span><div class="seg" id="segReason"><button>Spento</button><button>Acceso</button></div></div>
+          <div class="field"><label for="setEffort">Ragionamento</label><select class="input" id="setEffort" title="Quanto ragiona prima di rispondere" aria-label="Quanto ragiona prima di rispondere"><option value="off">Spento</option><option value="low">Basso</option><option value="medium">Medio</option><option value="high">Alto</option><option value="max">Massimo</option></select></div>
         </div>
         <div class="card form" id="st-conn"><h2 class="h2">Connessione</h2>
           <div class="grid2"><div class="field"><span>Indirizzo del motore <small>questa pagina passa da lì</small></span><input class="input" id="baseIn"></div>
@@ -1078,19 +1123,25 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
 
   <aside class="artifact-panel" aria-label="Anteprima">
     <div class="artifact-panel__head">
-      <button class="ptab" aria-selected="false" data-ptab="preview" id="ptabPrev" hidden><svg class="ic ic--sm"><use href="#i-link"/></svg>pagina.html</button>
+      <div class="ptabs"><button class="ptab" aria-selected="false" data-ptab="preview" id="ptabPrev" hidden><svg class="ic ic--sm"><use href="#i-link"/></svg>pagina.html</button>
       <button class="ptab" aria-selected="false" data-ptab="code" id="ptabCode" hidden>Codice</button>
-      <button class="ptab" aria-selected="false" data-ptab="thread" id="ptabThread" hidden>Thread</button>
-      <button class="ptab" aria-selected="false" data-ptab="experts"><svg class="ic ic--sm"><use href="#i-gridm"/></svg>Esperti</button>
+      <button class="ptab" aria-selected="false" data-ptab="thread" id="ptabThread" hidden><svg class="ic ic--sm"><use href="#i-list"/></svg><span>I thread</span><b class="count" id="threadCount" hidden></b></button>
+      <button class="ptab" aria-selected="false" data-ptab="changes" id="ptabChg" hidden><svg class="ic ic--sm"><use href="#i-edit"/></svg><span>Modifiche</span></button>
+      <button class="ptab" aria-selected="false" data-ptab="context" id="ptabCtx" hidden><svg class="ic ic--sm"><use href="#i-file"/></svg><span>Contesto</span></button>
+      <button class="btn-icon" id="addThread" title="Nuovo thread" hidden><svg class="ic"><use href="#i-plus"/></svg></button>
+      <button class="ptab" aria-selected="false" data-ptab="experts" id="ptabMap"><svg class="ic ic--sm"><use href="#i-gridm"/></svg>Esperti</button></div>
       <span class="top__spacer"></span>
       <button class="btn-icon" id="reloadBtn" title="Ricarica"><svg class="ic"><use href="#i-retry"/></svg></button>
       <button class="btn-icon" id="fullBtn" title="Pagina intera"><svg class="ic"><use href="#i-expand"/></svg></button>
       <button class="btn-icon" id="closePreview" title="Chiudi il pannello"><svg class="ic"><use href="#i-panel-r"/></svg></button>
     </div>
     <div class="artifact-content"><iframe id="frame" title="pagina.html" sandbox="allow-scripts"></iframe><pre class="artifact-code" id="codeView" hidden></pre>
-      <div id="panelThread" hidden><div class="sidehead"><i class="tdot" id="sideDot"></i><span id="sideTitle" data-noi18n></span><button class="btn-icon" id="sideStop" title="Ferma"><svg class="ic ic--sm"><use href="#i-stop"/></svg></button><button class="btn-icon" id="sideFull" title="Apri a tutta pagina"><svg class="ic ic--sm"><use href="#i-expand"/></svg></button></div>
+      <div id="panelList" hidden><label class="navsearch tsearch"><svg class="ic ic--sm"><use href="#i-search"/></svg><input id="threadSearch" placeholder="Cerca nei thread" aria-label="Cerca nei thread"></label><div id="threadList"></div></div>
+      <div id="panelChg" hidden></div>
+      <div id="panelCtx" hidden></div>
+      <div id="panelThread" hidden><div class="sidehead"><button class="btn-icon" id="sideBack" title="Tutti i thread"><svg class="ic ic--sm"><use href="#i-back"/></svg></button><i class="tdot" id="sideDot"></i><span id="sideTitle" data-noi18n role="button" tabindex="0"></span><span class="popwrap"><button class="chip chip--s" id="sideModel" title="Modello di questo thread"><span id="sideModelName" data-noi18n></span></button></span><select class="mode" id="sideMode" title="Permessi di questo thread" aria-label="Permessi di questo thread"><option value="plan">Piano</option><option value="ask">Chiedi</option><option value="edits">Modifiche libere</option><option value="all">Non chiedere</option></select><select class="mode effort" id="sideEffort" title="Quanto ragiona prima di rispondere" aria-label="Quanto ragiona prima di rispondere"><option value="off">Spento</option><option value="low">Basso</option><option value="medium">Medio</option><option value="high">Alto</option><option value="max">Massimo</option></select><button class="btn-icon" id="sideDone" title="Segna come risolto"><svg class="ic ic--sm"><use href="#i-check"/></svg></button><button class="btn-icon" id="sideStop" title="Ferma"><svg class="ic ic--sm"><use href="#i-stop"/></svg></button><button class="btn-icon" id="sideFull" title="Apri a tutta pagina"><svg class="ic ic--sm"><use href="#i-expand"/></svg></button></div>
         <div id="sideThread" aria-live="polite"></div>
-        <form id="sideForm"><textarea class="area" id="sideText" rows="1" aria-label="Scrivi a questo thread..." placeholder="Scrivi a questo thread..."></textarea><button class="sbtn sbtn--primary">Invia</button></form></div>
+        <div id="sideTodos"></div><form id="sideForm"><textarea class="area" id="sideText" rows="1" aria-label="Scrivi a questo thread..." placeholder="Scrivi a questo thread..."></textarea><button class="sbtn sbtn--primary">Invia</button></form></div>
       <div id="panelMap" hidden><div class="row legend"><span><i style="background:rgb(90,155,216)"></i>RAM</span><span><i style="background:rgb(78,214,165)"></i>VRAM</span><span>bianco = scelto in questo passo</span><span><i class="amber"></i>ambra = usato in questa risposta</span></div><div class="blocks blocks--panel" data-map="panel"><p class="sub blocks__wait">In attesa del motore...</p></div></div></div>
   </aside>
 </div>
@@ -1108,7 +1159,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
     <div class="field"><label for="projName">Nome</label><input class="input" id="projName" maxlength="80" required></div>
     <div class="field"><label for="projInstr">Istruzioni <small>valgono per il coordinatore e per ogni thread</small></label><textarea class="area" id="projInstr" rows="4"></textarea></div>
     <div class="field"><label for="projFolder">Cartella <small>dove i thread leggono, scrivono ed eseguono comandi; vuoto: niente file</small></label><div class="row"><input class="input" id="projFolder" spellcheck="false" style="flex:1"><button type="button" class="sbtn" id="projPick" hidden>Scegli...</button></div></div>
-    <div class="field"><label for="projMode">Permessi <small>un comando gira con i tuoi permessi, anche fuori dalla cartella</small></label><select class="select" id="projMode"><option value="ask">Chiedi per ogni modifica e ogni comando</option><option value="edits">Modifica i file senza chiedere, chiedi per i comandi</option><option value="all">Non chiedere mai</option></select></div>
+    <div class="field"><label for="projMode">Permessi <small>un comando gira con i tuoi permessi, anche fuori dalla cartella</small></label><select class="select" id="projMode"><option value="plan">Solo piano: legge e propone, non cambia niente</option><option value="ask">Chiedi per ogni modifica e ogni comando</option><option value="edits">Modifica i file senza chiedere, chiedi per i comandi</option><option value="all">Non chiedere mai</option></select></div>
     <label class="row" style="font-size:13.5px"><input type="checkbox" id="projSoc"><span>Strumenti di sicurezza</span><small class="muted">indicatori, decodifica, email, file, CVE</small></label>
     <div class="grid2" id="projModels" hidden><div class="field"><label for="projModel">Modello del coordinatore</label><select class="select" id="projModel"></select></div>
       <div class="field"><label for="projWorker">Modello dei thread</label><select class="select" id="projWorker"></select></div></div>
@@ -1273,15 +1324,16 @@ el.addEventListener('pointerup',e=>{const wasDrag=M.dragging;const d=down;down=n
   clickTimer=setTimeout(()=>{clickTimer=null;act(pick(['flap','jump','cheer','skate','fly','hide']))},230)});
 
 /* show or hide him */
-let shown=true;try{shown=localStorage.getItem('colibri.mascot.shown')!=='0'}catch(e){}
-function setShown(v){shown=v;el.hidden=!v;$('#mascotToggle').setAttribute('aria-checked',String(v));const t2=document.getElementById('mascotToggle2');if(t2)t2.setAttribute('aria-checked',String(v));try{localStorage.setItem('colibri.mascot.shown',v?'1':'0')}catch(e){};if(v)idle()}
+let shown=false;try{shown=localStorage.getItem('colibri.mascot.on')==='1'}catch(e){}
+/* without the bird its messages show on their own, over any view */
+function setShown(v){shown=v;el.hidden=!v;bubble.classList.toggle('toast',!v);(v?el:document.body).prepend(bubble);const t2=document.getElementById('mascotToggle2');if(t2)t2.setAttribute('aria-checked',String(v));try{localStorage.setItem('colibri.mascot.on',v?'1':'0')}catch(e){};if(v)idle()}
 
 /* ------------------------------------------------ theme, nav */
 function setTheme(t){root.dataset.theme=t;$('#themeIcon').setAttribute('href',t==='dark'?'#i-sun':'#i-moon');$('#themeText').textContent=t==='dark'?'Tema chiaro':'Tema scuro';try{localStorage.setItem('colibri.mascot.theme',t)}catch(e){}}
 setTheme(root.dataset.theme||'dark');
 $('#themeBtn').onclick=()=>setTheme(root.dataset.theme==='dark'?'light':'dark');
 const phone=matchMedia('(max-width:620px)');
-document.addEventListener('click',e=>{if(phone.matches&&app.dataset.nav==='open'&&!e.target.closest('#navToggle')&&(!e.target.closest('.nav')||e.target.closest('.navsession,.nav-new')))app.dataset.nav='closed'});
+document.addEventListener('click',e=>{if(phone.matches&&app.dataset.nav==='open'&&!e.target.closest('#navToggle')&&(!e.target.closest('.nav')||e.target.closest('.navsession,button.navitem')))app.dataset.nav='closed'});
 function navToggle(){app.dataset.nav=app.dataset.nav==='open'?'closed':'open';if(!phone.matches){ST.nav=app.dataset.nav==='open';saveST()}setTimeout(()=>{if(M.mode==='idle')M.x=home();else M.x=clampX(M.x)},260)}
 $('#navToggle').onclick=navToggle;$('#navClose').onclick=navToggle;
 
@@ -1294,7 +1346,7 @@ const posesEl=$('#poses');
 for(const k in POSES){const d=document.createElement('div');d.className='pose'+(NEW_POSES.has(k)?' new':'');const c=draw(k==='blink'?blinkOf(POSES.stand):POSES[k],4,false);d.appendChild(c);d.insertAdjacentHTML('beforeend',`<span>${NAMES[k]||k}</span>`);posesEl.appendChild(d)}
 function openGallery(){$('#gallery').classList.add('open')}
 function closeGallery(){$('#gallery').classList.remove('open')}
-$('#openGallery').onclick=openGallery;$('#galleryClose').onclick=closeGallery;
+$('#galleryClose').onclick=closeGallery;
 $('#gallery').addEventListener('click',e=>{if(e.target.id==='gallery')closeGallery()});
 
 
@@ -1302,9 +1354,10 @@ addEventListener('resize',()=>{M.x=M.mode==='idle'?home():clampX(M.x)});
 /* ================================================= settings and API */
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
-const ST=Object.assign({base:location.origin,key:'',temp:0.7,maxTok:null,reason:true,slot:0,model:null,thinkOpenLive:true},load('colibri.local.settings')||{});
+const ST=Object.assign({base:location.origin,key:'',temp:0.7,maxTok:null,slot:0,model:null,thinkOpenLive:true},load('colibri.local.settings')||{});
 if(ST.cfgV!==2){ST.maxTok=null;ST.cfgV=2}   /* the old 4096 default cut long answers: gone */
 if(!/^https?:/.test(ST.base))ST.base=location.origin;
+ST.effort??=ST.reason===false?'off':'medium';
 const saveST=()=>save('colibri.local.settings',ST);
 /* ================================================= languages: the page's own words translated in the DOM.
    Keys are the Italian text, numbers in it replaced by {0}, {1}...; what a conversation holds
@@ -1971,7 +2024,83 @@ Object.assign(I18N["ru"],{"Test di velocità":"Тест скорости","Misur
   ["Lingua delle risposte", "Answer language", "Langue des réponses", "Sprache der Antworten", "Idioma das respostas", "Bahasa jawaban", "回答语言", "回答語言", "Язык ответов"],
   ["La chat e i thread la dicono al modello.", "The chat and the threads tell it to the model.", "Le chat et les fils l'indiquent au modèle.", "Chat und Threads teilen sie dem Modell mit.", "O chat e as threads a informam ao modelo.", "Chat dan thread memberitahukannya ke model.", "聊天和线程会将其告知模型。", "聊天和執行緒會將其告知模型。", "Чат и потоки сообщают его модели."],
   ["Come la pagina", "Same as the page", "Comme la page", "Wie die Seite", "Igual à página", "Sama dengan halaman", "与页面相同", "與頁面相同", "Как у страницы"],
-  ["Spegni la skill", "Turn the skill off", "Désactiver la skill", "Skill ausschalten", "Desligar a skill", "Matikan skill", "关闭此技能", "關閉此技能", "Выключить навык"]])L.forEach((l,i)=>{I18N[l][it]??=w[i]})}
+  ["Spegni la skill", "Turn the skill off", "Désactiver la skill", "Skill ausschalten", "Desligar a skill", "Matikan skill", "关闭此技能", "關閉此技能", "Выключить навык"],
+  ["Cerca", "Search", "Rechercher", "Suchen", "Buscar", "Cari", "搜索", "搜尋", "Поиск"],
+  ["Motore", "Engine", "Moteur", "Engine", "Motor", "Mesin", "引擎", "引擎", "Движок"],
+  ["Torna al coordinatore", "Back to the coordinator", "Retour au coordinateur", "Zurück zum Koordinator", "Voltar ao coordenador", "Kembali ke koordinator", "返回协调者", "返回協調者", "Назад к координатору"],
+  ["Contesto", "Context", "Contexte", "Kontext", "Contexto", "Konteks", "上下文", "上下文", "Контекст"],
+  ["Cerca nei thread", "Search threads", "Rechercher dans les fils", "Threads durchsuchen", "Buscar threads", "Cari thread", "搜索线程", "搜尋執行緒", "Поиск по потокам"],
+  ["I thread", "Threads", "Fils", "Threads", "Threads", "Thread", "线程", "執行緒", "Потоки"],
+  ["Le chat", "Chats", "Discussions", "Chats", "Conversas", "Obrolan", "聊天", "聊天", "Чаты"],
+  ["Tutti i thread", "All threads", "Tous les fils", "Alle Threads", "Todas as threads", "Semua thread", "所有线程", "所有執行緒", "Все потоки"],
+  ["Modello di questo thread", "This thread's model", "Modèle de ce fil", "Modell dieses Threads", "Modelo desta thread", "Model thread ini", "此线程的模型", "此執行緒的模型", "Модель этого потока"],
+  ["Modello di questa chat", "This chat's model", "Modèle de ce chat", "Modell dieses Chats", "Modelo deste chat", "Model obrolan ini", "此聊天的模型", "此聊天的模型", "Модель этого чата"],
+  ["Quello del progetto", "The project's", "Celui du projet", "Das des Projekts", "O do projeto", "Milik proyek", "项目的模型", "專案的模型", "Модель проекта"],
+  ["Predefinito", "Default", "Par défaut", "Standard", "Padrão", "Bawaan", "默认", "預設", "По умолчанию"],
+  ["Usa come predefinito", "Make default", "Définir par défaut", "Als Standard verwenden", "Usar como padrão", "Jadikan bawaan", "设为默认", "設為預設", "Сделать основной"],
+  ["Cambia modello", "Changing model", "Changement de modèle", "Modell wird gewechselt", "Trocando de modelo", "Mengganti model", "正在切换模型", "正在切換模型", "Смена модели"],
+  ["Nessun modello", "No model", "Aucun modèle", "Kein Modell", "Nenhum modelo", "Tidak ada model", "没有模型", "沒有模型", "Нет модели"],
+  ["Segna come risolto", "Mark as resolved", "Marquer comme résolu", "Als erledigt markieren", "Marcar como resolvida", "Tandai selesai", "标记为已解决", "標記為已解決", "Отметить решённым"],
+  ["Riapri", "Reopen", "Rouvrir", "Wieder öffnen", "Reabrir", "Buka lagi", "重新打开", "重新開啟", "Открыть снова"],
+  ["Fissa in alto", "Pin", "Épingler", "Anheften", "Fixar", "Sematkan", "置顶", "釘選", "Закрепить"],
+  ["Togli in alto", "Unpin", "Désépingler", "Loslösen", "Desafixar", "Lepas sematan", "取消置顶", "取消釘選", "Открепить"],
+  ["In alto", "Pinned", "Épinglés", "Angeheftet", "Fixados", "Disematkan", "已置顶", "已釘選", "Закреплённые"],
+  ["Chat", "Chats", "Chats", "Chats", "Chats", "Obrolan", "聊天", "聊天", "Чаты"],
+  ["Mostra tutto", "Show all", "Tout afficher", "Alles anzeigen", "Mostrar tudo", "Tampilkan semua", "显示全部", "顯示全部", "Показать всё"],
+  ["Mostra altri", "Show more", "Afficher plus", "Mehr anzeigen", "Mostrar mais", "Tampilkan lagi", "显示更多", "顯示更多", "Показать ещё"],
+  ["Chiude il thread", "Resolves thread", "Résout le fil", "Schließt den Thread ab", "Resolve a thread", "Menyelesaikan thread", "完成线程", "完成執行緒", "Закрывает поток"],
+  ["Ti chiede", "Asks you", "Vous demande", "Fragt Sie", "Pergunta a você", "Bertanya kepada Anda", "询问你", "詢問你", "Спрашивает вас"],
+  ["Aggiorna i passi", "Updates the steps", "Met à jour les étapes", "Aktualisiert die Schritte", "Atualiza as etapas", "Memperbarui langkah", "更新步骤", "更新步驟", "Обновляет шаги"],
+  ["Presenta il piano", "Shows the plan", "Présente le plan", "Zeigt den Plan", "Apresenta o plano", "Menampilkan rencana", "展示计划", "展示計畫", "Показывает план"],
+  ["Salva la skill", "Saves the skill", "Enregistre la skill", "Speichert den Skill", "Salva a skill", "Menyimpan skill", "保存技能", "儲存技能", "Сохраняет навык"],
+  ["Traduce", "Translates", "Traduit", "Übersetzt", "Traduz", "Menerjemahkan", "翻译", "翻譯", "Переводит"],
+  ["La tua risposta", "Your answer", "Votre réponse", "Ihre Antwort", "Sua resposta", "Jawaban Anda", "你的回答", "你的回答", "Ваш ответ"],
+  ["Rispondi", "Answer", "Répondre", "Antworten", "Responder", "Jawab", "回答", "回答", "Ответить"],
+  ["Approva il piano", "Approve the plan", "Approuver le plan", "Plan genehmigen", "Aprovar o plano", "Setujui rencana", "批准计划", "核准計畫", "Одобрить план"],
+  ["Approva, modifiche libere", "Approve, edits allowed", "Approuver, modifications libres", "Genehmigen, Änderungen erlaubt", "Aprovar, edições livres", "Setujui, edit diizinkan", "批准并允许编辑", "核准並允許編輯", "Одобрить и разрешить правки"],
+  ["Non ancora", "Not yet", "Pas encore", "Noch nicht", "Ainda não", "Belum", "还不行", "還不行", "Ещё нет"],
+  ["Cosa cambiare nel piano", "What to change in the plan", "Ce qu'il faut changer dans le plan", "Was am Plan zu ändern ist", "O que mudar no plano", "Yang perlu diubah dalam rencana", "计划中要修改的内容", "計畫中要修改的內容", "Что изменить в плане"],
+  ["Aspetta te", "Waiting on you", "Vous attend", "Wartet auf Sie", "Esperando você", "Menunggu Anda", "等待你", "等待你", "Ждёт вас"],
+  ["Aspettano te", "Waiting on you", "Vous attendent", "Warten auf Sie", "Esperando você", "Menunggu Anda", "等待你", "等待你", "Ждут вас"],
+  ["Al lavoro", "Working", "En cours", "In Arbeit", "Trabalhando", "Bekerja", "工作中", "工作中", "В работе"],
+  ["In pausa", "Paused", "En pause", "Pausiert", "Em pausa", "Dijeda", "已暂停", "已暫停", "На паузе"],
+  ["Inattivo", "Idle", "Inactif", "Inaktiv", "Inativo", "Diam", "空闲", "閒置", "Ожидает"],
+  ["Inattivi", "Idle", "Inactifs", "Inaktiv", "Inativas", "Diam", "空闲", "閒置", "Ожидают"],
+  ["Risolti", "Resolved", "Résolus", "Erledigt", "Resolvidas", "Selesai", "已解决", "已解決", "Решённые"],
+  ["Riprendi", "Resume", "Reprendre", "Fortsetzen", "Retomar", "Lanjutkan", "继续", "繼續", "Продолжить"],
+  ["Pausa: i thread finiscono, il coordinatore aspetta te", "Pause: the threads finish, the coordinator waits for you", "Pause : les fils terminent, le coordinateur vous attend", "Pause: Die Threads werden fertig, der Koordinator wartet auf Sie", "Pausar: as threads terminam, o coordenador espera você", "Jeda: thread selesai, koordinator menunggu Anda", "暂停:线程完成工作,协调者等待你", "暫停:執行緒完成工作,協調者等待你", "Пауза: потоки заканчивают, координатор ждёт вас"],
+  ["Fai proseguire il coordinatore", "Let the coordinator go on", "Laisser le coordinateur continuer", "Koordinator fortfahren lassen", "Deixar o coordenador continuar", "Biarkan koordinator melanjutkan", "让协调者继续", "讓協調者繼續", "Пусть координатор продолжит"],
+  ["Nessun thread trovato", "No thread found", "Aucun fil trouvé", "Kein Thread gefunden", "Nenhuma thread encontrada", "Thread tidak ditemukan", "未找到线程", "找不到執行緒", "Потоки не найдены"],
+  ["Ancora nessun thread: il coordinatore li avvia quando il lavoro si divide, oppure creane uno con +.", "No threads yet. The coordinator starts them when the work can be split, or add one with +.", "Aucun fil pour l'instant. Le coordinateur en lance quand le travail se divise, ou ajoutez-en un avec +.", "Noch keine Threads. Der Koordinator startet sie, wenn sich die Arbeit aufteilen lässt, oder fügen Sie mit + einen hinzu.", "Nenhuma thread ainda. O coordenador as inicia quando o trabalho pode ser dividido, ou adicione uma com +.", "Belum ada thread. Koordinator memulainya saat pekerjaan dapat dibagi, atau tambahkan dengan +.", "还没有线程。协调者会在工作可拆分时启动线程,你也可以用 + 添加。", "還沒有執行緒。協調者會在工作可拆分時啟動,你也可以用 + 新增。", "Потоков пока нет. Координатор запускает их, когда работу можно разделить; можно добавить свой кнопкой +."],
+  ["Skill", "Skills", "Skills", "Skills", "Skills", "Skill", "技能", "技能", "Навыки"],
+  ["Accesi", "On", "Activés", "An", "Ligadas", "Aktif", "开启", "開啟", "Включены"],
+  ["Spenti", "Off", "Désactivés", "Aus", "Desligadas", "Nonaktif", "关闭", "關閉", "Выключены"],
+  ["Modifica", "Edit", "Modifier", "Bearbeiten", "Editar", "Ubah", "编辑", "編輯", "Изменить"],
+  ["Modifiche", "Changes", "Modifications", "Änderungen", "Alterações", "Perubahan", "更改", "變更", "Изменения"],
+  ["Nessun file modificato dai thread.", "The threads have not changed any files.", "Les fils n'ont modifié aucun fichier.", "Die Threads haben keine Dateien geändert.", "As threads não alteraram nenhum arquivo.", "Thread belum mengubah file apa pun.", "线程尚未更改任何文件。", "執行緒尚未變更任何檔案。", "Потоки не меняли файлы."],
+  ["nuovo", "new", "nouveau", "neu", "novo", "baru", "新", "新", "новый"],
+  ["Passi", "Steps", "Étapes", "Schritte", "Etapas", "Langkah", "步骤", "步驟", "Шаги"],
+  ["Solo piano: legge e propone, non cambia niente", "Plan only: reads and proposes, changes nothing", "Plan seulement : lit et propose, ne change rien", "Nur Plan: liest und schlägt vor, ändert nichts", "Só planejar: lê e propõe, não muda nada", "Hanya rencana: membaca dan mengusulkan, tanpa mengubah", "仅计划:只读并提议,不做更改", "僅計畫:只讀並提議,不做變更", "Только план: читает и предлагает, ничего не меняет"],
+  ["Piano", "Plan", "Plan", "Plan", "Plano", "Rencana", "计划", "計畫", "План"],
+  ["Chiedi", "Ask", "Demander", "Fragen", "Perguntar", "Tanya", "询问", "詢問", "Спрашивать"],
+  ["Modifiche libere", "Edits allowed", "Modifications libres", "Änderungen erlaubt", "Edições livres", "Edit diizinkan", "允许编辑", "允許編輯", "Правки разрешены"],
+  ["Non chiedere", "Don't ask", "Ne pas demander", "Nicht fragen", "Não perguntar", "Jangan tanya", "不询问", "不詢問", "Не спрашивать"],
+  ["Modifica e riprova da qui", "Edit and try again from here", "Modifier et reprendre ici", "Bearbeiten und ab hier erneut versuchen", "Editar e tentar de novo daqui", "Ubah dan coba lagi dari sini", "编辑并从此处重试", "編輯並從此處重試", "Изменить и повторить отсюда"],
+  ["Riparto da questo messaggio? Quello che segue si cancella; i file già cambiati restano come sono.", "Start again from this message? What follows is deleted. Files already changed stay as they are.", "Reprendre à partir de ce message ? La suite est supprimée. Les fichiers déjà modifiés restent tels quels.", "Ab dieser Nachricht neu beginnen? Alles danach wird gelöscht. Bereits geänderte Dateien bleiben, wie sie sind.", "Recomeçar desta mensagem? O que vem depois é excluído. Arquivos já alterados ficam como estão.", "Mulai lagi dari pesan ini? Yang sesudahnya dihapus. File yang sudah diubah tetap seperti adanya.", "从这条消息重新开始?之后的内容会被删除,已更改的文件保持不变。", "從這則訊息重新開始?之後的內容會被刪除,已變更的檔案保持不變。", "Начать заново с этого сообщения? Всё после него удалится. Изменённые файлы останутся как есть."],
+  ["Togli dalla coda", "Remove from the queue", "Retirer de la file", "Aus der Warteschlange entfernen", "Remover da fila", "Hapus dari antrean", "从队列移除", "從佇列移除", "Убрать из очереди"],
+  ["Tu, nel frattempo", "You, meanwhile", "Vous, entre-temps", "Sie, zwischendurch", "Você, enquanto isso", "Anda, sementara itu", "你(期间)", "你(期間)", "Вы, тем временем"],
+  ["Nome del thread", "Thread name", "Nom du fil", "Name des Threads", "Nome da thread", "Nama thread", "线程名称", "執行緒名稱", "Название потока"],
+  ["Nome della chat", "Chat name", "Nom du chat", "Name des Chats", "Nome do chat", "Nama obrolan", "聊天名称", "聊天名稱", "Название чата"],
+  ["Clic per rinominare", "Click to rename", "Cliquer pour renommer", "Klicken zum Umbenennen", "Clique para renomear", "Klik untuk mengganti nama", "点击重命名", "點擊重新命名", "Нажмите, чтобы переименовать"],
+  ["Crea una skill", "Create a skill", "Créer une skill", "Skill erstellen", "Criar uma skill", "Buat skill", "创建技能", "建立技能", "Создать навык"],
+  ["Nuova skill", "New skill", "Nouvelle skill", "Neuer Skill", "Nova skill", "Skill baru", "新技能", "新技能", "Новый навык"],
+  ["Aiutami a creare una skill.", "Help me create a skill.", "Aide-moi à créer une skill.", "Hilf mir, einen Skill zu erstellen.", "Me ajude a criar uma skill.", "Bantu saya membuat skill.", "帮我创建一个技能。", "幫我建立一個技能。", "Помоги мне создать навык."],
+  ["Basso", "Low", "Faible", "Niedrig", "Baixo", "Rendah", "低", "低", "Низкий"],
+  ["Medio", "Medium", "Moyen", "Mittel", "Médio", "Sedang", "中", "中", "Средний"],
+  ["Alto", "High", "Élevé", "Hoch", "Alto", "Tinggi", "高", "高", "Высокий"],
+  ["Massimo", "Max", "Maximal", "Maximal", "Máximo", "Maksimal", "最高", "最高", "Максимальный"],
+  ["Quanto ragiona prima di rispondere", "Effort: how long it thinks before it answers", "Effort : durée de réflexion avant de répondre", "Aufwand: wie lange es vor der Antwort nachdenkt", "Esforço: quanto pensa antes de responder", "Upaya: berapa lama berpikir sebelum menjawab", "推理强度：回答前思考多久", "推理強度：回答前思考多久", "Усилие: сколько думает перед ответом"],
+  ["Permessi di questo thread", "This thread's permissions", "Autorisations de ce fil", "Berechtigungen dieses Threads", "Permissões desta thread", "Izin thread ini", "此线程的权限", "此執行緒的權限", "Разрешения этого потока"]])L.forEach((l,i)=>{I18N[l][it]??=w[i]})}
 let LANG=(()=>{const q=new URLSearchParams(location.search).get('lang');if(q&&LANGS[q])return q;if(ST.lang&&LANGS[ST.lang])return ST.lang;
   const n=(navigator.language||'en').toLowerCase();return Object.keys(LANGS).find(k=>k.toLowerCase()===n)||Object.keys(LANGS).find(k=>k.split('-')[0]===n.split('-')[0])||'en'})();
 let LOC=LOCS[LANG]||'en-US',DEC=(1.5).toLocaleString(LOC).replace(/\d/g,'')||'.';
@@ -2061,8 +2190,17 @@ function menuHTML(){
     return `<button class="menu__item" data-id="${esc(m.id)}"><span class="menu__icon">${esc(pretty(m.id)[0]||'?')}</span><span class="menu__text"><b>${esc(pretty(m.id))}</b><small>${img?'genera immagini':'chat'}${(m.input_modalities||[]).includes('image')?' · legge immagini':''}${m.context_length?' · contesto '+nf(m.context_length):''}</small></span>${m.id===model?'<span class="badge badge--accent">In uso</span>':'<span class="badge badge--info">Pronto</span>'}</button>`}).join('')+menuFoot()}
 /* the models on this disk (GET /models/local): another one is a restart of the engine away */
 let LOCAL=null;
-async function loadLocal(){try{LOCAL=await jget('/models/local')}catch(e){LOCAL=null}renderModelMenus()}
-const menuModels=()=>LOCAL.models.map(m=>{const on=m.path===LOCAL.in_use;return `<button class="menu__item" ${on&&MODELS[0]?`data-id="${esc(MODELS[0].id)}"`:`data-path="${esc(m.path)}"`}><span class="menu__icon">${esc(m.name[0]||'?')}</span><span class="menu__text"><b data-noi18n>${esc(m.name)}</b></span>${on?'<span class="badge badge--accent">In uso</span>':''}</button>`}).join('');
+async function loadLocal(){try{LOCAL=await jget('/models/local')}catch(e){LOCAL=null}renderModelMenus();renderProj()}
+/* a conversation's model: its own, its project's, the default of all, then the one that is on ('') */
+function wantModel(c){const p=projOf(c);return c?.model||(p&&p!==c&&(p.worker_model||p.model))||LOCAL?.default||''}
+const pathName=path=>LOCAL?.models.find(m=>m.path===path)?.name||path.split(/[\\/]/).pop();
+const chipModel=c=>{const w=LOCAL?.can_switch&&wantModel(c);return w?pathName(w):model?pretty(model):tr('Nessun modello')};
+function setConvModel(c,path){if(c.kind)pDo('update',{id:c.id,model:path});else{if(path)c.model=path;else delete c.model;if(CONVS.includes(c))saveConvs()}
+  if(c===cur)renderModelMenus()}
+async function setDefaultModel(path){try{const x=await fetch(url('/models/default'),{method:'POST',headers:MH(),body:JSON.stringify({path})});if(!x.ok)throw new Error(await errText(x));await loadLocal()}catch(e){say(e.message,5000)}}
+function menuModels(c=cur){const of=c?.kind==='project'?'Modello del coordinatore':c?.kind==='thread'?'Modello di questo thread':'Modello di questa chat',own=c?.model||'',up=wantModel({...c,model:''});
+  return `<div class="menu__title">${tr(of)}</div><button class="menu__item" data-path="" aria-current="${!own}"><span class="menu__icon">${own?'':'✓'}</span><span class="menu__text"><b>${tr(c?.kind==='thread'?'Quello del progetto':'Predefinito')}</b><small data-noi18n>${esc(up?pathName(up):model?pretty(model):'')}</small></span></button>`+
+    LOCAL.models.map(m=>`<div class="mrow2"><button class="menu__item" data-path="${esc(m.path)}" aria-current="${m.path===own}"><span class="menu__icon">${m.path===own?'✓':esc(m.name[0]||'?')}</span><span class="menu__text"><b data-noi18n>${esc(m.name)}</b></span>${m.path===LOCAL.in_use?'<span class="badge badge--accent">In uso</span>':''}${m.path===LOCAL.default?'<span class="badge">Predefinito</span>':''}</button>${m.path===LOCAL.default?'':`<button class="btn-icon" data-default="${esc(m.path)}" title="Usa come predefinito"><svg class="ic ic--sm"><use href="#i-check"/></svg></button>`}</div>`).join('')}
 async function useModel(body,name){if(!confirm(tr(`Riavvio il server con ${name}?`)+'\n\n'+tr('Le risposte in corso, anche quelle di pi, si interrompono. Il caricamento può durare qualche minuto.')))return false;
   try{const r=await fetch(url('/models/use'),{method:'POST',headers:MH(),body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error);
     setPill('reading','Avvio');for(;;){await sleepMs(1500);const job=(await jget('/models/jobs')).jobs.find(x=>x.id===j.id);if(!job||job.state==='error')throw new Error(job?.msg||'error');if(job.state==='done')break}
@@ -2070,15 +2208,18 @@ async function useModel(body,name){if(!confirm(tr(`Riavvio il server con ${name}
   catch(e){setPill('idle','Errore');say(e.message,6000);return false}}
 function menuFoot(){return `<div class="menu__foot"><span>${MODELS.length} ${MODELS.length===1?'modello caricato':'modelli caricati'} su questo motore</span><a href="#models">Modelli</a></div>`}
 function renderModelMenus(){menu.innerHTML=menuHTML();menu2.innerHTML=menuHTML();
-  $('#pickerText').textContent=model?pretty(model):(online?'Scegli modello':'Motore non raggiungibile');$('#chipModelName').textContent=model?pretty(model):'Nessun modello';
+  $('#pickerText').textContent=model?chipModel(cur):(online?'Scegli modello':'Motore non raggiungibile');$('#chipModelName').textContent=chipModel(cur);
   if(typeof renderAgents==='function'&&document.getElementById('agentsGrid'))try{renderAgents()}catch(e){}
   const sel=$('#setModel');if(sel)sel.innerHTML=MODELS.map(m=>`<option value="${esc(m.id)}" ${m.id===model?'selected':''}>${esc(pretty(m.id))}</option>`).join('')||'<option>nessun modello</option>'}
 function chooseModel(id,quiet){model=id;ST.model=id;saveST();renderPlus();menu.classList.remove('open');menu2.classList.remove('open');app.classList.remove('menu-open');renderModelMenus();if(!quiet){run(t=>A.flap(t));ta.focus()}}
-[menu,menu2].forEach(m=>m.addEventListener('click',e=>{const b=e.target.closest('.menu__item');if(!b)return;if(!b.dataset.path)return chooseModel(b.dataset.id);
-  menu.classList.remove('open');menu2.classList.remove('open');app.classList.remove('menu-open');useModel({path:b.dataset.path},b.querySelector('b').textContent)}));
+const menu3=document.createElement('div');menu3.className='menu menu--top';menu3.style.cssText='top:calc(100% + 8px);bottom:auto;left:auto;right:0';$('#sideModel').parentNode.appendChild(menu3);
+[menu,menu2,menu3].forEach(m=>m.addEventListener('click',e=>{const d=e.target.closest('[data-default]');if(d)return setDefaultModel(d.dataset.default);
+  const b=e.target.closest('.menu__item');if(!b)return;if(b.dataset.path===undefined)return chooseModel(b.dataset.id);
+  const c=m===menu3?side:cur;[menu,menu2,menu3].forEach(x=>x.classList.remove('open'));app.classList.remove('menu-open');if(c)setConvModel(c,b.dataset.path)}));
+$('#sideModel').onclick=async e=>{e.stopPropagation();await loadLocal();if(!LOCAL?.can_switch)return;menu3.innerHTML=menuModels(side);menu3.classList.toggle('open')};
 $('#pickerBtn').onclick=e=>{e.stopPropagation();loadLocal();menu.classList.toggle('open');app.classList.toggle('menu-open',menu.classList.contains('open'))};
 $('#chipModel').onclick=e=>{e.stopPropagation();loadLocal();menu2.classList.toggle('open')};
-document.addEventListener('click',e=>{if(!e.target.closest('.picker')&&!e.target.closest('#chipModel')&&!e.target.closest('.menu')){menu.classList.remove('open');menu2.classList.remove('open');app.classList.remove('menu-open')}
+document.addEventListener('click',e=>{if(!e.target.closest('.picker')&&!e.target.closest('#chipModel')&&!e.target.closest('.menu')){menu.classList.remove('open');menu3.classList.remove('open');menu2.classList.remove('open');app.classList.remove('menu-open')}
   if(!e.target.closest('.pop'))$$('.pop').forEach(p=>p.classList.remove('open'))});
 
 /* ================================================= views, rail, popovers */
@@ -2088,7 +2229,7 @@ function setView(v){let sec=null;if(!document.getElementById('view-'+v)){const e
     if(vw){sec=el;v=vw.id.slice(5)}else v='chat'}
   app.dataset.view=v;
   $$('.view').forEach(s=>s.classList.toggle('is-active',s.id==='view-'+v));
-  $$('.railbtn[data-view]').forEach(b=>{if(b.dataset.view===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  $$('.railbtn[data-view],.navviews [data-view]').forEach(b=>{if(b.dataset.view===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   $('#topTitle').textContent=v==='chat'?convTitle(cur):VIEW_TITLES[v];
   if(v!=='chat')app.dataset.preview='closed';
   if(v==='monitor')pollMonitor();if(v==='map')LM.full();if(v==='models'){loadModels();pollJobs()}if(v==='launch')lxEnter();if(v==='share')shEnter();if(v==='settings'&&appOn())renderSrv(true);
@@ -2108,9 +2249,8 @@ stLinks.forEach(a=>a.onclick=e=>{e.preventDefault();const el=stSec(a);if(el)stGo
 stBody.addEventListener('scroll',stSpy,{passive:true});
 for(const ev of ['wheel','touchstart','keydown','pointerdown'])stBody.addEventListener(ev,()=>{stPin=null},{passive:true});
 stMark(stLinks[0]);
-$$('.railbtn[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
+$$('.railbtn[data-view],.navviews [data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 addEventListener('hashchange',()=>setView(location.hash.slice(1)));
-{const lg=$('#railLogo').getContext('2d');lg.drawImage(draw(POSES.stand,2,true),0,0)}
 function popToggle(btn,pop){btn.addEventListener('click',e=>{e.stopPropagation();const o=!pop.classList.contains('open');$$('.pop').forEach(p=>p.classList.remove('open'));pop.classList.toggle('open',o)})}
 popToggle($('#exportBtn'),$('#exportPop'));popToggle($('#plusBtn'),$('#plusPop'));
 
@@ -2140,7 +2280,8 @@ function showRun(){busy=running(cur);const R=busy&&RUNS.get(cur.id);
   if(R&&R.pill)setPill(...R.pill);else if(!busy)setPill('idle','Pronto');
   ta.placeholder=cur?.kind==='project'?'Di\' al coordinatore cosa vuoi ottenere...':cur?.kind==='thread'?'Scrivi a questo thread...':'Scrivi un messaggio...';
   renderProj();fit()}
-function openConv(c){cur=c;if(c.kind&&c.unseen)pDo('seen',{id:c.id});delete c.unseen;setView('chat');app.dataset.preview='closed';side=null;save('colibri.local.open',c.id);renderThread();toBottom();showRun();renderConvList();watchKick()}
+function openConv(c){cur=c;if(c.kind&&c.unseen)pDo('seen',{id:c.id});delete c.unseen;setView('chat');app.dataset.preview='closed';side=null;app.dataset.kind=c.kind||'chat';save('colibri.local.open',c.id);renderThread();toBottom();showRun();renderConvList();renderModelMenus();
+  if(c.kind==='project'&&innerWidth>=1100&&ST.threads!==false)openPanel('thread');watchKick()}
 /* deleted here and in every tab; an answer being written into one stops */
 function dropConvs(ids){const g=goneConvs();for(const id of ids){g[id]=Date.now();const R=RUNS.get(id);if(R){R.dropped=true;R.ctl.abort()}}
   save('colibri.local.convs.gone',g);const was=cur&&ids.includes(cur.id);
@@ -2183,22 +2324,22 @@ function noteLost(level){if(!level||level<=(noteLost.level||0))return;noteLost.l
   n.hidden=false}
 $('#lostNote button').onclick=()=>{$('#lostNote').hidden=true};
 function lostPic(){return `<div class="imglost"><svg class="ic ic--sm"><use href="#i-image"/></svg>${esc(tr('Immagine non più salvata in questo browser'))}</div>`}
-function newConv(){cur={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:'Nuova chat',t:Date.now(),messages:[]};renderThread();renderConvList();$('#topTitle').textContent='Nuova chat';app.dataset.preview='closed';showRun()}
+function newConv(){cur={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:'Nuova chat',t:Date.now(),messages:[]};app.dataset.kind='chat';renderThread();renderConvList();renderModelMenus();$('#topTitle').textContent='Nuova chat';app.dataset.preview='closed';showRun()}
 function dayLabel(t){const d=new Date(t),n=new Date();const a=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime();if(t>=a)return 'Oggi';if(t>=a-864e5)return 'Ieri';return 'Prima'}
 function renderConvList(){const q=($('#navSearch').value||'').toLowerCase();let html='',last='';
   const list=[...(cur&&!CONVS.includes(cur)?[cur]:[]),...CONVS].filter(c=>!q||c.title.toLowerCase().includes(q)||c.messages.some(m=>(m.content||'').toLowerCase().includes(q)));
-  const row=(c,cls,pre,small)=>`<div class="navsession ${cls} ${c.id===cur?.id?'is-current':''} ${c.unseen?'is-new':''}" data-id="${c.id}" tabindex="0">${pre}<span class="navname">${esc(c.title)}</span><small>${small}</small>${c.kind?`<button class="convdel arch" title="${c.archived?'Ripristina':'Archivia'}" aria-label="${c.archived?'Ripristina':'Archivia'}" data-arch="${c.id}">${c.archived?'↺':'▾'}</button>`:''}${c.kind||CONVS.some(x=>x.id===c.id)?`<button class="convdel" title="Elimina" aria-label="Elimina" data-del="${c.id}">×</button>`:''}</div>`;
-  const dot=c=>`<i class="tdot" data-dot="${c.id}" data-s="${stateOf(c)}"></i>`,here=projOf(cur),gone=[];
-  const tree=(p,shut)=>{const ts=threadsOf(p),found=q?[p,...ts].filter(c=>c.title.toLowerCase().includes(q)):[];if(q&&!found.length)return '';
-    const live=ts.filter(t=>shut||!t.archived),hot=ts.find(t=>t.state==='ask')||[p,...ts].find(running);
-    return row(p,'navproj',hot?dot(hot):'<svg class="ic ic--sm"><use href="#i-folder"/></svg>',live.length||'')+
-      (q||here?.id===p.id||live.some(running)?live.map(t=>row(t,'navthread',dot(t),'t'+t.n)).join('')+(shut?'':(gone.push(...ts.filter(t=>t.archived&&(q||here?.id===p.id))),'')):'')};
-  const projs=[...PCONV.values()].filter(c=>c.kind==='project').sort((a,b)=>b.t-a.t),mine=projs.filter(p=>!p.archived).map(p=>tree(p)).join('');
-  if(mine)html='<div class="navlabel">Progetti</div>'+mine;
-  for(const c of list){if(c.kind)continue;const g=dayLabel(c.t);if(g!==last){html+=`<div class="navlabel">${g}</div>`;last=g}
+  const row=(c,cls,pre,small)=>`<div class="navsession ${cls} ${c.id===cur?.id||cls==='navproj'&&c.id===cur?.project?'is-current':''} ${c.unseen?'is-new':''}" data-id="${c.id}" tabindex="0">${pre}<span class="navname">${esc(c.title)}</span><small>${small}</small>${c.kind==='project'?`<button class="convdel pin" title="${c.pinned?'Togli in alto':'Fissa in alto'}" aria-label="${c.pinned?'Togli in alto':'Fissa in alto'}" data-pin="${c.id}">${c.pinned?'★':'☆'}</button>`:''}${c.kind?`<button class="convdel arch" title="${c.archived?'Ripristina':'Archivia'}" aria-label="${c.archived?'Ripristina':'Archivia'}" data-arch="${c.id}">${c.archived?'↺':'▾'}</button>`:''}${c.kind||CONVS.some(x=>x.id===c.id)?`<button class="convdel" title="Elimina" aria-label="Elimina" data-del="${c.id}">×</button>`:''}</div>`;
+  const dot=c=>`<i class="tdot" data-dot="${c.id}" data-s="${stateOf(c)}"></i>`,open=new Set(ST.treeOpen||[]);
+  const tree=p=>{const ts=threadsOf(p),found=q?[p,...ts].filter(c=>c.title.toLowerCase().includes(q)):[];if(q&&!found.length)return '';
+    const live=ts.filter(t=>p.archived||!t.archived),asks=ts.filter(t=>t.state==='ask'),hot=asks[0]||[p,...ts].find(running),on=q||open.has(p.id);
+    return row(p,'navproj',(live.length?`<button class="chev" data-tree="${p.id}" aria-expanded="${!!on}" aria-label="Thread"><svg class="ic ic--xs"><use href="#i-chev"/></svg></button>`:'<svg class="ic ic--sm"><use href="#i-folder"/></svg>')+(hot?dot(hot):''),asks.length?`<b class="count">${asks.length}</b>`:'')+
+      (on?live.map(t=>row(t,'navthread',dot(t),'')).join(''):'')};
+  const projs=[...PCONV.values()].filter(c=>c.kind==='project').sort((a,b)=>b.t-a.t),part=(name,ps)=>{const h=ps.map(tree).join('');return h?`<div class="navlabel">${name}</div>`+h:''};
+  html=part('In alto',projs.filter(p=>p.pinned&&!p.archived))+part('Progetti',projs.filter(p=>!p.pinned&&!p.archived));
+  for(const c of list){if(c.kind)continue;const g=dayLabel(c.t);if(g!==last){html+=`<div class="navlabel">${last?g:'Le chat'}${last?'':` <span>${g}</span>`}</div>`;last=g}
     const time=new Date(c.t).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'});
     html+=row(c,'',running(c)?dot(c):'',g==='Prima'?new Date(c.t).toLocaleDateString(LOC):time)}
-  const old=projs.filter(p=>p.archived).map(p=>tree(p,true)).join('')+gone.map(t=>row(t,'navthread',dot(t),'t'+t.n)).join('');
+  const old=projs.filter(p=>p.archived).map(tree).join('');
   if(old)html+=`<details class="navarch" ${renderConvList.arch?'open':''}><summary class="navlabel">Archiviati</summary>${old}</details>`;
   putHTML($('#convList'),html||'<div class="navlabel">Nessuna conversazione</div>')}
 /* the same HTML is not written again: the page is redrawn with each piece of an answer, and what is typed or open in it stays */
@@ -2212,6 +2353,8 @@ addEventListener('storage',e=>{if(e.key!=='colibri.local.convs'&&e.key!=='colibr
 $('#convList').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('navsession'))e.target.click()});
 $('#convList').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){e.stopPropagation();const c=convById(d.dataset.del);if(!c)return;
     if(c.kind==='project')return dropProj(c);if(c.kind==='thread'){if(confirm(tr('Elimino questo thread?')))pDo('delete',{id:c.id});return}dropConvs([c.id]);return}
+  const tw=e.target.closest('[data-tree]');if(tw){const o=new Set(ST.treeOpen||[]);if(!o.delete(tw.dataset.tree))o.add(tw.dataset.tree);ST.treeOpen=[...o];saveST();renderConvList();return}
+  const pi=e.target.closest('[data-pin]');if(pi){const c=convById(pi.dataset.pin);if(c)pDo('update',{id:c.id,pinned:!c.pinned});return}
   const ar=e.target.closest('[data-arch]');if(ar){e.stopPropagation();const c=convById(ar.dataset.arch);if(c)pDo('update',{id:c.id,archived:!c.archived});return}
   const s=e.target.closest('.navsession');if(!s)return;const c=convById(s.dataset.id);if(c)openConv(c)});
 $('#navSearch').addEventListener('input',renderConvList);
@@ -2618,7 +2761,7 @@ async function runWebTool(c,a,signal){let args={};try{args=JSON.parse(c.args||'{
     return `[${n}] ${d.title||''}\n${d.url}\n\n${d.text}${d.truncated?'\n[text cut]':''}`}
   catch(e){if(signal.aborted)throw e;step.state='err';step.err=String(e.message||e);return `Error: ${step.err}`}}
 function stepsHTML(a){if(!a.steps||!a.steps.length)return '';
-  return `<div class="wsteps">${a.steps.map(s=>s.kind==='thread'?threadStep(s):s.kind==='tool'?toolStep(s):`<div class="wstep is-${s.state}"><svg class="ic ic--sm"><use href="#${s.kind==='open'?'i-link':'i-search'}"/></svg><span>${s.kind==='open'?'Legge':'Cerca'} <b>${esc(s.kind==='open'?(s.title||host(s.url)||s.url):s.q)}</b></span><small>${s.state==='run'?'<span class="dots"><i></i><i></i><i></i></span>':s.state==='err'?esc(s.err):s.kind==='search'?`${s.results.length} risultati`:`[${s.results[0]}]`}</small></div>`).join('')}</div>`}
+  return `<div class="wsteps">${a.steps.map(s=>s.kind==='said'?`<div class="wstep"><svg class="ic ic--sm"><use href="#i-chatb"/></svg><span>${tr('Tu, nel frattempo')}: <b>${esc(s.text)}</b></span></div>`:s.kind==='thread'?threadStep(s):s.kind==='tool'?toolStep(s):`<div class="wstep is-${s.state}"><svg class="ic ic--sm"><use href="#${s.kind==='open'?'i-link':'i-search'}"/></svg><span>${s.kind==='open'?'Legge':'Cerca'} <b>${esc(s.kind==='open'?(s.title||host(s.url)||s.url):s.q)}</b></span><small>${s.state==='run'?'<span class="dots"><i></i><i></i><i></i></span>':s.state==='err'?esc(s.err):s.kind==='search'?`${s.results.length} risultati`:`[${s.results[0]}]`}</small></div>`).join('')}</div>`}
 function sourcesHTML(a){if(!a.sources||!a.sources.length)return '';
   return `<details class="wsrc"><summary><svg class="ic ic--sm"><use href="#i-link"/></svg>Fonti · ${a.sources.length}<svg class="ic ic--sm chev"><use href="#i-chev"/></svg></summary><ol>${a.sources.map(x=>`<li><a href="${esc(webUrl(x.url))}" target="_blank" rel="noopener">${esc(x.title||x.url)}</a><small>${esc(host(x.url))}</small></li>`).join('')}</ol></details>`}
 /* [1] or [1, 3] in the answer: a link to that source, when the turn has sources */
@@ -2667,19 +2810,19 @@ thread.addEventListener('toggle',e=>{const det=e.target;if(!det.classList||!det.
   msg.thinkOpen=det.open;if(live){ST.thinkOpenLive=det.open;saveST()}else saveConvs()},true);
 function msgNode(msg,i,c=cur){const n=document.createElement('div');
   if(msg.role==='user'&&msg.reports&&!msg.content){n.className='msg-report';n.innerHTML=reportsHTML(msg)}
-  else if(msg.role==='user'){n.className='msg-user';n.innerHTML=((msg.docs||[]).length?'<div class="msgdocs">'+msg.docs.map(d=>`<span class="msgdoc" title="${esc(docLabel(d))}"><svg class="ic ic--xs"><use href="#i-file"/></svg>${esc(d.name)}</span>`).join('')+'</div>':'')+lostPic().repeat(msg.imagesLost||0)+(msg.images||[]).map(s=>`<img class="msgimg" src="${s}" alt="Immagine allegata">`).join('')+esc(msg.content||'')}
+  else if(msg.role==='user'){n.className='msg-user';n.innerHTML=((msg.docs||[]).length?'<div class="msgdocs">'+msg.docs.map(d=>`<span class="msgdoc" title="${esc(docLabel(d))}"><svg class="ic ic--xs"><use href="#i-file"/></svg>${esc(d.name)}</span>`).join('')+'</div>':'')+lostPic().repeat(msg.imagesLost||0)+(msg.images||[]).map(s=>`<img class="msgimg" src="${s}" alt="Immagine allegata">`).join('')+esc(msg.content||'')+(msg.content?`<button class="btn-icon redo" data-redo="${i}" title="${tr('Modifica e riprova da qui')}" aria-label="${tr('Modifica e riprova da qui')}"><svg class="ic ic--xs"><use href="#i-edit"/></svg></button>`:'')}
   else{n.className='msg-asst';const r=asstInner(msg,i===c.messages.length-1,false);n.innerHTML=r.html;n._arts=r.arts}
   n.dataset.i=i;return n}
 /* a conversation drawn in the thread or in the side panel; a project's running answer grows in place (el._live) */
 function drawConv(el,c){el.innerHTML='';el.dataset.conv=c.id;el._live=null;c.messages.forEach((m,i)=>el.appendChild(msgNode(m,i,c)));
   const a=c.messages[c.messages.length-1];if(c.kind&&running(c)&&a?.role==='assistant'){el._live=liveView(el.lastElementChild,a,()=>c.state);el._live.update()}}
 function renderThread(){drawConv(thread,cur);app.dataset.chat=cur.messages.length||cur.kind&&!cur.rev?'on':'off';renderMeta();const R=RUNS.get(cur.id);if(R&&R.attach)R.attach()}
-function renderMeta(){const a=[...(cur?.messages||[])].reverse().find(m=>m.role==='assistant'&&m.stats);const s=a?.stats;
+function renderMeta(){showEffort();const a=[...(cur?.messages||[])].reverse().find(m=>m.role==='assistant'&&m.stats);const s=a?.stats;
   const pps=s?(s.pps!==undefined?s.pps:(s.prompt!=null&&s.ttft>0?s.prompt/s.ttft:null)):null;
   $('#topMeta').innerHTML=s?`<span><b>${nf((s.prompt||0)+(s.out||0))}</b> token</span>${pps?`<span><b>${fmt(pps)}</b> pp/s</span>`:''}<span><b>${s.tps?(s.approx?'~':'')+fmt(s.tps):'-'}</b> tg/s</span><span>slot <b>${ST.slot}</b></span>`:''}
 document.addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(!o)return;const c=convById(o.dataset.open);if(!c)return;
   /* a thread of the project that is open goes beside it, where there is room */
-  if(c.kind==='thread'&&cur?.id===c.project&&innerWidth>=1100)openSide(c);else openConv(c)});
+  if(c.kind==='thread'&&cur?.id===c.project&&(innerWidth>=1100||app.dataset.preview==='open'))openSide(c);else openConv(c)});
 thread.addEventListener('click',e=>{const cc=e.target.closest('[data-copycode]');if(cc){try{navigator.clipboard.writeText(cc.closest('.codeblock').querySelector('code').textContent)}catch(_){}cc.textContent=tr('Copiato');setTimeout(()=>cc.textContent=tr('Copia'),1200);return}
   const art=e.target.closest('[data-art]');if(art){openPanel('preview',art.closest('.msg-asst')._arts[+art.dataset.art]);return}
   const b=e.target.closest('[data-act]');if(!b||busy)return;const node=b.closest('.msg-asst'),i=+node.dataset.i,msg=cur.messages[i];
@@ -2702,9 +2845,8 @@ function renderPlus(){const mode=pictureMode(),gen=MODELS.some(x=>(x.capabilitie
   fileIn.multiple=mode==='chat';fileIn.accept=mode==='edit'?'image/png,image/jpeg,image/webp':'image/*';
   if(pending.length&&pendingMode!==mode){pending=[];chips.innerHTML='';fit();say(mode?'Allega di nuovo l’immagine per questo modello.':'Questo modello non legge immagini: le ho tolte.')}
   g.disabled=!gen;g.querySelector('small')||g.insertAdjacentHTML('beforeend','<small></small>');g.querySelector('small').textContent=gen?'':'serve un modello di immagini';
-  $('#reasonText').textContent=ST.reason?'Acceso':'Spento';
   const w=$('#plusPop [data-k=web]');w.hidden=!WEBOK;$('#webText').textContent=ST.web?'Acceso':'Spento';$('#webChip').hidden=!(WEBOK&&ST.web)}
-$('#plusPop [data-k=reason]').insertAdjacentHTML('beforebegin','<button data-k="web"><svg class="ic ic--sm"><use href="#i-search"/></svg>Ricerca web<small id="webText">Spento</small></button>');
+$('#plusPop hr').insertAdjacentHTML('afterend','<button data-k="web"><svg class="ic ic--sm"><use href="#i-search"/></svg>Ricerca web<small id="webText">Spento</small></button>');
 /* under the box, left of the send hint: the composer's top edge is the mascot's */
 $('#hintText').insertAdjacentHTML('beforebegin','<button class="webchip" id="webChip" hidden title="La ricerca web è accesa: clic per spegnerla"><svg class="ic ic--xs"><use href="#i-search"/></svg>Ricerca web<svg class="ic ic--xs webchip__x"><use href="#i-x"/></svg></button><span class="spacer"></span>');
 $('#webChip').onclick=()=>{ST.web=false;saveST();renderPlus()};
@@ -2758,7 +2900,6 @@ $('#plusPop').addEventListener('click',e=>{const b=e.target.closest('button');if
   if(b.dataset.k==='attach'&&pictureMode())fileIn.click();
   if(b.dataset.k==='doc')docIn.click();
   if(b.dataset.k==='image'){const im=MODELS.find(x=>(x.capabilities||[]).includes('image_generation'));if(im){if(im.id!==model)chooseModel(im.id,true);say('Descrivi l\'immagine e invia.',2600);ta.focus()}}
-  if(b.dataset.k==='reason'){ST.reason=!ST.reason;saveST();renderPlus();renderSettings()}
   if(b.dataset.k==='web'){ST.web=!ST.web;saveST();renderPlus()}});
 $('#modeOff').onclick=()=>{app.dataset.mode='text'};
 
@@ -2863,6 +3004,12 @@ async function generate(cont,conv=cur){
   const liveMeta=()=>{if(!shown())return;const now=performance.now(),el=tFirst?(now-tFirst)/1000:0,tps=el>.5&&nTok>1?(nTok-1)/el:0;
     $('#topMeta').innerHTML=tFirst?`<span title="Stima dal vivo: conta i pezzi di testo arrivati. A fine risposta il conto esatto del server."><b>~${nf(nTok)}</b> token scritti</span><span><b>${tps?'~'+fmt(tps):'-'}</b> tg/s</span><span>slot <b>${ST.slot}</b></span>`
       :`<span>legge il prompt · <b>${fmt((now-t0)/1000)} s</b></span><span>slot <b>${ST.slot}</b></span>`};
+  let leased=false;
+  try{if(LOCAL?.can_switch&&!drawsImages()){await loadLocal();const want=wantModel(conv);
+      if(want&&want!==LOCAL.in_use){setPhase('queued','reading','Cambia modello');leased=true;
+        const x=await fetch(url('/projects/engine'),{method:'POST',headers:MH(),body:JSON.stringify({id:conv.id,model:want}),signal:ctl.signal});
+        if(!x.ok)throw new Error(await errText(x));model=null;await refresh();await loadLocal();if(!model)throw new Error(tr('Nessun modello'));setPhase('reading','reading','Legge il prompt')}}}
+  catch(e){a.finish=ctl.signal.aborted?'aborted':'error';if(!ctl.signal.aborted)a.error='Errore: '+(e.message||e);if(leased)pDo('release',{id:conv.id});runEnd(R,a);runMood(conv,a,t);return}
   liveMeta();const metaTimer=setInterval(()=>{liveMeta();if(shown())OWN={started:t0,first:tFirst,tokens:nTok}},250);
   /* A turn that ended with no answer text (stopped or failed while reasoning) is not sent
      back: a past turn that is all reasoning and no answer is a shape the model never saw,
@@ -2876,7 +3023,7 @@ async function generate(cont,conv=cur){
      as its result instead. Not on a continued turn. */
   const webOn=!!(ST.web&&WEBOK&&!cont),tail=langTail(),msgs=hist.map(m=>{const x=apiMsg(m);if(tail&&x.role==='user')x.content=Array.isArray(x.content)?[...x.content,{type:'text',text:tail}]:x.content+'\n\n'+tail;return x});
   msgs.unshift({role:'system',content:langLine()+(webOn?'\n\n'+webSystem():'')});if(webOn){a.steps=[];a.sources=[]}
-  const body={model,messages:msgs,temperature:ST.temp,enable_thinking:!!ST.reason,stream:true,stream_options:{include_usage:true}};
+  const body={model,messages:msgs,temperature:ST.temp,...effortFields(conv),stream:true,stream_options:{include_usage:true}};
   if(ST.maxTok)body.max_completion_tokens=ST.maxTok;
   if(HEALTH&&HEALTH.kv_slots>1)body.cache_slot=ST.slot;
   if(HEALTH?.skills&&conv.skills?.length)body.skills=conv.skills;
@@ -2886,7 +3033,8 @@ async function generate(cont,conv=cur){
     if(webOn){body.tools=WEB_TOOLS;body.tool_choice='auto'}
     const calls=[];let roundText='',roundReason='';finish=null;usage=null;
     if(round&&a.reasoning&&!a.reasoning.endsWith('\n\n'))a.reasoning+='\n\n';
-    const r=await fetch(url('/v1/chat/completions'),{method:'POST',headers:H(),body:JSON.stringify(body),signal:ctl.signal});
+    const ask=()=>fetch(url('/v1/chat/completions'),{method:'POST',headers:H(),body:JSON.stringify(body),signal:ctl.signal});let r=await ask();
+    while(r.status===400){const k=(await r.clone().json().catch(()=>0))?.error?.param;if(!['reasoning_effort','thinking_budget'].includes(k)||!(k in body))break;delete body[k];r=await ask()}
     if(!r.ok)throw new Error(await errText(r));
     const qw=r.headers.get('x-colibri-queue-wait-ms');if(qw&&+qw>500){phase='queued'}
     const rd=r.body.getReader(),dec=new TextDecoder();let buf='',ended=false;
@@ -2926,7 +3074,7 @@ async function generate(cont,conv=cur){
   const out=sawUsage?outTot:(nTok||null);
   const pt=usage?.prompt_tokens,prevTot=prev?.prompt!=null?prev.prompt+(prev.out||0):0,cached=usage?.prompt_tokens_details?.cached_tokens??(!a.compaction&&prev?.prompt!=null&&pt!=null?(cont?Math.min(pt,prevTot):pt>prevTot?prevTot:pt>prev.prompt?prev.prompt:0):0),ppTok=pt!=null?Math.max(0,pt-cached):0,ttft=tFirst?(tFirst-t0)/1000:null;
   a.stats={prompt:pt,out,approx:!sawUsage&&!!nTok,ttft,pps:ppTok>0&&ttft>0?ppTok/ttft:null,tps:out&&tFirst&&t1-tFirst>2?(out>1?out-1:out)/((t1-tFirst)/1000):null};
-  if(raf)cancelAnimationFrame(raf);runEnd(R,a);runMood(conv,a,t);
+  if(raf)cancelAnimationFrame(raf);if(leased)pDo('release',{id:conv.id});runEnd(R,a);runMood(conv,a,t);
   if(app.dataset.view==='monitor')pollMonitor()}
 function stop(){if(cur?.kind){if(running(cur))pDo('stop',{id:cur.id});return}const R=cur&&RUNS.get(cur.id);if(R)R.ctl.abort()}
 send.onclick=()=>{if(send.classList.contains('stop'))stop();else submit()};
@@ -2948,7 +3096,14 @@ function stateOf(c){if(!c)return 'idle';if(c.kind)return c.state||'idle';const R
 const convTitle=c=>{const p=c?.kind==='thread'&&projOf(c);return p?p.title+' › '+c.title:c?.title||'Nuova chat'};
 async function pPost(op,b){const r=await fetch(url('/projects/'+op),{method:'POST',headers:MH(),body:JSON.stringify(b)});if(!r.ok)throw new Error(await errText(r));return r.json()}
 const pDo=(op,b)=>pPost(op,b).catch(e=>say(e.message,5000));
-const projOpts=()=>({temp:ST.temp,reason:!!ST.reason,web:!!(ST.web&&WEBOK),max_tokens:ST.maxTok||null,lang:langLine(),tail:langTail()});
+/* how much a model reasons: the level its template knows, and the most tokens for the families that know none (projects.py
+   has the same table). A family that takes one of the two refuses the other by name, and is asked again without it. */
+const EFFORT={off:[],low:['low',512],medium:['medium',2048],high:['high',8192],max:['xhigh']};
+const effortOf=c=>c?.effort||(c?.kind==='thread'&&projOf(c)?.effort)||ST.effort;
+function effortFields(c){const [level,budget]=EFFORT[effortOf(c)];return {enable_thinking:!!level,...(level&&{reasoning_effort:level}),...(budget&&{thinking_budget:budget})}}
+function showEffort(){for(const [id,c] of [['#curEffort',cur],['#sideEffort',side]])if(document.activeElement!==$(id))$(id).value=effortOf(c)}
+for(const [id,of] of [['#curEffort',()=>cur],['#sideEffort',()=>side]])$(id).onchange=e=>{const c=of(),effort=e.target.value;if(!c)return;if(c.kind)pDo('update',{id:c.id,effort});else{c.effort=effort;if(c.messages.length)saveConvs()}e.target.blur()};
+const projOpts=()=>({temp:ST.temp,effort:ST.effort,web:!!(ST.web&&WEBOK),max_tokens:ST.maxTok||null,lang:langLine(),tail:langTail()});
 
 let watchCtl=null,watchRev=0,side=null;
 function watchKick(){if(watchCtl)watchCtl.abort()}
@@ -2968,11 +3123,11 @@ function projArrived(d){const first=!watchRev,had=new Set(PCONV.keys());watchRev
     for(const [i,m] of x.messages){const o=c.messages[i];if(!o){c.messages[i]=m;continue}
       for(const k in o)if(!(k in m)&&k!=='thinkOpen')delete o[k];Object.assign(o,m)}   /* the same object: the live view writes from it */
     c.rev=d.rev;for(const [el,on] of [[thread,cur===c],[$('#sideThread'),side===c]])if(on)paintConv(el,c,x.messages.map(m=>m[0]),grew||c.was!==running(c));c.was=running(c)}
-  if(side&&!PCONV.has(side.id)){side=null;app.dataset.preview='closed'}
+  if(side&&!PCONV.has(side.id)){side=null;if(app.dataset.preview==='open')openPanel('thread')}
   if(cur?.kind&&!PCONV.has(cur.id)){const up=PCONV.get(cur.project);if(up)openConv(up);else newConv()}
   if(first&&app.dataset.view==='chat'&&!cur?.messages.length){const c=PCONV.get(load('colibri.local.open'));if(c&&!c.archived)openConv(c)}
   for(const c of [cur,side])if(c?.kind&&c.unseen&&!document.hidden){delete c.unseen;pDo('seen',{id:c.id})}
-  if(cur?.kind){showRun();if(app.dataset.view==='chat')$('#topTitle').textContent=convTitle(cur);if(busy)setPill(cur.state==='run'?'gen':'reading',{run:'Scrive',queued:'In coda',ask:'Aspetta il tuo sì'}[cur.state])}
+  if(cur?.kind){showRun();if(app.dataset.view==='chat')$('#topTitle').textContent=convTitle(cur);$('#chipModelName').textContent=chipModel(cur)}
   if(side)sideHead();renderConvList();paintDots();
   const n=[...PCONV.values()].filter(c=>c.state==='ask').length;document.title=(n?`(${n}) `:'')+BRAND.name}
 function paintConv(el,c,changed,whole){const box=el===thread?stage:el,down=el===thread?stick:box.scrollHeight-box.scrollTop-box.clientHeight<60;
@@ -2981,42 +3136,96 @@ function paintConv(el,c,changed,whole){const box=el===thread?stage:el,down=el===
   if(down)box.scrollTop=box.scrollHeight;if(el===thread){lastTop=box.scrollTop;updateJump()}}
 
 /* the steps of a turn: a thread, a file, a command; what waits for the user has its buttons */
-const reportsHTML=m=>`<div class="wsteps">${m.reports.map(r=>`<div class="wstep is-${r.state==='error'?'err':'ok'}"><i class="tdot" data-s="${r.state}"></i><span><button data-open="${esc(r.id)}">t${r.n} · ${esc(r.title)}</button></span><small>${esc(tr(STATEW[r.state]))}</small></div>`).join('')}</div>`;
-const STEPW={start_thread:'Avvia il thread',message_thread:'Scrive al thread',read_thread:'Legge il thread',stop_thread:'Ferma il thread',list_threads:'Elenca i thread',
+const postHTML=r=>`<div class="tpost ${r.text.length>1600?'is-long':''}"><button class="tpost__by" data-open="${esc(r.id)}"><i class="tdot" data-s="${r.state}"></i><span data-noi18n>${esc(r.title)}</span>${r.state==='done'?'':`<small>${esc(tr(STATEW[r.state]))}</small>`}</button><div class="md">${md(r.text,[])}</div>${r.files?.length?`<div class="filechips">${r.files.map(f=>`<button data-file="${esc(f)}"><svg class="ic ic--xs"><use href="#i-file"/></svg>${esc(f)}</button>`).join('')}</div>`:''}${r.text.length>1600?`<button class="tmore" data-all>${tr('Mostra tutto')}</button>`:''}</div>`;
+const reportsHTML=m=>m.reports.map(postHTML).join('');
+document.addEventListener('click',e=>{const b=e.target.closest('[data-all]');if(b)b.closest('.tpost').classList.add('is-all')});
+const STEPW={start_thread:'Avvia il thread',message_thread:'Scrive al thread',read_thread:'Legge il thread',stop_thread:'Ferma il thread',list_threads:'Elenca i thread',resolve_thread:'Chiude il thread',ask_user:'Ti chiede',update_tasks:'Aggiorna i passi',present_plan:'Presenta il piano',save_skill:'Salva la skill',translate_text:'Traduce',
   list_files:'Elenca i file',read_file:'Legge il file',search_files:'Cerca nei file',write_file:'Scrive il file',edit_file:'Modifica il file',run_command:'Esegue',use_skill:'Usa la skill',
   extract_iocs:'Estrae gli indicatori',decode_text:'Decodifica',parse_email:'Analizza la mail',cve_lookup:'Cerca la CVE',file_facts:'Esamina il file'};
 const stepName=s=>esc(STEPW[s.name]?tr(STEPW[s.name]):s.name);
 function threadStep(s){return `<div class="wstep is-${s.state}"><i class="tdot" ${s.id?`data-dot="${esc(s.id)}"`:''} data-s="${s.id?stateOf(convById(s.id)):'idle'}"></i><span>${stepName(s)} ${s.id?`<button data-open="${esc(s.id)}">${esc(s.title)}</button>`:''}</span><small>${s.err?esc(s.err):''}</small></div>`}
 const diffHTML=t=>t.split('\n').slice(2).map(l=>`<span class="${l[0]==='+'?'a':l[0]==='-'?'d':''}">${esc(l)}</span>`).join('\n');
-function stepBody(s){return (s.command&&(s.ask||s.output||s.command.includes('\n'))?`<pre>${esc(s.command)}</pre>`:'')+(s.diff?`<pre>${diffHTML(s.diff)}</pre>`:'')+(s.output?`<pre>${esc(s.output)}</pre>`:'')}
-function askHTML(s){return `<div class="askrow" data-ask="${esc(s.ask)}"><button class="sbtn sbtn--primary" data-answer="allow">${tr('Consenti')}</button>${s.risk==='run'?`<button class="sbtn" data-answer="always">${tr('Sempre questo comando')}</button>`:s.risk==='edit'?`<button class="sbtn" data-answer="always">${tr('Sempre le modifiche')}</button>`:''}<button class="sbtn" data-answer="deny">${tr('Rifiuta')}</button><input class="input" maxlength="2000" placeholder="${esc(tr('Perché no, o cosa fare invece'))}" aria-label="${esc(tr('Perché no, o cosa fare invece'))}"></div>`}
+function stepBody(s){return (s.plan?`<div class="planmd md">${md(s.plan,[])}</div>`:'')+(s.command&&(s.ask||s.output||s.command.includes('\n'))?`<pre>${esc(s.command)}</pre>`:'')+(s.diff?`<pre>${diffHTML(s.diff)}</pre>`:'')+(s.output?`<pre>${esc(s.output)}</pre>`:'')}
+function askHTML(s){if(s.risk==='plan')return `<div class="askrow" data-ask="${esc(s.ask)}"><button class="sbtn sbtn--primary" data-answer="allow">${tr('Approva il piano')}</button><button class="sbtn" data-answer="always">${tr('Approva, modifiche libere')}</button><button class="sbtn" data-answer="deny">${tr('Non ancora')}</button><input class="input" maxlength="2000" placeholder="${esc(tr('Cosa cambiare nel piano'))}" aria-label="${esc(tr('Cosa cambiare nel piano'))}"></div>`;
+  if(s.risk==='question')return `<div class="askrow" data-ask="${esc(s.ask)}">${(s.options||[]).map(o=>`<button class="sbtn" data-answer="allow" data-say="${esc(o)}">${esc(o)}</button>`).join('')}<input class="input" maxlength="2000" placeholder="${esc(tr('La tua risposta'))}" aria-label="${esc(tr('La tua risposta'))}"><button class="sbtn sbtn--primary" data-answer="allow">${tr('Rispondi')}</button></div>`;
+  return `<div class="askrow" data-ask="${esc(s.ask)}"><button class="sbtn sbtn--primary" data-answer="allow">${tr('Consenti')}</button>${s.risk==='run'?`<button class="sbtn" data-answer="always">${tr('Sempre questo comando')}</button>`:s.risk==='edit'?`<button class="sbtn" data-answer="always">${tr('Sempre le modifiche')}</button>`:''}<button class="sbtn" data-answer="deny">${tr('Rifiuta')}</button><input class="input" maxlength="2000" placeholder="${esc(tr('Perché no, o cosa fare invece'))}" aria-label="${esc(tr('Perché no, o cosa fare invece'))}"></div>`}
 function toolStep(s){const body=stepBody(s);
-  return `<div class="wstep wstep--tool is-${s.state}"><svg class="ic ic--sm"><use href="#${s.name==='run_command'?'i-term':/write|edit/.test(s.name)?'i-edit':/search|cve/.test(s.name)?'i-search':s.name==='use_skill'?'i-spark2':'i-file'}"/></svg><span>${stepName(s)} <b>${esc(s.label||'')}</b></span><small>${s.state==='run'?'<span class="dots"><i></i><i></i><i></i></span>':s.err?esc(s.err==='refused'?tr('rifiutato'):s.err==='stopped'?tr('fermato'):s.err):s.exit!=null?'exit '+s.exit:''}</small>${body?`<details class="wdet" ${s.ask?'open':''}><summary>${tr('Dettagli')}</summary>${body}</details>`:''}${s.ask?askHTML(s):''}</div>`}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-answer]');if(!b)return;const row=b.closest('[data-ask]');row.querySelectorAll('button').forEach(x=>x.disabled=true);
-  pPost('answer',{id:b.closest('[data-conv]').dataset.conv,ask:row.dataset.ask,answer:b.dataset.answer,note:row.querySelector('input').value}).catch(err=>{say(err.message,5000);row.querySelectorAll('button').forEach(x=>x.disabled=false)})});
+  return `<div class="wstep wstep--tool is-${s.state}"><svg class="ic ic--sm"><use href="#${s.name==='run_command'?'i-term':/write|edit/.test(s.name)?'i-edit':/search|cve/.test(s.name)?'i-search':s.name==='use_skill'?'i-spark2':'i-file'}"/></svg><span>${stepName(s)} <b>${esc(s.label||'')}</b></span><small>${s.state==='run'?'<span class="dots"><i></i><i></i><i></i></span>':s.err?esc(s.err==='refused'?tr('rifiutato'):s.err==='stopped'?tr('fermato'):s.err):s.exit!=null?'exit '+s.exit:''}</small>${body?`<details class="wdet" ${s.ask||s.plan?'open':''}><summary>${tr('Dettagli')}</summary>${body}</details>`:''}${s.ask?askHTML(s):''}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-answer]');if(!b)return;const row=b.closest('[data-ask]');if(!b.dataset.say&&b.previousElementSibling?.matches('input')&&!b.previousElementSibling.value.trim()){b.previousElementSibling.focus();return}row.querySelectorAll('button').forEach(x=>x.disabled=true);
+  pPost('answer',{id:b.closest('[data-conv]').dataset.conv,ask:row.dataset.ask,answer:b.dataset.answer,note:b.dataset.say||row.querySelector('input').value}).catch(err=>{say(err.message,5000);row.querySelectorAll('button').forEach(x=>x.disabled=false)})});
+
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.matches('[data-ask] input'))e.target.parentNode.querySelector('input+[data-answer]')?.click()});
 
 /* the strip over the composer: the coordinator, the threads, a thread of the user's own, and what waits for a yes */
 function paintDots(){$$('.tdot[data-dot]').forEach(d=>{const s=stateOf(convById(d.dataset.dot));d.dataset.s=s;d.title=STATEW[s]})}
+const todosHTML=c=>c.todos?.length?`<details class="todos" open><summary>${tr('Passi')} <span data-noi18n>${c.todos.filter(t=>t.s==='done').length}/${c.todos.length}</span></summary><ul data-noi18n>${c.todos.map(t=>`<li class="is-${t.s}">${{done:'✓',now:'▸',todo:'○'}[t.s]} ${esc(t.text)}</li>`).join('')}</ul></details>`:'';
+const modeOf=c=>c.mode||projOf(c)?.mode||'ask';
+function setMode(c,mode,sel){if(mode==='all'&&!confirm(tr('I thread eseguiranno comandi con i tuoi permessi senza chiedere. Continuo?'))){sel.value=modeOf(c);return}pDo('update',{id:c.id,mode})}
+$('#curMode').onchange=e=>setMode(cur,e.target.value,e.target);$('#sideMode').onchange=e=>setMode(side,e.target.value,e.target);
+/* the files the threads saved, with what changed in them */
+async function renderChg(){const p=projOf(cur),el=$('#panelChg');if(!p)return;let d;try{d=await jget('/projects/changes?id='+p.id)}catch(e){putHTML(el,`<p class="sub">${esc(e.message)}</p>`);return}
+  const cnt=(c,x)=>c.diff.split('\n').slice(2).filter(l=>l[0]===x).length;
+  putHTML(el,d.files.map(f=>{const add=f.changes.reduce((n,c)=>n+cnt(c,'+'),0),del=f.changes.reduce((n,c)=>n+cnt(c,'-'),0);
+    return `<details class="chfile"><summary><b data-noi18n>${esc(f.path)}</b>${f.changes[f.changes.length-1].new?'<small class="muted">nuovo</small>':''}<span data-noi18n><span class="add">+${add}</span> <span class="del">-${del}</span></span><button class="sbtn" data-file="${esc(f.path)}">Apri</button></summary>${f.changes.map(c=>`<div class="wdet"><button class="tpost__by" data-open="${c.id}" data-noi18n>${esc(c.title)}</button><pre data-noi18n>${diffHTML(c.diff)}</pre></div>`).join('')}</details>`}).join('')||'<p class="sub">Nessun file modificato dai thread.</p>')}
+document.addEventListener('click',async e=>{const f=e.target.closest('[data-file]');if(f){e.preventDefault();e.stopPropagation();const p=projOf(cur),name=f.dataset.file;
+    try{const t=(await jget('/projects/file?id='+p.id+'&path='+encodeURIComponent(name))).text;openPanel(/\.html?$/i.test(name)?'preview':'code',t)}catch(err){say(err.message,5000)}return}
+  const u=e.target.closest('[data-unqueue]');if(u){pDo('unqueue',{id:cur.id});return}
+  const d=e.target.closest('[data-redo]');if(!d)return;const c=convById(d.closest('[data-conv]').dataset.conv),i=+d.dataset.redo,m=c?.messages[i];
+  if(!m||running(c)||i<c.messages.length-1&&!confirm(tr('Riparto da questo messaggio? Quello che segue si cancella; i file già cambiati restano come sono.')))return;
+  const words=m.content;if(c.kind){try{await pPost('rewind',{id:c.id,i})}catch(err){say(err.message,5000);return}}else{pending=[...(m.images||[])];pdocs=(m.docs||[]).map(x=>({...x,ready:true,images:[]}));c.messages.length=i;c.u=Date.now();saveConvs();renderThread()}
+  const box=c===side?$('#sideText'):ta;box.value=words;box.focus();fit()});
+/* a new skill is a project of its own: its coordinator asks, writes, saves and tests it with threads */
+$('#newSkill').onclick=async()=>{try{const d=await pPost('create',{title:tr('Nuova skill'),mode:'ask'});await pPost('update',{id:d.id,skills:['skill-creator']});await projOpen(d.id);
+  await pPost('send',{id:d.id,message:{content:tr('Aiutami a creare una skill.')},opts:projOpts()})}catch(e){say(e.message,5000)}};
+/* a click on the name of a chat or a thread gives it another */
+function rename(c){if(!c||c.kind==='project')return projDialog(c);const v=prompt(tr(c.kind?'Nome del thread':'Nome della chat'),c.title)?.trim();if(!v)return;
+  if(c.kind)pDo('update',{id:c.id,title:v});else{c.title=v.slice(0,80);if(CONVS.includes(c))saveConvs();$('#topTitle').textContent=c.title;renderConvList()}}
+$('#topTitle').title='Clic per rinominare';$('#sideTitle').title='Clic per rinominare';$('#topTitle').style.cursor=$('#sideTitle').style.cursor='pointer';
+$('#topTitle').onclick=()=>{if(app.dataset.view==='chat'&&cur&&(cur.kind||cur.messages.length))rename(cur)};$('#sideTitle').onclick=()=>rename(side);
+const PSTAT={ask:'Aspetta te',run:'Al lavoro',paused:'In pausa',idle:'Inattivo'};
 function renderProj(){const bar=$('#projbar'),p=projOf(cur);bar.hidden=!p;renderSkills();if(!p){putHTML(bar,'');return}
-  const chip=(c,name)=>`<button class="projchip" data-open="${c.id}" ${c===cur||c===side?'aria-current="true"':''}><i class="tdot" data-dot="${c.id}"></i><span ${c===p?'':'data-noi18n'}>${esc(name)}</span></button>`;
-  const ts=threadsOf(p),n=cur.queue?.length;
-  putHTML(bar,ts.filter(t=>t.asks&&t!==cur&&t!==side).map(t=>`<div class="askcard" data-conv="${t.id}" data-noi18n><span>t${t.n} · ${esc(t.title)}: ${stepName(t.asks)} <b>${esc(t.asks.label||'')}</b></span><div class="wdet">${stepBody(t.asks)}</div>${askHTML(t.asks)}</div>`).join('')+
-    chip(p,'Coordinatore')+ts.filter(t=>!t.archived||t===cur).map(t=>chip(t,`t${t.n} · ${t.title}`)).join('')+
-    `<button class="projchip" id="addThread"><svg class="ic ic--xs"><use href="#i-plus"/></svg><span>Nuovo thread</span></button>`+
-    (ts.filter(running).length+running(p)>1?`<button class="projchip" id="stopAll"><svg class="ic ic--xs"><use href="#i-stop"/></svg><span>Ferma tutto</span></button>`:'')+
-    `<button class="btn-icon" id="editProj" title="Modifica progetto"><svg class="ic ic--sm"><use href="#i-gear"/></svg></button>`+
-    (n?`<span class="projq">${n===1?'1 messaggio in coda':n+' messaggi in coda'}</span>`:'')+
-    (cur===p&&p.inbox&&!running(p)&&!ts.some(running)?`<button class="projchip" id="projGo"><span>Consegna i risultati</span></button>`:''));
-  paintDots()}
-$('#projbar').addEventListener('click',async e=>{const p=projOf(cur);if(!p)return;
-  if(e.target.closest('#addThread')){try{await projOpen((await pPost('thread',{id:p.id,title:tr('Nuovo thread')})).id)}catch(err){say(err.message,5000)}}
-  if(e.target.closest('#editProj'))projDialog(p);if(e.target.closest('#stopAll'))pDo('stop',{id:p.id,all:true});if(e.target.closest('#projGo'))pDo('results',{id:p.id})});
+  const ts=threadsOf(p),n=cur.queue?.length,work=ts.filter(running).length+running(p),asks=ts.filter(t=>t.state==='ask').length;
+  putHTML(bar,ts.filter(t=>t.asks&&t!==cur&&t!==side).map(t=>`<div class="askcard" data-conv="${t.id}" data-noi18n><span><button class="tpost__by" data-open="${t.id}">${esc(t.title)}</button>${stepName(t.asks)} <b>${esc(t.asks.label||'')}</b></span><div class="wdet">${stepBody(t.asks)}</div>${askHTML(t.asks)}</div>`).join('')+
+    (cur!==p?todosHTML(cur):'')+(n?`<span class="projq">${n===1?'1 messaggio in coda':n+' messaggi in coda'}</span><button class="btn-icon" data-unqueue title="Togli dalla coda"><svg class="ic ic--xs"><use href="#i-x"/></svg></button>`:'')+
+    (cur===p&&p.inbox&&!running(p)&&!ts.some(running)?`<button class="projchip" id="projGo"><span>Fai proseguire il coordinatore</span></button>`:''));
+  const s=asks?'ask':p.paused?'paused':work?'run':'idle';
+  putHTML($('#projHead'),`<span class="pstat"><i class="tdot" data-s="${s}"></i><span>${PSTAT[s]}</span>${s==='run'?` <span data-noi18n>${work}</span>`:''}</span>`+
+    (work?`<button class="btn-icon" id="stopAll" title="Ferma tutto"><svg class="ic ic--sm"><use href="#i-stop"/></svg></button>`:'')+
+    `<button class="btn-icon" id="pauseProj" title="${p.paused?'Riprendi':'Pausa: i thread finiscono, il coordinatore aspetta te'}"><svg class="ic ic--sm"><use href="#i-${p.paused?'play':'pause'}"/></svg></button><button class="btn-icon" id="editProj" title="Modifica progetto"><svg class="ic ic--sm"><use href="#i-gear"/></svg></button>`);
+  showEffort();$('#threadCount').hidden=!asks;$('#threadCount').textContent=asks;renderThreads(p);renderCtx(p);if(document.activeElement!==$('#curMode'))$('#curMode').value=modeOf(cur);if(!$('#panelChg').hidden&&renderChg.t!==p.t+''+work){renderChg.t=p.t+''+work;renderChg()}paintDots()}
+/* the project's threads, by what they need: the panel beside the coordinator */
+const ago=t=>{const m=Math.max(0,Math.floor((Date.now()-t)/6e4));return m<60?m+'m':m<1440?Math.floor(m/60)+'h':Math.floor(m/1440)+'d'};
+const TGROUPS=[['ask','Aspettano te'],['work','Al lavoro'],['idle','Inattivi'],['gone','Risolti']],tShut=new Set(['gone']),tMore=new Set();
+const lineOf=t=>t.asks?(t.asks.risk==='question'?esc(t.asks.label):stepName(t.asks)+' '+esc(t.asks.label||'')):running(t)?(t.at?stepName(t.at)+' '+esc(t.at.label):esc(tr(STATEW[t.state]))):t.state==='done'?esc(t.line||''):esc(tr(STATEW[stateOf(t)])+(t.line?' · '+t.line:''));
+function renderThreads(p){const q=$('#threadSearch').value.trim().toLowerCase(),g={ask:[],work:[],idle:[],gone:[]};
+  for(const t of threadsOf(p).sort((a,b)=>b.t-a.t))if(!q||(t.title+' '+(t.line||'')).toLowerCase().includes(q))g[t.state==='ask'?'ask':running(t)?'work':t.archived?'gone':'idle'].push(t);
+  const row=t=>`<div class="trow ${t.unseen?'is-new':''} ${t.archived?'is-gone':''}" role="button" tabindex="0" data-open="${t.id}"><i class="tdot" data-dot="${t.id}" data-s="${stateOf(t)}"></i><b data-noi18n>${esc(t.title)}</b><small data-noi18n>${ago(t.t)}</small><p data-noi18n>${lineOf(t)}</p>${running(t)?'':`<button class="btn-icon tdone" data-done="${t.id}" title="${t.archived?'Riapri':'Segna come risolto'}"><svg class="ic ic--sm"><use href="#i-${t.archived?'retry':'check'}"/></svg></button>`}</div>`;
+  putHTML($('#threadList'),TGROUPS.filter(([k])=>g[k].length).map(([k,name])=>{const all=q||tMore.has(k)?g[k]:g[k].slice(0,8),rest=g[k].length-all.length;
+    return `<details class="tgroup" data-group="${k}" ${q||!tShut.has(k)?'open':''}><summary><span>${name}</span> · ${g[k].length}<svg class="ic ic--xs chev"><use href="#i-chev"/></svg></summary>${all.map(row).join('')}${rest?`<button class="tmore" data-more="${k}"><span>Mostra altri</span> · ${rest}</button>`:''}</details>`}).join('')||`<p class="sub">${q?'Nessun thread trovato':'Ancora nessun thread: il coordinatore li avvia quando il lavoro si divide, oppure creane uno con +.'}</p>`)}
+$('#threadSearch').addEventListener('input',()=>renderProj());
+$('#threadList').addEventListener('toggle',e=>{const k=e.target.dataset.group;if(k){if(e.target.open)tShut.delete(k);else tShut.add(k)}},true);
+$('#threadList').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.trow'))e.target.click()});
+$('#threadList').addEventListener('click',e=>{const d=e.target.closest('[data-done]'),m=e.target.closest('[data-more]');
+  if(d){e.stopPropagation();const c=convById(d.dataset.done);pDo('update',{id:c.id,archived:!c.archived})}if(m){tMore.add(m.dataset.more);renderProj()}});
+/* what every thread of the project is given */
+function renderCtx(p){const mode={plan:'Solo piano: legge e propone, non cambia niente',ask:'Chiedi per ogni modifica e ogni comando',edits:'Modifica i file senza chiedere, chiedi per i comandi',all:'Non chiedere mai'}[p.mode||'ask'],m=LOCAL?.can_switch;
+  putHTML($('#panelCtx'),[['Istruzioni',p.instructions||'—',1],['Cartella',p.folder||'—',1],['Permessi',mode],['Strumenti di sicurezza',p.soc?'Accesi':'Spenti'],['Skill',(p.skills||[]).join(', ')||'—',1],
+    ...(m?[['Modello del coordinatore',pathName(wantModel(p)||LOCAL.in_use||''),1],['Modello dei thread',pathName(wantModel({kind:'thread',project:p.id})||LOCAL.in_use||''),1]]:[])]
+    .map(([k,v,raw])=>`<div class="ctxrow"><small>${k}</small><div ${raw?'data-noi18n':''}>${esc(v)}</div></div>`).join('')+'<p><button class="sbtn" data-edit>Modifica</button></p>')}
+$('#panelCtx').addEventListener('click',e=>{if(e.target.closest('[data-edit]'))projDialog(projOf(cur))});
+$('#addThread').onclick=async()=>{const p=projOf(cur);if(p)try{await projOpen((await pPost('thread',{id:p.id,title:tr('Nuovo thread')})).id)}catch(err){say(err.message,5000)}};
+$('#projUp').onclick=()=>openConv(projOf(cur));
+$('#threadsBtn').onclick=()=>{if(app.dataset.preview==='open'){ST.threads=false;$('#closePreview').onclick()}else{ST.threads=true;side=null;openPanel('thread');renderProj()}saveST()};
+$('#projbar').addEventListener('click',e=>{const p=projOf(cur);if(p&&e.target.closest('#projGo'))pDo('results',{id:p.id})});
+$('#projHead').addEventListener('click',e=>{const p=projOf(cur);if(!p)return;if(e.target.closest('#editProj'))projDialog(p);if(e.target.closest('#stopAll'))pDo('stop',{id:p.id,all:true});if(e.target.closest('#pauseProj'))pDo('update',{id:p.id,paused:!p.paused})});
+setInterval(()=>{if(projOf(cur)&&!document.hidden)renderProj()},60000);
 /* a conversation just made: opened once the server's next word has it */
-async function projOpen(id){for(let i=0;i<100&&!PCONV.has(id);i++)await sleepMs(50);const c=PCONV.get(id);if(c){openConv(c);ta.focus()}}
+async function projOpen(id){for(let i=0;i<100&&!PCONV.has(id);i++)await sleepMs(50);const c=PCONV.get(id);if(!c)return;if(c.kind==='thread'&&cur?.id===c.project&&innerWidth>=1100){openSide(c);$('#sideText').focus()}else{openConv(c);ta.focus()}}
 
 /* a thread beside its coordinator */
 function openSide(c){side=c;if(c.unseen)pDo('seen',{id:c.id});delete c.unseen;const el=$('#sideThread');openPanel('thread');sideHead();drawConv(el,c);c.was=running(c);el.scrollTop=el.scrollHeight;renderProj();watchKick()}
-function sideHead(){$('#sideTitle').textContent=`t${side.n} · ${side.title}`;$('#sideDot').dataset.s=stateOf(side);$('#sideStop').hidden=!running(side)}
+function sideHead(){showEffort();$('#sideTitle').textContent=side.title;$('#sideDot').dataset.s=stateOf(side);$('#sideStop').hidden=!running(side);$('#sideDone').hidden=running(side)||side.archived;$('#sideModel').hidden=!LOCAL?.can_switch;$('#sideModelName').textContent=chipModel(side);if(document.activeElement!==$('#sideMode'))$('#sideMode').value=modeOf(side);putHTML($('#sideTodos'),todosHTML(side))}
+$('#sideBack').onclick=()=>{side=null;openPanel('thread');renderProj()};$('#sideDone').onclick=()=>{pDo('update',{id:side.id,archived:true});$('#sideBack').onclick()};
 $('#sideFull').onclick=()=>openConv(side);$('#sideStop').onclick=()=>pDo('stop',{id:side.id});
 $('#sideForm').onsubmit=async e=>{e.preventDefault();const t=$('#sideText'),v=t.value.trim();if(!v||!side)return;try{await pPost('send',{id:side.id,message:{content:v},opts:projOpts()});t.value=''}catch(err){say(err.message,5000)}};
 $('#sideText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#sideForm').requestSubmit()}});
@@ -3061,12 +3270,20 @@ const loadSkills=()=>jget('/v1/skills').then(j=>{SKILLS=j.data||[]},()=>{});
 
 /* ================================================= Agent Skills (GET /v1/skills): "/name" turns one on for the conversation */
 let SKILLS=null;
+let atFiles=[],atTimer=0;
+const atWord=()=>projOf(cur)?.folder?/(?:^|\s)@([^\s@]*)$/.exec(ta.value.slice(0,ta.selectionStart)):null;
+async function atShow(){const m=atWord(),pop=$('#slashPop');if(!m){atFiles=[];return}
+  try{atFiles=(await jget('/projects/files?id='+projOf(cur).id+'&q='+encodeURIComponent(m[1]))).files}catch(e){atFiles=[]}
+  if(!atWord())return;pop.classList.toggle('open',atFiles.length>0);pop.innerHTML=atFiles.map(f=>`<button type="button" data-at="${esc(f)}">${esc(f)}</button>`).join('')}
+function atPick(f){const m=atWord();if(!m)return;const end=ta.selectionStart,at=end-m[1].length;ta.setRangeText(f+' ',at,end,'end');atFiles=[];$('#slashPop').classList.remove('open');ta.focus();fit()}
+$('#slashPop').addEventListener('click',e=>{const b=e.target.closest('[data-at]');if(b)atPick(b.dataset.at)});
+ta.addEventListener('input',()=>{clearTimeout(atTimer);if(atWord())atTimer=setTimeout(atShow,150);else if(atFiles.length){atFiles=[];$('#slashPop').classList.remove('open')}});
 function slashMatch(){const m=/^\/([\w.-]*)$/.exec(ta.value);return m&&SKILLS?SKILLS.filter(k=>k.name.toLowerCase().startsWith(m[1].toLowerCase())):[]}
 function slashShow(){const l=slashMatch(),pop=$('#slashPop');pop.classList.toggle('open',l.length>0);
   pop.innerHTML=l.slice(0,50).map(k=>`<button type="button" data-skill="${esc(k.name)}">/${esc(k.name)}<small>${esc((k.description||'').slice(0,90))}</small></button>`).join('')}
 function useSkill(name){if(!cur)newConv();const l=cur.skills||(cur.skills=[]);if(!l.includes(name))l.push(name);skillsChanged()}
 function skillsChanged(){if(cur.kind)pDo('update',{id:cur.id,skills:cur.skills});renderSkills()}
-function slashPick(e){const l=$('#slashPop').classList.contains('open')&&slashMatch();if(!l||!l.length)return false;e.preventDefault();useSkill(l[0].name);ta.value='';slashShow();fit();return true}
+function slashPick(e){if(atFiles.length&&$('#slashPop').classList.contains('open')){e.preventDefault();atPick(atFiles[0]);return true}const l=$('#slashPop').classList.contains('open')&&slashMatch();if(!l||!l.length)return false;e.preventDefault();useSkill(l[0].name);ta.value='';slashShow();fit();return true}
 /* "/name the rest": the skill goes on, the rest is the message; a "/" that names no skill stays as typed */
 function takeSkill(v){const m=/^\/([\w.-]+)(?:\s+|$)([\s\S]*)$/.exec(v);if(!m||!SKILLS?.some(k=>k.name===m[1]))return v;useSkill(m[1]);return m[2].trim()}
 function renderSkills(){$('#skchips').innerHTML=(cur?.skills||[]).map(n=>`<span class="cchip"><svg class="ic ic--sm"><use href="#i-spark2"/></svg><span data-noi18n>${esc(n)}</span><button data-unskill="${esc(n)}" title="Spegni la skill" aria-label="Spegni la skill"><svg class="ic ic--xs"><use href="#i-x"/></svg></button></span>`).join('')}
@@ -3079,7 +3296,7 @@ let panelMode='preview',panelHTML='';
 const frame=$('#frame');
 function openPanel(mode,html){if(html!=null){panelHTML=html;frame.srcdoc=html;$('#codeView').innerHTML=esc(html).split('\n').map((l,i)=>`<span class="ln">${i+1}</span>${l}`).join('\n')}
   panelMode=mode;app.dataset.preview='open';$$('.ptab').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.ptab===mode)));
-  frame.hidden=mode!=='preview';$('#codeView').hidden=mode!=='code';$('#panelMap').hidden=mode!=='experts';$('#panelThread').hidden=mode!=='thread';$('#ptabThread').hidden=!side;$('#ptabPrev').hidden=!panelHTML;$('#ptabCode').hidden=!panelHTML;
+  frame.hidden=mode!=='preview';$('#codeView').hidden=mode!=='code';$('#panelMap').hidden=mode!=='experts';const pj=projOf(cur);app.dataset.panel=pj&&(mode==='thread'||mode==='context'||mode==='changes')?'project':'';$('#panelThread').hidden=mode!=='thread'||!side;$('#panelList').hidden=mode!=='thread'||!!side;$('#panelCtx').hidden=mode!=='context';$('#panelChg').hidden=mode!=='changes';if(mode==='changes')renderChg();$('#ptabChg').hidden=!pj?.folder;$('#ptabThread').hidden=$('#ptabCtx').hidden=$('#addThread').hidden=!pj;$('#ptabMap').hidden=!!pj;$('#ptabPrev').hidden=!panelHTML;$('#ptabCode').hidden=!panelHTML;
   if(mode==='experts')LM.full();setTimeout(()=>{M.x=M.mode==='idle'?home():clampX(M.x)},260)}
 $$('.ptab').forEach(b=>b.onclick=()=>openPanel(b.dataset.ptab));
 $('#reloadBtn').onclick=()=>{if(panelHTML)frame.srcdoc=panelHTML};
@@ -3392,10 +3609,10 @@ function renderSystem(){const h=HEALTH||{},sc=h.scheduler||{};const ss=$('#sched
   $('#sysTiers').innerHTML=h.tiers?`<div class="field"><span>Dove stanno gli esperti</span><div class="tierbar" style="width:100%"><i style="flex:${h.tiers.vram};background:rgb(78,214,165)"></i><i style="flex:${h.tiers.ram};background:rgb(90,155,216)"></i><i style="flex:${h.tiers.disk};background:rgb(58,71,80)"></i></div><small>VRAM ${nf(h.tiers.vram)} · RAM ${nf(h.tiers.ram)} · Disco ${nf(h.tiers.disk)}</small></div>`:'';
   const sel=$('#setSlot');const n=h.kv_slots||1;sel.innerHTML=Array.from({length:n},(_,i)=>`<option value="${i}" ${i===ST.slot?'selected':''}>Sessione ${i}</option>`).join('');sel.disabled=n<2}
 function renderSettings(){$('#baseIn').value=ST.base;$('#keyIn').value=ST.key;$('#tempIn').value=ST.temp;$('#tempOut').textContent=fmt(ST.temp);$('#maxTokIn').value=ST.maxTok||'';
-  $$('#segReason button').forEach((b,i)=>b.setAttribute('aria-pressed',String(!!i===!!ST.reason)));$$('#segTheme button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===root.dataset.theme)))}
+  $('#setEffort').value=ST.effort;$$('#segTheme button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===root.dataset.theme)))}
 $('#tempIn').oninput=e=>{ST.temp=+e.target.value;$('#tempOut').textContent=fmt(ST.temp);saveST()};
 $('#maxTokIn').onchange=e=>{const v=parseInt(e.target.value,10);ST.maxTok=v>0?Math.max(16,v):null;e.target.value=ST.maxTok||'';saveST()};
-$$('#segReason button').forEach((b,i)=>b.onclick=()=>{ST.reason=i===1;saveST();renderSettings();renderPlus()});
+$('#setEffort').onchange=e=>{ST.effort=e.target.value;saveST();showEffort()};
 $$('#segTheme button').forEach(b=>b.onclick=()=>{setTheme(b.dataset.t);renderSettings()});$('#themeBtn').addEventListener('click',renderSettings);
 $('#setModel').onchange=e=>chooseModel(e.target.value,true);$('#setSlot').onchange=e=>{ST.slot=+e.target.value;saveST()};
 $('#baseIn').onchange=e=>{ST.base=e.target.value.trim()||location.origin;saveST();refresh()};$('#keyIn').onchange=e=>{ST.key=e.target.value;saveST();refresh()};
@@ -3712,9 +3929,9 @@ $('#srvModels').addEventListener('click',async e=>{const b=e.target.closest('[da
 /* ================================================= start */
 newConv();brand();speech();watchProjects();
 if(matchMedia('(min-width:1000px)').matches&&ST.nav!==false)app.dataset.nav='open';
-renderSettings();renderModelMenus();refresh().then(()=>LM.full());
+renderSettings();renderModelMenus();refresh().then(()=>{LM.full();loadLocal()});
 
-$('#mascotToggle').onclick=()=>setShown(!shown);setShown(shown);
+setShown(shown);
 {const h0=location.hash.slice(1);setView(h0||'chat');
   /* the desktop app's first start: nothing set up yet, so the page opens where a model is chosen */
   appState().then(s=>{if(s&&!s.setup&&!h0)setView('launch')})}

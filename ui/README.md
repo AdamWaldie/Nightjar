@@ -44,11 +44,22 @@ who can reach the proxy may use the key.
   `\(...\)`, `\[...\]`) is drawn as MathML by the browser itself, no library needed.
 - **Projects**: "New project" opens a conversation with a coordinator, which splits the work and
   starts worker threads (tools `start_thread`, `message_thread`, `read_thread`, `stop_thread`,
-  `list_threads`). Each thread has its own context and gets the project's instructions; when none
-  is at work any more, their last messages go to the coordinator, which checks them, asks for more
-  or answers (at most 8 times before the next message of yours). Threads show their state in the
-  list and over the box, can be opened, written to and stopped, and "New thread" starts one of
-  your own. A message sent while a project's conversation works waits for the end of the turn.
+  `list_threads`, `resolve_thread`). Each thread has its own context and gets the project's instructions.
+  A result is posted in the coordinator's conversation as soon as it is there, and the coordinator
+  checks it, asks for more or answers (at most 24 times before the next message of yours; with one
+  engine slot, or threads on another model, once they are all through). The panel on the right lists
+  the threads (waiting on you, working, idle, resolved), what they changed, and the project's context.
+  A thread can be opened beside its coordinator, written to, stopped and resolved; "+" starts one of
+  your own. A project can be paused. A message sent to a thread at work is heard at its next step.
+- **Working with a thread**: permissions for the project or one thread (Plan: it only reads, and shows a
+  plan to approve; Ask; Edits allowed; Never ask), questions with answers to pick, a list of its steps,
+  `@` for a file of the folder, an earlier message edited and sent again (files stay as they are).
+- **Model and effort**, for each chat, project and thread: the star in the model menu sets the default. The
+  engine holds one model, so it is changed between answers. Effort (off to max) is sent as
+  `reasoning_effort` and as a `thinking_budget`; a family that refuses one is asked again without it.
+- **Create a skill**: a project that writes, tries and saves an Agent Skill with you (`c/skills.d/skill-creator`,
+  tool `save_skill`, saved in `~/.agents/skills` after your yes).
+- **How projects run**:
   As many threads run at once as the server has KV slots (`--kv-slots`); the others wait. They run in
   the server (`projects.py`), so they go on with the page closed, and are kept in `<colibri's home>/projects`;
   a restart of the server stops the turns at work. A project can have a folder: its threads then

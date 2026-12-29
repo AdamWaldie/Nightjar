@@ -9,7 +9,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 - **Projects.** A coordinator splits the work and starts worker threads that run at once in the server, edit files and
   run commands in the project's folder (asked for first by default), and go on with the page closed. Approvals, diffs,
-  a thread beside its coordinator, an archive, and a model each for the coordinator and the threads (`ui/README.md`).
+  a thread beside its coordinator, an archive (`ui/README.md`). Each result is posted in the coordinator's conversation
+  as it arrives; threads can plan first, ask a question and show their steps; the panel lists threads and changes.
+- **Model and effort per conversation.** Every chat, project and thread can use its own model and effort, or the default.
+- **Create a skill** in the app: a guided project that writes, tries and saves an Agent Skill.
 - **Security work.** Tools for indicators, encoded text, emails, CVEs and files; eleven skills for SOC and code work
   that come with colibri (`c/skills.d`); five security models on the Models page and in `colibri launch`.
 - **Reviewed updates.** The engines come only from the release named in `APPROVED_RELEASE`; the installers install the
