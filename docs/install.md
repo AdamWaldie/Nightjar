@@ -9,19 +9,13 @@ colibri installs as a **terminal**: the `colibri` command with a Python of its o
 nothing is compiled: no Python, no compiler, no CUDA toolkit, no administrator rights. The engines come later, one
 package for your computer, when `colibri launch` needs them.
 
-## Linux and macOS
+## Install
 
-```sh
-curl -fsSL https://github.com/JustVugg/colibri/releases/latest/download/install.sh | sh
-```
+Get a copy of the repository: `git clone https://github.com/AdamWaldie/colibri`, or Code, Download ZIP. In its folder,
+run `./setup.sh` on Linux or macOS, or double-click `START-HERE.bat` on Windows. The copy you have is the app that is
+installed; the Python and the engines come from the upstream release it approves ([updates](updates.md)).
 
-## Windows (PowerShell)
-
-```powershell
-irm https://github.com/JustVugg/colibri/releases/latest/download/install.ps1 | iex
-```
-
-Or download the repository and double-click `START-HERE.bat`. Open a new terminal afterwards so the `colibri`
+Open a new terminal afterwards so the `colibri`
 command is on your PATH (there is also a `colibri` entry in the Start menu).
 
 ## Then

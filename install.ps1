@@ -1,12 +1,15 @@
 # colibri: install the terminal (the colibri command, with a Python of its own) on Windows.
 #
-#   powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/JustVugg/colibri/main/install.ps1 | iex"
+# Run it from a checkout or an unzipped copy of this repository (START-HERE.bat does). The Python, the terminal and
+# the engines come from the one upstream release this copy approves (APPROVED_RELEASE in c/setup_components.py),
+# signed; the app itself (the commands, the page, the skills) is this copy's. A pack.zip beside this file is imported.
 #
 # Then `colibri launch` picks a model, fetches the engine for this computer and the model, and serves it.
 # Nothing is compiled and nothing else is installed: no Python, no compiler, no CUDA toolkit. No administrator
 # rights: everything goes under %LOCALAPPDATA%\colibri, and its bin folder onto your PATH.
 #
-#   -Feed DIR|URL   where the release's files are (default: the newest release on GitHub); also COLIBRI_FEED
+#   -Feed DIR|URL   where the release's files are (default: the approved release on GitHub); also COLIBRI_FEED.
+#                   A feed is installed as it is, without this copy's app
 #   -NoLaunch       install only; do not start `colibri launch` afterwards
 #   -NoShortcuts    leave the PATH and the Start menu as they are (a test install)
 param([string]$Feed = $env:COLIBRI_FEED, [switch]$NoLaunch, [switch]$NoShortcuts)
@@ -20,7 +23,15 @@ if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { Fail "no colibri terminal for Win
 $platform = "windows-x86_64"
 $home_ = if ($env:COLI_SETUP_HOME) { $env:COLI_SETUP_HOME } else { Join-Path $env:LOCALAPPDATA "colibri" }
 $customFeed = [bool]$Feed
-if (-not $Feed) { $Feed = "https://github.com/JustVugg/colibri/releases/latest/download" }
+$here = $PSScriptRoot
+if (-not $Feed) {
+  $pin = if ($here) { Join-Path $here "c\setup_components.py" }
+  if (-not $pin -or -not (Test-Path -LiteralPath $pin)) {
+    Fail "run this from a copy of the repository (git clone, or Code > Download ZIP): it installs that copy"
+  }
+  $approved = (Select-String -LiteralPath $pin -Pattern '^APPROVED_RELEASE = "([0-9.]+)"').Matches[0].Groups[1].Value
+  $Feed = "https://github.com/JustVugg/colibri/releases/download/v$approved"
+}
 $local = -not ($Feed -match "^https?://")
 if ($local) { $Feed = (Resolve-Path -LiteralPath $Feed).ProviderPath }
 
@@ -61,8 +72,15 @@ try {
   $env:COLIBRI_TERMINAL = "1"
   & (Join-Path $top.FullName "bin\colibri.cmd") verify-index (Join-Path $work "index.json") --archive $zip
   if ($LASTEXITCODE -ne 0) { Fail "the release's index is not signed by colibri's key: nothing installed" }
+  if (-not $customFeed) {
+    & (Join-Path $top.FullName "python\python.exe") -E -s (Join-Path $here "c\tools\release_components.py") app --repo $here --out (Join-Path $top.FullName "app")
+    if ($LASTEXITCODE -ne 0) { Fail "could not put this copy's app into the terminal: nothing installed" }
+  }
 
   New-Item -ItemType Directory -Force -Path $home_ | Out-Null
+  if ($here -and (Test-Path -LiteralPath (Join-Path $here "pack.zip"))) {
+    Copy-Item -Force -LiteralPath (Join-Path $here "pack.zip") (Join-Path $home_ "pack.zip")
+  }
   $terminal = Join-Path $home_ "terminal"
   $old = Join-Path $home_ "terminal.old"
   if (Test-Path $old) { Remove-Item -Recurse -Force $old }
@@ -123,7 +141,7 @@ exit /b %ERRORLEVEL%
   Write-Host ""
   Write-Host ("colibri is installed: $bin\colibri.cmd" + $(if ($NoShortcuts) { "" } else { " (on your PATH from new terminals)" }))
   Write-Host ("  colibri launch      choose a model and run it" + $(if ($NoShortcuts) { "" } else { " (also in the Start menu: colibri)" }))
-  Write-Host "  colibri update      the newest engine and terminal"
+  Write-Host "  colibri update      the approved release's engine"
   Write-Host "  colibri --help      every command"
 } finally {
   Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue

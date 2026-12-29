@@ -9,11 +9,7 @@ if defined COLI_SETUP_HOME (set "home=%COLI_SETUP_HOME%") else (set "home=%LOCAL
 if exist "%home%\bin\colibri.cmd" goto :launch
 set "feedarg="
 if exist "%here%feed\colibri-components.json" set "feedarg=-Feed "%here%feed""
-if exist "%here%install.ps1" (
-  powershell -NoProfile -ExecutionPolicy Bypass -File "%here%install.ps1" -NoLaunch %feedarg%
-) else (
-  powershell -NoProfile -ExecutionPolicy Bypass -Command "$env:COLIBRI_NO_LAUNCH=1; irm https://github.com/JustVugg/colibri/releases/latest/download/install.ps1 | iex"
-)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%here%install.ps1" -NoLaunch %feedarg%
 if not exist "%home%\bin\colibri.cmd" goto :failed
 :launch
 call "%home%\bin\colibri.cmd" launch %*

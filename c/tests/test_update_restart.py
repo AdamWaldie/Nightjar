@@ -91,8 +91,10 @@ class UpdateRestart(Packages):
         self.serving = "ready"
         self.staged = True
         self.terminal = "2.5.0"
+        self.feed = "a feed of one's own"
         patches = [
             unittest.mock.patch.object(sc, "load_index", lambda *a, **k: (index, "base")),
+            unittest.mock.patch.object(sc, "own_feed", lambda: self.feed),
             unittest.mock.patch.object(sc, "install", lambda *a, **k: self.v["2.6.0"]),
             unittest.mock.patch.object(commands, "engine_test", lambda *a: (True, "qwen38 2.6.0")),
             unittest.mock.patch.object(commands, "_version", lambda: self.terminal),
@@ -120,6 +122,15 @@ class UpdateRestart(Packages):
     def engines(self):
         cfg = setup_flow.load_config()
         return os.path.dirname(cfg["engine"]), os.path.dirname(cfg["previous_engine"])
+
+    def test_the_approved_release_never_brings_upstream_s_terminal(self):
+        self.feed = None
+        with unittest.mock.patch.object(commands, "update_terminal") as terminal:
+            self.assertEqual(self.update(force=True), 0)
+            with self.assertRaises(commands.CommandError):
+                self.update(version="99.0.0")
+        terminal.assert_not_called()
+        self.assertEqual(self.engines()[0], self.v["2.6.0"])   # the engine does change
 
     def test_nothing_serving_the_old_ones_go_at_once(self):
         self.serving = "stopped"

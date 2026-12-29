@@ -1233,19 +1233,16 @@ class Releases(HomeTestCase):
         self.assertEqual(suffix("linux", "aarch64"), "linux-aarch64.tar.gz")
         self.assertIsNone(suffix("linux", "armv7l"))
 
-    def test_find_release_falls_back_to_latest(self):
+    def test_find_release_takes_the_approved_one_only(self):
         seen = []
 
         def getter(url):
             seen.append(url)
-            if url.endswith("/tags/v9.9.9"):
-                raise setup_flow.urllib.error.URLError("404")
             return {"tag_name": "v1.12.1", "assets": [{"name": "a.zip", "browser_download_url": "u"}]}
 
         release = setup_flow.find_release("9.9.9", api="https://api.example/releases", getter=getter)
         self.assertEqual(release, {"tag": "v1.12.1", "assets": {"a.zip": "u"}})
-        self.assertEqual(seen, ["https://api.example/releases/tags/v9.9.9",
-                                "https://api.example/releases/latest"])
+        self.assertEqual(seen, [f"https://api.example/releases/tags/v{setup_flow.setup_components.APPROVED_RELEASE}"])
 
     def test_sha256sums(self):
         sums = setup_flow.parse_sha256sums("a" * 64 + "  colibri-v1-linux.tar.gz\n" +
@@ -2809,7 +2806,7 @@ class ConfiguredCuda(Releases):
             self.assertIn("the next setup tries again", said)
             self.assertIn("Already set up", said)
             self.rerun()
-        self.assertGreater(offline.call_count, 2)
+        self.assertEqual(offline.call_count, 2)   # once a setup: the approved release, nothing to fall back to
         self.assertEqual(setup_flow.load_config()["backend"], "vulkan")
 
 

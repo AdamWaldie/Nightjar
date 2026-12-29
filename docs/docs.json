@@ -15,7 +15,7 @@
         "groups": [
           {
             "group": "Get started",
-            "pages": ["index", "guide", "quickstart", "gguf", "AI_SETUP", "MCP_SERVER"]
+            "pages": ["index", "guide", "quickstart", "gguf", "AI_SETUP", "MCP_SERVER", "updates", "cloud"]
           },
           {
             "group": "Serve models",

@@ -1181,10 +1181,10 @@ def _api_get(url, timeout=30):
 
 
 def find_release(version, api=None, getter=None):
-    """The release matching this checkout's version, else the latest one."""
+    """The approved release (setup_components.APPROVED_RELEASE), whatever `version` this checkout is."""
     api = (api or os.environ.get("COLI_RELEASES_API") or RELEASES_API).rstrip("/")
     getter = getter or _api_get
-    for url in (f"{api}/tags/v{version}", f"{api}/latest"):
+    for url in (f"{api}/tags/v{setup_components.APPROVED_RELEASE}",):
         try:
             data = getter(url)
         except (urllib.error.URLError, OSError, ValueError):
@@ -1280,7 +1280,7 @@ def fetch_release_archive(version, out=print, getter=None):
         raise SetupError("no prebuilt release exists for this system; build from source")
     release = find_release(version, getter=getter)
     if release is None:
-        raise SetupError("cannot reach the GitHub releases to fetch a prebuilt engine")
+        raise SetupError("cannot reach the approved GitHub release to fetch a prebuilt engine")
     tag = release["tag"]
     name = f"colibri-{tag}-{suffix}"
     if not release["assets"].get(name):

@@ -119,9 +119,23 @@ SOURCES = (
            dense_share=0.04),
     Source("olmoe-gguf", "olmoe", "OLMoE-1B-7B", "allenai/OLMoE-1B-7B-0125-Instruct-GGUF", "a small open MoE (AllenAI)",
            "Q4_K_M", rank=6, dense_share=0.2, size_class="small"),
+    # security fine-tunes on the Hub whose architecture and licence were checked, not their answers
+    Source("sec-cybersec-2b-gguf", "qwen36", "Qwen3.5-2B-CyberSec", "reaperdoesntknow/Qwen3.5-2B-CyberSec-GGUF",
+           "security, for small laptops: quick, often wrong (Apache 2.0)", "Q4_K_M", rank=9, dense_share=1.0,
+           size_class="small"),
+    Source("sec-redsage-8b-gguf", "qwen36", "RedSage-Qwen3-8B", "mradermacher/RedSage-Qwen3-8B-DPO-GGUF",
+           "security: analysis, tools and frameworks (Apache 2.0)", "Q4_K_M", rank=10, dense_share=1.0, size_class="small"),
+    Source("sec-baron-14b-gguf", "qwen36", "BaronLLM-v2 14B", "AlicanKiraz0/BaronLLM-v2-OffensiveSecurityLLM-Q8",
+           "security: offensive work, for authorised tests (MIT)", "qwen3-14b-baronllm-v2-q8_0", rank=11, dense_share=1.0, size_class="small"),
+    Source("sec-trendyol-32b-gguf", "qwen36", "Trendyol Cybersecurity 32B",
+           "mradermacher/Trendyol-Cybersecurity-LLM-Qwen3-32B-Q8_0-GGUF-i1-GGUF",
+           "security: SOC and defensive work (Apache 2.0)", "Q8_0-GGUF.i1-Q4_K_M", rank=12, dense_share=1.0, size_class="small"),
+    Source("sec-imperum-35b-gguf", "qwen36", "Imperum CybersecurityLLM 35B-A3B",
+           "IMPERUM/Imperum-CybersecurityLLM-v1.0-GGUF", "security: SOC work, a fast MoE (Apache 2.0)", "Q4_K_M",
+           rank=13, like="qwen36-35b", size_class="small"),
 )
 
-SKIP = re.compile(r"(^|/)(mmproj|mtp-|dspark|dflash|imatrix)|ngram|_dfly_|(^|/)MTP/", re.I)
+SKIP = re.compile(r"[.-]mmproj|(^|/)(mmproj|mtp-|dspark|dflash|imatrix)|ngram|_dfly_|(^|/)MTP/", re.I)
 #: The architectures whose import links a vision tower (tools/gguf_import.py's MMPROJ_PROJECTORS)
 VISION_ARCHES = {"lfm3", "mistral-large4", "inkling2", "inkling2_loop", "qwen4exp", "qwen4moe", "hy_v4_flash"}
 PART = re.compile(r"-(\d{5})-of-(\d{5})\.gguf$")

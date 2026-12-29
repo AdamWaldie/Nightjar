@@ -58,6 +58,9 @@ TRUSTED_KEYS = (
 )
 SCHEMA_VERSION = 1
 RELEASE_DOWNLOAD = "https://github.com/JustVugg/colibri/releases"
+#: The one upstream release this fork takes engines from, raised by hand after a review (docs/updates.md). The
+#: installers read this line too.
+APPROVED_RELEASE = "2.5.0"
 
 
 class ComponentError(RuntimeError):
@@ -109,8 +112,8 @@ def _fetch(url, timeout=60):
         return response.read()
 
 
-def feed_location(version):
-    """Where the index is: COLIBRI_FEED (URL, folder or file), else this version's release, else the latest."""
+def own_feed():
+    """The feed this computer was given (COLIBRI_FEED: URL, folder or file; or the install script's), or None."""
     explicit = os.environ.get("COLIBRI_FEED")
     if not explicit:   # the feed the install script was given (a build tried before it is published)
         try:
@@ -118,13 +121,12 @@ def feed_location(version):
                 explicit = f.read().strip()
         except OSError:
             explicit = None
-    if explicit:
-        return [explicit]
-    latest = f"{RELEASE_DOWNLOAD}/latest/download/{INDEX_NAME}"
-    if not version or version == "latest":
-        return [latest]
-    tag = version if str(version).startswith("v") else f"v{version}"
-    return [f"{RELEASE_DOWNLOAD}/download/{tag}/{INDEX_NAME}", latest]
+    return explicit or None
+
+
+def feed_location(version=None):
+    """Where the index is: a feed of one's own, else the approved release's, whatever `version` asks for."""
+    return [own_feed() or f"{RELEASE_DOWNLOAD}/download/v{APPROVED_RELEASE}/{INDEX_NAME}"]
 
 
 def trusted_keys():
@@ -199,14 +201,11 @@ def pinned_for(entry, setup_home=None):
 
 def load_index(version, fetch=None, out=None, allow_older=False):
     """The index and the base it names its archives against (a URL or a folder), its signature checked. The index
-    read from a version's own release must be that version, and one from GitHub older than the newest this computer
+    from GitHub must be the approved release's, and one older than the newest this computer
     already took is refused (an older signed release served again), unless `allow_older` (a release asked for by
     number). A feed of your own (COLIBRI_FEED) is taken as it is."""
     fetch = fetch or _fetch
     errors = []
-    tag = None
-    if version and version != "latest":
-        tag = version if str(version).startswith("v") else f"v{version}"
     state = update_state()
     floor = None if allow_older else state.get("accepted")
     for where in feed_location(version):
@@ -246,15 +245,15 @@ def load_index(version, fetch=None, out=None, allow_older=False):
         if not isinstance(data, dict) or data.get("schema_version") != SCHEMA_VERSION or not isinstance(data.get("engines"), list):
             errors.append(f"{where}: not an index of colibri's engine packages")
             continue
-        if tag and where == f"{RELEASE_DOWNLOAD}/download/{tag}/{INDEX_NAME}" and data.get("version") != tag[1:]:
-            errors.append(f"{where}: the index there is version {data.get('version')}, not {tag[1:]}")
+        official = where.startswith(RELEASE_DOWNLOAD + "/")
+        if official and data.get("version") != APPROVED_RELEASE:
+            errors.append(f"{where}: the index there is version {data.get('version')}, not {APPROVED_RELEASE}")
             continue
         entries = data["engines"] + list(data.get("terminals") or []) + list(data.get("installers") or [])
         if not all(isinstance(e, dict) and plain_name(e.get("archive")) and plain_name(e.get("package") or e.get("archive"))
                    for e in entries):
             errors.append(f"{where}: an archive or package name in the index is not a plain file name")
             continue
-        official = where.startswith(RELEASE_DOWNLOAD + "/")
         if official and floor and version_tuple(data.get("version")) < version_tuple(floor):
             errors.append(f"{where}: release {data.get('version')} is older than {floor}, which this computer already "
                           "took; an older release served again is not taken")

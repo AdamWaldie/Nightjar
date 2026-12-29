@@ -123,6 +123,7 @@ class InstalledRuntime(unittest.TestCase):
                 shutil.copy2(asset, source / asset.relative_to(HERE))
             shutil.copytree(HERE.parent / "ui", source.parent / "ui",
                             ignore=shutil.ignore_patterns("__pycache__"))
+            shutil.copytree(HERE / "skills.d", source / "skills.d")
             # This exercises the actual install recipe, not the engine build:
             # no model or compiler is needed to serve the chat's static page.
             engines = ("colibri-tui", "colibri", "glm53", "inkling", "kimi_k3",

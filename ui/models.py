@@ -1071,8 +1071,17 @@ QUANT_RE = re.compile(r"(UD-)?(IQ\d_(?:XXS|XS|S|M|NL)|Q\d_K(?:_(?:XL|L|M|S))?|Q\
 _search_cache = {}
 
 
+def security_models():
+    """GET /models/search?q=@security: the security fine-tunes of launch_models.SOURCES, no request to the Hub"""
+    import launch_models
+    return [{"repo": s.repo, "engine": s.family, "supported": True, "summary": s.summary}
+            for s in launch_models.SOURCES if s.key.startswith("sec-")]
+
+
 def hf_search(q, limit=40):
     key = (q or "").strip().lower()
+    if key == "@security":
+        return security_models()
     hit = _search_cache.get(key)
     if hit and hit[1] > time.time():
         return hit[0]

@@ -261,6 +261,26 @@ fetches it from the release. COLIBRI_FEED points it at another index (a folder o
 """
 
 
+def copy_app(repo, app):
+    """The app's own files (coli, its modules, the page, the skills) of the checkout `repo` into `app`, over what is
+    there: a bundle's, or an installed terminal's (install.sh and install.ps1 run this from a checkout)."""
+    c_dir = os.path.join(repo, "c")
+    os.makedirs(os.path.join(app, "tools"), exist_ok=True)
+    subprocess.run([sys.executable, os.path.join(c_dir, "tools", "pack_python.py"), c_dir, app], check=True)
+    shutil.copy2(os.path.join(c_dir, "coli"), os.path.join(app, "coli"))
+    for f in ("k3_tokenizer.py", "check_ablate_evidence.py", "gguf_link.py"):
+        shutil.copy2(os.path.join(c_dir, "tools", f), os.path.join(app, "tools", f))
+    for folder in ("profiles", "skills.d"):
+        if os.path.isdir(os.path.join(c_dir, folder)):
+            shutil.copytree(os.path.join(c_dir, folder), os.path.join(app, folder), dirs_exist_ok=True)
+    shutil.copytree(os.path.join(repo, "ui"), os.path.join(app, "ui"), dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+
+
+def cmd_app(a):
+    copy_app(a.repo, a.out)
+
+
 def cmd_terminal(a):
     win = is_windows(a.platform)
     name = f"colibri-terminal-{a.version}-{a.platform}"
@@ -269,19 +289,7 @@ def cmd_terminal(a):
     app = os.path.join(top, "app")
     os.makedirs(app)
     c_dir = os.path.join(a.repo, "c")
-    subprocess.run([sys.executable, os.path.join(c_dir, "tools", "pack_python.py"), c_dir, app], check=True)
-    shutil.copy2(os.path.join(c_dir, "coli"), os.path.join(app, "coli"))
-    os.makedirs(os.path.join(app, "tools"), exist_ok=True)
-    for f in ("k3_tokenizer.py", "check_ablate_evidence.py", "gguf_link.py"):
-        shutil.copy2(os.path.join(c_dir, "tools", f), os.path.join(app, "tools", f))
-    if os.path.isdir(os.path.join(c_dir, "profiles")):
-        shutil.copytree(os.path.join(c_dir, "profiles"), os.path.join(app, "profiles"))
-    ui = os.path.join(a.repo, "ui")
-    os.makedirs(os.path.join(app, "ui"))
-    for f in ("index.html", "server.py", "agents.py", "responses_shim.py", "web.py", "models.py", "docs.py", "app.py",
-              "README.md"):
-        if os.path.isfile(os.path.join(ui, f)):
-            shutil.copy2(os.path.join(ui, f), os.path.join(app, "ui", f))
+    copy_app(a.repo, app)
     tui = os.path.join(c_dir, "colibri-tui" + (".exe" if win else ""))
     if os.path.isfile(tui):
         copy_exec(tui, os.path.join(app, os.path.basename(tui)))
@@ -430,6 +438,9 @@ def main(argv=None):
     t.add_argument("--packages", default="", help="comma-separated name==version installed in that Python (default: "
                                                    "tools/release_python.json's)")
     t.add_argument("--out", required=True)
+    o = sub.add_parser("app", help="this checkout's app files over an installed terminal's")
+    o.add_argument("--repo", default=os.path.dirname(C_DIR))
+    o.add_argument("--out", required=True, help="the terminal's app folder")
     y = sub.add_parser("python")
     y.add_argument("--platform", required=True)
     y.add_argument("--out", required=True)
@@ -446,7 +457,7 @@ def main(argv=None):
     a = p.parse_args(argv)
     if a.cmd != "installer":
         os.makedirs(getattr(a, "out", None) or a.dir, exist_ok=True)
-    {"engine": cmd_engine, "terminal": cmd_terminal, "python": cmd_python, "installer": cmd_installer,
+    {"engine": cmd_engine, "terminal": cmd_terminal, "app": cmd_app, "python": cmd_python, "installer": cmd_installer,
      "index": cmd_index}[a.cmd](a)
 
 

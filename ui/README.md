@@ -49,9 +49,20 @@ who can reach the proxy may use the key.
   or answers (at most 8 times before the next message of yours). Threads show their state in the
   list and over the box, can be opened, written to and stopped, and "New thread" starts one of
   your own. A message sent while a project's conversation works waits for the end of the turn.
-  As many threads run at once as the server has KV slots (`--kv-slots`); the others wait. Threads
-  can chat, search the web and use skills: they do not edit files or run commands. They run in the
-  page, so closing it stops them (it asks first). It needs a model that calls tools well.
+  As many threads run at once as the server has KV slots (`--kv-slots`); the others wait. They run in
+  the server (`projects.py`), so they go on with the page closed, and are kept in `<colibri's home>/projects`;
+  a restart of the server stops the turns at work. A project can have a folder: its threads then
+  list, read, search, write and edit files in it and run commands (`tools.py`), each asked for first,
+  edits allowed, or everything allowed. Commands run with the rights of the user who started the
+  server: they are **not** in a sandbox. `.git`, `.github` and editor folders are always asked for.
+  "Security tools" adds `extract_iocs`, `decode_text`, `parse_email`, `cve_lookup` (NVD, EPSS, CISA KEV)
+  and `file_facts` (`soctools.py`). The coordinator and the threads can use different models; the engine
+  holds one at a time, so it is restarted between them. It needs a model that calls tools well.
+- **A password**: `COLI_UI_PASSWORD` (12 characters or more) puts a login before everything. Projects answer
+  only this machine or a login, whatever `--allow-remote-ui` says.
+- **Packs**: a zip with a name, a logo, colours and skills (`pack.py`), imported in Settings.
+- **Language**: the page is in nine languages, and the model is told the user's: the page's, or an
+  "Answer language" chosen in Settings, which is also put at the end of each message sent.
 - **Skills**: `/name` turns one of the gateway's Agent Skills on for the conversation; a project's
   new threads take the coordinator's.
 - **Pictures**: in vision chat, the browser limits the longest side of each image to

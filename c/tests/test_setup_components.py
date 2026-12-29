@@ -529,25 +529,28 @@ class IndexChecks(unittest.TestCase):
         return {"schema_version": 1, "version": version, "engines": [entry], "terminals": []}
 
     def test_an_older_index_at_a_version_s_address_is_refused(self):
-        tag = f"{sc.RELEASE_DOWNLOAD}/download/v2.5.0/{sc.INDEX_NAME}"
-        latest = f"{sc.RELEASE_DOWNLOAD}/latest/download/{sc.INDEX_NAME}"
-        fetch = self.served({tag: self.index("2.4.0"), latest: self.index("2.4.0")})
-        index, _ = sc.load_index("2.5.0", fetch=fetch)       # the tag's is refused; the latest one is what it is
-        self.assertEqual(index["version"], "2.4.0")
+        tag = f"{sc.RELEASE_DOWNLOAD}/download/v{sc.APPROVED_RELEASE}/{sc.INDEX_NAME}"
+        self.assertEqual(sc.feed_location("latest"), [tag])
+        self.assertEqual(sc.feed_location("99.0.0"), [tag])   # an unreviewed release is never looked at
         with self.assertRaises(sc.ComponentError) as caught:
-            sc.load_index("2.5.0", fetch=self.served({tag: self.index("2.4.0")}))
-        self.assertIn("not 2.5.0", str(caught.exception))
-        index, _ = sc.load_index("v2.5.0", fetch=self.served({tag: self.index("2.5.0")}))
-        self.assertEqual(index["version"], "2.5.0")
+            sc.load_index("latest", fetch=self.served({tag: self.index("2.4.0")}))
+        self.assertIn(f"not {sc.APPROVED_RELEASE}", str(caught.exception))
+        index, _ = sc.load_index("latest", fetch=self.served({tag: self.index(sc.APPROVED_RELEASE)}))
+        self.assertEqual(index["version"], sc.APPROVED_RELEASE)
+
+    def test_the_app_is_not_behind_the_approved_release(self):
+        """an app behind it would offer upstream's own app as an update"""
+        from version import __version__
+        self.assertGreaterEqual(sc.version_tuple(__version__), sc.version_tuple(sc.APPROVED_RELEASE))
 
     def test_names_with_a_folder_are_refused(self):
-        latest = f"{sc.RELEASE_DOWNLOAD}/latest/download/{sc.INDEX_NAME}"
+        approved = sc.feed_location()[0]
         for archive, package in (("../evil.tar.gz", None), ("sub/x.tar.gz", None), ("..\\x.zip", None),
                                  ("ok.tar.gz", "../../outside"), ("ok.tar.gz", "..")):
             with self.assertRaises(sc.ComponentError, msg=(archive, package)) as caught:
-                sc.load_index("latest", fetch=self.served({latest: self.index("2.5.0", archive, package)}))
+                sc.load_index("latest", fetch=self.served({approved: self.index("2.5.0", archive, package)}))
             self.assertIn("plain file name", str(caught.exception))
-        index, _ = sc.load_index("latest", fetch=self.served({latest: self.index("2.5.0", "ok.tar.gz", "2.5.0-x")}))
+        index, _ = sc.load_index("latest", fetch=self.served({approved: self.index("2.5.0", "ok.tar.gz", "2.5.0-x")}))
         self.assertEqual(index["engines"][0]["package"], "2.5.0-x")
 
 
@@ -555,16 +558,18 @@ class ReplayFloor(IndexChecks):
     """A signed index from GitHub older than the newest this computer took is refused, unless asked for by number."""
 
     def test_an_older_release_served_again_is_refused(self):
-        latest = f"{sc.RELEASE_DOWNLOAD}/latest/download/{sc.INDEX_NAME}"
-        sc.load_index("latest", fetch=self.served({latest: self.index("2.5.0")}))
+        def load(version, **extra):
+            with unittest.mock.patch.object(sc, "APPROVED_RELEASE", version):
+                return sc.load_index("latest", fetch=self.served({sc.feed_location()[0]: self.index(version)}), **extra)
+        load("2.5.0")
         self.assertEqual(sc.update_state()["accepted"], "2.5.0")
         with self.assertRaises(sc.ComponentError) as caught:
-            sc.load_index("latest", fetch=self.served({latest: self.index("2.4.0")}))
+            load("2.4.0")
         self.assertIn("older than 2.5.0", str(caught.exception))
-        index, _ = sc.load_index("latest", fetch=self.served({latest: self.index("2.4.0")}), allow_older=True)
+        index, _ = load("2.4.0", allow_older=True)
         self.assertEqual(index["version"], "2.4.0")
         self.assertEqual(sc.update_state()["accepted"], "2.5.0")   # going back by request does not lower the floor
-        sc.load_index("latest", fetch=self.served({latest: self.index("2.6.0")}))
+        load("2.6.0")
         self.assertEqual(sc.update_state()["accepted"], "2.6.0")
 
     def test_a_feed_of_your_own_has_no_floor(self):

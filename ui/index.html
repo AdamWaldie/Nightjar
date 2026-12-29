@@ -937,7 +937,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
 
     <!-- =================== MODELS -->
     <section class="view" id="view-models"><div class="page__body"><div class="wrap">
-      <form class="hfbox" id="mSearchForm"><svg class="ic muted"><use href="#i-search"/></svg><input id="mSearch" placeholder="Cerca un modello: i nostri e i GGUF che colibri legge (qwen3.6, glm, deepseek, mimo...)" autocomplete="off"><button class="sbtn sbtn--primary" id="mSearchBtn">Cerca</button></form>
+      <form class="hfbox" id="mSearchForm"><svg class="ic muted"><use href="#i-search"/></svg><input id="mSearch" placeholder="Cerca un modello: i nostri e i GGUF che colibri legge (qwen3.6, glm, deepseek, mimo...)" autocomplete="off"><button class="sbtn sbtn--primary" id="mSearchBtn">Cerca</button><button class="sbtn" type="button" id="mSecurity">Modelli per la sicurezza</button></form>
       <div id="mResults" hidden></div>
       <div class="card mach" id="mMachine"><p class="sub" style="margin:0">Leggo la macchina...</p></div>
       <div class="sectlabel">Il migliore per questa macchina</div>
@@ -1019,7 +1019,8 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
       <nav class="settings-nav"><a href="#st-gen">Generale</a><a href="#st-brand">Nome e pacchetto</a><a href="#st-agents">Agenti</a><a href="#st-model">Modello</a><a href="#st-conn">Connessione</a><a href="#st-srv" data-app-only>Server e motore</a><a href="#st-sys">Sistema</a></nav>
       <div style="display:flex;flex-direction:column;gap:16px">
         <div class="card form" id="st-gen"><h2 class="h2">Generale</h2>
-          <div class="grid2"><div class="field"><span>Lingua</span><select class="select" id="setLang" data-noi18n></select></div>
+          <div class="grid2" style="align-items:start"><div class="field"><span>Lingua</span><select class="select" id="setLang" data-noi18n></select></div>
+          <div class="field"><label for="setAnswer">Lingua delle risposte</label><select class="select" id="setAnswer" data-noi18n></select><small class="muted">La chat e i thread la dicono al modello.</small></div>
           <div class="field"><span>Aspetto</span><div class="seg" id="segTheme"><button data-t="dark">Scuro</button><button data-t="light">Chiaro</button></div></div></div>
           <div class="row"><span style="font-size:13px;font-weight:700;color:var(--ink-soft)">Mostra Colibrì sopra la barra dei messaggi</span><span class="spacer"></span><button class="toggle" id="mascotToggle2" role="switch" aria-checked="true"></button></div>
         </div>
@@ -1957,6 +1958,11 @@ Object.assign(I18N["ru"],{"Test di velocità":"Тест скорости","Misur
   ["saltate", "skipped", "ignorées", "übersprungen", "ignoradas", "dilewati", "已跳过", "已略過", "пропущены"],
   ["Riavvio il server con {s}?", "Restart the server with {s}?", "Redémarrer le serveur avec {s} ?", "Den Server mit {s} neu starten?", "Reiniciar o servidor com {s}?", "Mulai ulang server dengan {s}?", "使用 {s} 重启服务器？", "使用 {s} 重新啟動伺服器？", "Перезапустить сервер с {s}?"],
   ["Modelli per la sicurezza", "Security models", "Modèles de sécurité", "Sicherheitsmodelle", "Modelos de segurança", "Model keamanan", "安全模型", "安全模型", "Модели для безопасности"],
+  ["Tema scuro", "Dark theme", "Thème sombre", "Dunkles Design", "Tema escuro", "Tema gelap", "深色主题", "深色主題", "Тёмная тема"],
+  ["Nessuna GPU su questa macchina.", "No GPU on this machine.", "Aucun GPU sur cette machine.", "Keine GPU auf diesem Rechner.", "Nenhuma GPU nesta máquina.", "Tidak ada GPU di mesin ini.", "这台机器没有 GPU。", "這台機器沒有 GPU。", "На этой машине нет GPU."],
+  ["Lingua delle risposte", "Answer language", "Langue des réponses", "Sprache der Antworten", "Idioma das respostas", "Bahasa jawaban", "回答语言", "回答語言", "Язык ответов"],
+  ["La chat e i thread la dicono al modello.", "The chat and the threads tell it to the model.", "Le chat et les fils l'indiquent au modèle.", "Chat und Threads teilen sie dem Modell mit.", "O chat e as threads a informam ao modelo.", "Chat dan thread memberitahukannya ke model.", "聊天和线程会将其告知模型。", "聊天和執行緒會將其告知模型。", "Чат и потоки сообщают его модели."],
+  ["Come la pagina", "Same as the page", "Comme la page", "Wie die Seite", "Igual à página", "Sama dengan halaman", "与页面相同", "與頁面相同", "Как у страницы"],
   ["Spegni la skill", "Turn the skill off", "Désactiver la skill", "Skill ausschalten", "Desligar a skill", "Matikan skill", "关闭此技能", "關閉此技能", "Выключить навык"]])L.forEach((l,i)=>{I18N[l][it]??=w[i]})}
 let LANG=(()=>{const q=new URLSearchParams(location.search).get('lang');if(q&&LANGS[q])return q;if(ST.lang&&LANGS[ST.lang])return ST.lang;
   const n=(navigator.language||'en').toLowerCase();return Object.keys(LANGS).find(k=>k.toLowerCase()===n)||Object.keys(LANGS).find(k=>k.split('-')[0]===n.split('-')[0])||'en'})();
@@ -2579,7 +2585,14 @@ function liveMd(el){const segs=[],caret=document.createElement('span');caret.cla
 let WEBOK=false,CITE=null;const WEB_ROUNDS=3;
 const WEB_TOOLS=[{type:'function',function:{name:'search',description:'Search the web. Use it for recent facts, news, prices, versions, dates, or when you are not sure of something. Returns numbered results with title, link and snippet.',parameters:{type:'object',properties:{query:{type:'string',description:'the search: a few words, in the language that fits best'}},required:['query']}}},
   {type:'function',function:{name:'open',description:'Read the text of a web page (cut to a few thousand characters). Use it on a link from the results when the snippet is not enough.',parameters:{type:'object',properties:{url:{type:'string',description:'the link to read'}},required:['url']}}}];
-const webSystem=()=>`Today is ${new Date().toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}. You have two tools: search (a web search) and open (reads a page). Your memory is old and can be wrong: for people, projects, companies, products, numbers, dates, news or any fact worth checking, call search before answering, with a query you choose. Do not search for greetings, questions about yourself, calculations, creative writing or general explanations. Cite a source by its number in square brackets, for example [1], only if that number is among the results you received; with no results write no numbers. Always answer in the language of the user's last message, whatever language the search results are in.`;
+/* the user's language, told to the model: the page's (with the browser's region: en-GB), or one chosen in Settings */
+const ANSWER_LANGS='en-GB en-US es fr de it pt-PT pt-BR nl cy ga pl ro cs sk hu bg el sv da nb fi et lv lt uk ru sr hr tr ar he fa ur hi bn pa gu ta te id ms fil vi th zh-CN zh-TW ja ko sw so'.split(' ');
+const langName=(c,l)=>{try{return new Intl.DisplayNames([l],{type:'language'}).of(c)}catch(e){return c}};
+const answerLang=()=>ST.answer||(n=>n.split('-')[0]===LANG.split('-')[0]&&!LANG.includes('-')?n:LANG)(navigator.language||'en');
+const langLine=()=>{const c=answerLang();return `The user's language is ${langName(c,'en')} (${c}). Answer in it, unless the user ${ST.answer?'':'writes in another language or '}asks for another one.`};
+/* a language chosen in Settings goes on each message too: small models forget the system prompt's */
+const langTail=()=>ST.answer?`(Answer in ${langName(ST.answer,'en')}.)`:'';
+const webSystem=()=>`Today is ${new Date().toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}. You have two tools: search (a web search) and open (reads a page). Your memory is old and can be wrong: for people, projects, companies, products, numbers, dates, news or any fact worth checking, call search before answering, with a query you choose. Do not search for greetings, questions about yourself, calculations, creative writing or general explanations. Cite a source by its number in square brackets, for example [1], only if that number is among the results you received; with no results write no numbers. The language of the search results does not change yours.`;
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}};
 async function runWebTool(c,a,signal){let args={};try{args=JSON.parse(c.args||'{}')}catch(e){}
   const step={kind:c.name==='open'?'open':'search',q:String(args.query||args.q||''),url:String(args.url||''),state:'run',results:[]};a.steps.push(step);
@@ -2850,8 +2863,8 @@ async function generate(cont,conv=cur){
      tool_choice "none", which drops them too) would change the prompt from its first token,
      and the server would read it all again. Past WEB_ROUNDS a call gets "no more searches"
      as its result instead. Not on a continued turn. */
-  const webOn=!!(ST.web&&WEBOK&&!cont),msgs=hist.map(apiMsg);
-  if(webOn){msgs.unshift({role:'system',content:webSystem()});a.steps=[];a.sources=[]}
+  const webOn=!!(ST.web&&WEBOK&&!cont),tail=langTail(),msgs=hist.map(m=>{const x=apiMsg(m);if(tail&&x.role==='user')x.content=Array.isArray(x.content)?[...x.content,{type:'text',text:tail}]:x.content+'\n\n'+tail;return x});
+  msgs.unshift({role:'system',content:langLine()+(webOn?'\n\n'+webSystem():'')});if(webOn){a.steps=[];a.sources=[]}
   const body={model,messages:msgs,temperature:ST.temp,enable_thinking:!!ST.reason,stream:true,stream_options:{include_usage:true}};
   if(ST.maxTok)body.max_completion_tokens=ST.maxTok;
   if(HEALTH&&HEALTH.kv_slots>1)body.cache_slot=ST.slot;
@@ -2924,7 +2937,7 @@ function stateOf(c){if(!c)return 'idle';if(c.kind)return c.state||'idle';const R
 const convTitle=c=>{const p=c?.kind==='thread'&&projOf(c);return p?p.title+' › '+c.title:c?.title||'Nuova chat'};
 async function pPost(op,b){const r=await fetch(url('/projects/'+op),{method:'POST',headers:MH(),body:JSON.stringify(b)});if(!r.ok)throw new Error(await errText(r));return r.json()}
 const pDo=(op,b)=>pPost(op,b).catch(e=>say(e.message,5000));
-const projOpts=()=>({temp:ST.temp,reason:!!ST.reason,web:!!(ST.web&&WEBOK),max_tokens:ST.maxTok||null});
+const projOpts=()=>({temp:ST.temp,reason:!!ST.reason,web:!!(ST.web&&WEBOK),max_tokens:ST.maxTok||null,lang:langLine(),tail:langTail()});
 
 let watchCtl=null,watchRev=0,side=null;
 function watchKick(){if(watchCtl)watchCtl.abort()}
@@ -3292,9 +3305,9 @@ function renderModelsExtra(){if(!MCAT)return;$('#mMachine').innerHTML=machineHTM
 /* search: our catalog by name, then Hugging Face's GGUF repositories, the ones colibri reads first */
 async function mSearch(q){const box=$('#mResults');box.hidden=false;q=q.trim();
   const local=(MCAT?.catalog||[]).filter(r=>!q||(r.name+' '+r.repo+' '+r.family).toLowerCase().includes(q.toLowerCase()));
-  box.innerHTML=`<div class="sectlabel">Risultati${q?` per "${esc(q)}"`:''}</div>${local.length?`<div class="card mlist">${local.map(rowHTML).join('')}</div>`:''}<div class="card mlist" id="mHf"><p class="sub">Cerco i GGUF su Hugging Face...</p></div>`;
-  try{const d=await jget('/models/search?q='+encodeURIComponent(q));const res=d.results.sort((a,b)=>(b.supported-a.supported)||(b.downloads-a.downloads));
-    $('#mHf').innerHTML=res.length?res.map(h=>`<div class="hfrow ${h.supported?'':'is-off'}" data-repo="${esc(h.repo)}"><div class="hfrow__main"><span class="mrow__name">${esc(h.repo)}</span><span class="mrow__sub"><span>${h.supported?`motore ${esc(h.engine)}`:`architettura ${esc(h.arch||'?')}: colibri non la legge`}</span>${h.params_b?` · <span>${gbf(h.params_b)}B parametri</span>`:''} · <span>${nf(h.downloads||0)} download</span>${h.updated?' · '+esc(h.updated):''}</span></div>${h.supported?`<button class="sbtn" data-hfopen="${esc(h.repo)}">${mOpenRepo===h.repo?'Chiudi':'Varianti'}</button>`:''}</div>${mOpenRepo===h.repo?`<div class="hfvars" id="hfv"></div>`:''}`).join(''):'<p class="sub">Nessun GGUF trovato.</p>';
+  box.innerHTML=`<div class="sectlabel">${q==='@security'?'Modelli per la sicurezza':`Risultati${q?` per "${esc(q)}"`:''}`}</div>${local.length?`<div class="card mlist">${local.map(rowHTML).join('')}</div>`:''}<div class="card mlist" id="mHf"><p class="sub">Cerco i GGUF su Hugging Face...</p></div>`;
+  try{const d=await jget('/models/search?q='+encodeURIComponent(q));const res=d.results.sort((a,b)=>(b.supported-a.supported)||((b.downloads||0)-(a.downloads||0)));
+    $('#mHf').innerHTML=res.length?res.map(h=>`<div class="hfrow ${h.supported?'':'is-off'}" data-repo="${esc(h.repo)}"><div class="hfrow__main"><span class="mrow__name">${esc(h.repo)}</span><span class="mrow__sub"><span>${h.supported?`motore ${esc(h.engine)}`:`architettura ${esc(h.arch||'?')}: colibri non la legge`}</span>${h.params_b?` · <span>${gbf(h.params_b)}B parametri</span>`:''} · <span>${h.summary?esc(h.summary):`${nf(h.downloads||0)} download`}</span>${h.updated?' · '+esc(h.updated):''}</span></div>${h.supported?`<button class="sbtn" data-hfopen="${esc(h.repo)}">${mOpenRepo===h.repo?'Chiudi':'Varianti'}</button>`:''}</div>${mOpenRepo===h.repo?`<div class="hfvars" id="hfv"></div>`:''}`).join(''):'<p class="sub">Nessun GGUF trovato.</p>';
     if(mOpenRepo)renderVariants(mOpenRepo)}
   catch(e){$('#mHf').innerHTML=`<p class="sub">Ricerca non riuscita: ${esc(e.message)}</p>`}}
 async function renderVariants(repo){const el=$('#hfv');if(!el)return;if(!MFILES[repo]){el.innerHTML='<p class="sub">Leggo le varianti e le loro intestazioni (qualche MB ciascuna)...</p>';
@@ -3304,6 +3317,7 @@ async function renderVariants(repo){const el=$('#hfv');if(!el)return;if(!MFILES[
     return `<div class="hfvar"><span class="badge badge--plain" title="${esc(v.stem)}">${esc(v.label||v.quant)}</span><span class="hfvar__size">${gbf(v.bytes/1e9)} GB${v.parts>1?` · ${v.parts} parti`:''}</span><span class="hfvar__tiers">${v.tiers?tierBadges(r):`<small class="muted">${esc(v.error||'')}</small>`}</span>${v.tiers&&!v.tiers.disk_ok?'<button class="sbtn" disabled>Non entra</button>':tier?`<button class="sbtn" data-gguf="${esc(v.stem)}" data-repo="${esc(repo)}">Scarica</button>`:'<button class="sbtn" disabled>Non gira qui</button>'}</div>`}).join('')+(d.mtp.length?`<p class="demo-note" style="margin:6px 0 0">Con la testa MTP di questo repository (scaricata insieme).</p>`:'')}
 $('#mSearchForm').addEventListener('submit',e=>{e.preventDefault();mOpenRepo=null;mSearch($('#mSearch').value)});
 $('#view-models').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.id==='mSecurity'){mOpenRepo=null;$('#mSearch').value='@security';mSearch('@security');return}
   if(t.id==='mMeasure'){t.disabled=true;t.textContent='Misuro...';try{const r=await fetch(url('/models/machine/measure'),{method:'POST',headers:MH(),body:'{}'});if(!r.ok)throw new Error((await r.json()).error);await loadModels()}catch(err){say(err.message,3200)}return}
   if(t.dataset.hfopen){mOpenRepo=mOpenRepo===t.dataset.hfopen?null:t.dataset.hfopen;mSearch($('#mSearch').value);return}
   if(t.dataset.lxpath||t.dataset.lxmodel){LX.choice=t.dataset.lxpath?{model_path:t.dataset.lxpath}:{model:t.dataset.lxmodel};setView('launch');lxShow('settings');return}
@@ -3408,7 +3422,9 @@ $('#agentDir').onchange=e=>{ST.agentDir=e.target.value.trim();saveST()};
 $('#agentRescan').onclick=()=>loadAgents(true);
 loadAgents();
 {const sl=$('#setLang');sl.innerHTML=Object.entries(LANGS).map(([k,v])=>`<option value="${k}" ${k===LANG?'selected':''}>${v}</option>`).join('');
-  sl.onchange=e=>setLang(e.target.value)}
+  sl.onchange=e=>setLang(e.target.value);
+  const al=$('#setAnswer'),fill=()=>{al.innerHTML=`<option value="">${esc(tr('Come la pagina'))}</option>`+ANSWER_LANGS.map(c=>`<option value="${c}">${esc(langName(c,c))}</option>`).join('');al.value=ST.answer||''};
+  fill();I18N_RENDER.push(fill);al.onchange=e=>{ST.answer=e.target.value;saveST()}}
 I18N_RENDER.push(()=>{for(const f of [renderSettings,renderAgents,renderConvList,renderSystem,renderConn,renderModelMenus,renderModelsPage,renderPlus,renderMonitor,renderProfiling]){try{f()}catch(e){}}});
 $('#probeBtn').onclick=async()=>{const s=$('#probeStatus');s.lastChild.textContent='Sondo...';await refresh()};
 $('#mascotToggle2').onclick=()=>setShown(!shown);

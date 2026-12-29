@@ -463,6 +463,35 @@ class PageTest(Served):
         p.locator("#projSave").click()
         p.locator("#projbar .projchip").filter(has_text="Coordinator").wait_for()
 
+    def test_the_model_is_told_the_user_s_language(self):
+        p = self.page
+        told = lambda: text_of(Backend.requests[-1]["messages"][0])      # noqa: E731
+
+        def ask(text):
+            n = len(Backend.requests)
+            self.send(text)
+            self.until(lambda: len(Backend.requests) > n)
+            p.locator("#send").wait_for()
+        ask("Hello")
+        self.assertIn("The user's language is American English (en-US)", told())     # the page's, the browser's region
+        p.locator('[data-view="settings"]').first.click()
+        p.locator("#setLang").select_option("de")
+        self.assertEqual(p.locator("#setAnswer option").first.inner_text(), "Wie die Seite")
+        p.locator("#setAnswer").scroll_into_view_if_needed()
+        self.shot("language")
+        p.locator('[data-view="chat"]').first.click()
+        ask("Hello again")
+        self.assertIn("The user's language is German (de)", told())
+        p.locator('[data-view="settings"]').first.click()
+        p.locator("#setLang").select_option("en")
+        p.locator("#setAnswer").select_option("cy")
+        self.project()
+        ask("Hello")
+        self.assertIn("The user's language is Welsh (cy)", told())
+        self.assertTrue(text_of(Backend.requests[-1]["messages"][-1]).endswith("(Answer in Welsh.)"))
+        self.assertEqual(p.locator("#thread .msg-user, #thread .bubble").first.inner_text().strip(), "Hello")   # not shown
+        self.assertIn("You are the coordinator", told())
+
     def test_a_project_goes_on_with_the_page_closed(self):
         p = self.page
         self.project()

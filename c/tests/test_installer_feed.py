@@ -10,6 +10,7 @@ import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
+import venv
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -33,11 +34,14 @@ class InstallerFeed(unittest.TestCase):
                 archive = feed / "terminal.zip"
                 with zipfile.ZipFile(archive, "w") as z:
                     z.writestr("terminal/bin/colibri.cmd", "@exit /b 0\r\n")
+                    venv.create(root / "venv", symlinks=False)   # a python.exe that runs from anywhere
+                    z.write(next((root / "venv").rglob("python.exe")), "terminal/python/python.exe")
+                    z.write(root / "venv/pyvenv.cfg", "terminal/python/pyvenv.cfg")
                 env["INSTALLER"] = str(ROOT / "install.ps1")
-                command = [shutil.which("pwsh") or "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+                command = [shutil.which("pwsh") or "powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command",
                            "function Invoke-WebRequest($Uri,$OutFile,$Headers,[switch]$UseBasicParsing) { "
                            "Copy-Item (Join-Path $env:FIXTURE ($Uri.Split('/')[-1])) $OutFile }; "
-                           "& ([scriptblock]::Create((Get-Content -Raw -LiteralPath $env:INSTALLER))) -NoShortcuts -NoLaunch"]
+                           "& $env:INSTALLER -NoShortcuts -NoLaunch; exit $LASTEXITCODE"]
             else:
                 os_name = "macos" if sys.platform == "darwin" else "linux"
                 arch = platform.machine()
@@ -50,8 +54,12 @@ class InstallerFeed(unittest.TestCase):
                 terminal = root / "colibri"
                 terminal.write_text("#!/bin/sh\nexit 0\n")
                 terminal.chmod(0o755)
+                python = root / "python3"
+                python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
+                python.chmod(0o755)
                 with tarfile.open(archive, "w:gz") as tar:
                     tar.add(terminal, "terminal/bin/colibri")
+                    tar.add(python, "terminal/python/bin/python3")
                 curl = root / "curl"
                 curl.write_text('#!/bin/sh\nwhile [ "$#" -gt 0 ] && [ "$1" != -o ]; do shift; done\ncp "$FIXTURE/${3##*/}" "$2"\n')
                 curl.chmod(0o755)
@@ -69,9 +77,12 @@ class InstallerFeed(unittest.TestCase):
                 saved = sc.feed_location("latest")
                 install(COLIBRI_FEED="https://example.invalid/trial")
                 self.assertEqual(sc.feed_location("latest"), ["https://example.invalid/trial"])
+                self.assertFalse((home / "terminal/app").exists())   # a feed is installed as it is
                 install()
+                for name in ("coli", "setup_components.py", "ui/index.html", "ui/projects.py"):
+                    self.assertTrue((home / "terminal/app" / name).is_file(), f"this copy's {name}")
                 self.assertEqual(sc.feed_location("latest"),
-                                 [f"{sc.RELEASE_DOWNLOAD}/latest/download/{sc.INDEX_NAME}"])
+                                 [f"{sc.RELEASE_DOWNLOAD}/download/v{sc.APPROVED_RELEASE}/{sc.INDEX_NAME}"])
                 # the folder as an absolute path: MSYS2's Python names it with "/", the installer saves it with "\\"
                 self.assertEqual(len(saved), 1)
                 self.assertTrue(Path(saved[0]).is_absolute(), saved)

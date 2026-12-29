@@ -96,6 +96,16 @@ def defang(value):
     return re.sub(r"^http", "hxxp", value, flags=re.I).replace(".", "[.]").replace("@", "[@]")
 
 
+INTERNAL = [ipaddress.ip_network(n) for n in ("0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16",
+                                              "172.16.0.0/12", "192.168.0.0/16", "224.0.0.0/4", "240.0.0.0/4", "::1/128",
+                                              "::/128", "fc00::/7", "fe80::/10", "ff00::/8")]
+
+
+def ip_kind(a):
+    a = ipaddress.ip_address(a)
+    return "internal ips" if any(a in n for n in INTERNAL) else "ips"
+
+
 def iocs(text):
     """{kind: {indicator: how often}}"""
     text, out = refang(text), {}
@@ -109,13 +119,13 @@ def iocs(text):
         add("emails", a.lower())
     for a in re.findall(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w]|\.\d)", text):
         try:
-            add("ips" if ipaddress.ip_address(a).is_global else "internal ips", a)
+            add(ip_kind(a), a)
         except ValueError:
             pass
     for a in re.findall(r"(?<![\w:.])[0-9a-f:]{3,39}(?![\w:])", text, re.I):
         if a.count(":") >= 2:
             try:
-                add("ips" if ipaddress.ip_address(a).is_global else "internal ips", a.lower())
+                add(ip_kind(a), a.lower())
             except ValueError:
                 pass
     for d in re.findall(r"(?<![\w.@-])(?:[a-z0-9_-]{1,63}\.){1,8}[a-z][a-z0-9-]{1,23}(?![\w-])", text, re.I):

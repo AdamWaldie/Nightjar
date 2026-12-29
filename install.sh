@@ -1,12 +1,15 @@
 #!/bin/sh
 # colibri: install the terminal (the colibri command, with a Python of its own) on Linux or macOS.
 #
-#   curl -fsSL https://raw.githubusercontent.com/JustVugg/colibri/main/install.sh | sh
+# Run it from a checkout or an unzipped copy of this repository (setup.sh does). The Python, the terminal and the
+# engines come from the one upstream release this copy approves (APPROVED_RELEASE in c/setup_components.py), signed;
+# the app itself (the commands, the page, the skills) is this copy's. A pack.zip beside this file is imported.
 #
 # Then `colibri launch` picks a model, fetches the engine for this computer and the model, and serves it.
 # Nothing is compiled and nothing else is installed: no Python, no compiler, no CUDA toolkit.
 #
-#   COLIBRI_FEED=DIR|URL   where the release's files are (default: the newest release on GitHub)
+#   COLIBRI_FEED=DIR|URL   where the release's files are (default: the approved release on GitHub);
+#                          a feed is installed as it is, without this copy's app
 #   COLIBRI_HOME=DIR       where colibri keeps its files (default: ~/.local/share/colibri, macOS:
 #                          ~/Library/Application Support/colibri)
 #   COLIBRI_NO_LAUNCH=1    install only; do not start `colibri launch` afterwards
@@ -31,7 +34,13 @@ platform="$os-$arch"
 if [ -n "${COLIBRI_HOME:-}" ]; then home=$COLIBRI_HOME
 elif [ "$os" = macos ]; then home="$HOME/Library/Application Support/colibri"
 else home="${XDG_DATA_HOME:-$HOME/.local/share}/colibri"; fi
-feed=${COLIBRI_FEED:-https://github.com/JustVugg/colibri/releases/latest/download}
+here=$(cd "$(dirname "$0")" && pwd)
+if [ -n "${COLIBRI_FEED:-}" ]; then feed=$COLIBRI_FEED
+else
+  approved=$(sed -n 's/^APPROVED_RELEASE = "\([0-9.]*\)".*/\1/p' "$here/c/setup_components.py" 2>/dev/null || true)
+  [ -n "$approved" ] || fail "run this from a copy of the repository (git clone, or Code > Download ZIP): it installs that copy"
+  feed=https://github.com/JustVugg/colibri/releases/download/v$approved
+fi
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT INT TERM
@@ -75,8 +84,13 @@ top=$(ls "$work/unpacked")
 # every update after it (colibri update) is checked by the terminal already installed.
 COLIBRI_TERMINAL=1 "$work/unpacked/$top/bin/colibri" verify-index "$work/index.json" --archive "$work/$archive" \
   || fail "the release's index is not signed by colibri's key: nothing installed"
+if [ -z "${COLIBRI_FEED:-}" ]; then
+  "$work/unpacked/$top/python/bin/python3" -E -s "$here/c/tools/release_components.py" app --repo "$here" \
+    --out "$work/unpacked/$top/app" || fail "could not put this copy's app into the terminal: nothing installed"
+fi
 
 mkdir -p "$home"
+if [ -f "$here/pack.zip" ]; then cp "$here/pack.zip" "$home/pack.zip" && chmod 600 "$home/pack.zip"; fi
 rm -rf "$home/terminal.old"
 [ -d "$home/terminal" ] && mv "$home/terminal" "$home/terminal.old"
 mv "$work/unpacked/$top" "$home/terminal"
@@ -118,7 +132,7 @@ case ":$PATH:" in
      say "    export PATH=\"$bindir:\$PATH\"" ;;
 esac
 say "  colibri launch      choose a model and run it"
-say "  colibri update      the newest engine and terminal"
+say "  colibri update      the approved release's engine"
 say "  colibri --help      every command"
 
 if [ -z "${COLIBRI_NO_LAUNCH:-}" ] && [ -t 1 ] && [ -r /dev/tty ]; then

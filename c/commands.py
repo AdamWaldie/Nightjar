@@ -69,6 +69,10 @@ def cmd_update(a):
     home = setup_flow.setup_home()
     if a.rollback:
         return rollback(home)
+    own_feed = sc.own_feed()
+    if a.version and not own_feed and a.version.lstrip("v") != sc.APPROVED_RELEASE:
+        raise CommandError(f"colibri {a.version} has not been reviewed for this build: the approved release is "
+                           f"{sc.APPROVED_RELEASE} (docs/updates.md)")
     index, base = sc.load_index("latest" if not a.version else a.version, allow_older=bool(a.version))
     newest = index.get("version") or "?"
     mine = _version()
@@ -89,13 +93,14 @@ def cmd_update(a):
     if newer_engine and skipped and not a.force:
         newer_engine = False   # rolled back on this computer: not offered again unless --force
         lines.append(f"  the engine of colibri {newest} was rolled back here: `colibri update --force` takes it anyway")
-    newer_terminal = sc.version_tuple(newest) > sc.version_tuple(mine)
+    # upstream's terminal would replace this build's own app: only a feed of one's own brings a terminal
+    newer_terminal = bool(own_feed) and sc.version_tuple(newest) > sc.version_tuple(mine)
     if a.check or a.output == "json":
         _say_json(a, {"terminal": mine, "release": newest, "engine": have, "engine_update": newer_engine,
                       "terminal_update": newer_terminal}, lines + [
             "  " + ("an engine update is ready: colibri update" if newer_engine else
                     "the engine is the newest" if manifest else "no engine yet: colibri launch fetches the one for this computer"),
-            "  " + ("a terminal update is ready: colibri update" if newer_terminal else "the terminal is the newest")])
+            "  " + ("a terminal update is ready: colibri update" if newer_terminal else "the app itself: get the reviewed code and run setup.sh, or UPDATE.bat on Windows")])
         return 0
     for l in lines:
         print(l)
@@ -127,7 +132,7 @@ def cmd_update(a):
             state["unproven"] = folder   # until the model serves on it (launch.relaunch takes the one before if not)
             sc.save_update_state(state, home)
             print(f"  now using {os.path.basename(folder)}; the one before stays for `colibri update --rollback`")
-    if newer_terminal or a.force:
+    if newer_terminal or (a.force and own_feed):
         staged = update_terminal(index, base, newest)
     if not (switched or staged):
         return 0
@@ -604,7 +609,7 @@ def add_parsers(sub):
     u.add_argument("--check", action="store_true", help="only say whether an update is ready")
     u.add_argument("--rollback", action="store_true", help="go back to the engine package used before the last update")
     u.add_argument("--force", action="store_true", help="fetch and check the packages even when they are the newest")
-    u.add_argument("--version", help="a release other than the newest (2.5.0)")
+    u.add_argument("--version", help="a release other than the newest, from a feed of your own")
     u.add_argument("--restart", action="store_true", help="a model serving: start it again on what was installed "
                                                           "without asking (at a terminal it is asked)")
     u.add_argument("--no-restart", action="store_true", help="a model serving keeps the old engine until it restarts")

@@ -1,4 +1,5 @@
-"""A pack: one zip with an organisation's branding and Agent Skills, imported from the page or named in COLI_PACK.
+"""A pack: one zip with an organisation's branding and Agent Skills, imported from the page, named in
+COLI_PACK, or put beside the installer as pack.zip (it copies it to <colibri's home>/pack.zip).
 
     pack.json            {"name", "tagline", "accent", "accent_dark", "logo": "logo.png"}, all optional
     logo.png             png, jpg or webp
@@ -153,11 +154,18 @@ def install_brand(z, files, manifest):
 def remove():
     if os.path.isdir(folder()):
         shutil.rmtree(folder())
+    if os.path.isfile(dropped()):   # or the next start would put it back
+        os.remove(dropped())
     return brand()
 
 
+def dropped():
+    """the pack.zip the installer found beside it and copied to colibri's home"""
+    return os.path.join(home(), "pack.zip")
+
+
 def from_env(path):
-    """COLI_PACK, for a server set up without a page: installed when it is new or changed"""
+    """COLI_PACK or the installer's pack.zip, for a server set up without a page: installed when it is new or changed"""
     with open(path, "rb") as f:
         data = f.read(ZIP_MAX + 1)
     mark, digest = os.path.join(folder(), "source.json"), hashlib.sha256(data).hexdigest()

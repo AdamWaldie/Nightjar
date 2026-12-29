@@ -27,39 +27,15 @@ far larger than your memory run on an ordinary computer. Nothing leaves your mac
 
 ## Install
 
-### Desktop app
+This is a separate build of [colibri](https://github.com/JustVugg/colibri), with projects (a coordinator and worker
+threads that edit files and run commands), security skills and tools, and updates that are [reviewed first](docs/updates.md).
 
-**[Download colibri for Windows, Linux or Mac →](https://github.com/JustVugg/colibri/releases/latest)**
+1. **Get a copy**: Code, Download ZIP, and unzip it; or `git clone https://github.com/AdamWaldie/colibri`.
+2. **If your organisation has a pack** (its branding and skills), put it in that folder as `pack.zip`.
+3. **Run it**: on Windows double-click `START-HERE.bat`; on Linux or a Mac run `./setup.sh`.
 
-Install the app, choose a model, and start chatting. On first start the app downloads the engine for your computer and
-the model, measures which backend is fastest there and starts it. The installers are not signed yet: if Windows or
-macOS warns, see [the app's guide](desktop/README.md#the-installers).
-
-<sub>Files: `colibri-<version>-windows-x86_64-setup.exe` · `colibri-<version>-macos-arm64.dmg` ·
-`colibri-<version>-linux-x86_64.AppImage` · `colibri-<version>-linux-x86_64.deb` · `colibri-<version>-linux-aarch64.deb`</sub>
-
-<p align="center">
-  <img src="docs/media/desktop/desktop-chat.png" width="900" alt="the colibri window: a question, the reasoning folded, the answer and its speed">
-</p>
-
-### Terminal
-
-Prefer the terminal? Install colibri, then run **`colibri launch`**. Nothing is compiled and nothing else is installed:
-colibri brings its own Python, and the engine for your computer comes when it is needed.
-
-**Linux / Mac**
-
-```sh
-curl -fsSL https://github.com/JustVugg/colibri/releases/latest/download/install.sh | sh
-```
-
-**Windows PowerShell**
-
-```powershell
-irm https://github.com/JustVugg/colibri/releases/latest/download/install.ps1 | iex
-```
-
-On Windows, open a new terminal afterwards. Then:
+Nothing is compiled and nothing else is installed: colibri brings its own Python, and the signed engine for your
+computer comes when it is needed. Later, start it with:
 
 ```sh
 colibri launch
@@ -69,7 +45,7 @@ It asks which model, where to put it, the context and who may use it, then downl
 [Terminal guide](docs/install.md).
 
 [From the source code](docs/guide.md#get-started-in-one-step) (`./start-here.sh`, `START-HERE.bat`) ·
-[Build by hand](docs/guide.md#install-by-hand) · [Docker](docker/README.md)
+[Build by hand](docs/guide.md#install-by-hand) · [On a server](docs/cloud.md) · [Updates](docs/updates.md)
 
 ## Models
 

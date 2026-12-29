@@ -849,12 +849,13 @@ def main():
         except Exception as e:   # noqa: BLE001 - a tree without colibri's launch modules: no launch control
             print("colibri UI: no launch control (%s: %s)" % (type(e).__name__, e), file=sys.stderr)
     try:
-        if os.environ.get("COLI_PACK"):
-            done = pack.from_env(os.environ["COLI_PACK"])
+        given = os.environ.get("COLI_PACK") or (pack.dropped() if os.path.isfile(pack.dropped()) else None)
+        if given:
+            done = pack.from_env(given)
             if done:
                 print("colibri UI: the pack is in, %d skills" % len(done["skills"]), flush=True)
     except (OSError, ValueError) as e:
-        print("colibri UI: COLI_PACK: %s" % e, file=sys.stderr)
+        print("colibri UI: the pack: %s" % e, file=sys.stderr)
     projects.start(os.path.join(pack.home(), "projects"),
                    lambda: (Handler.backend, Handler._gateway_key(Handler)), Handler.models)
 
