@@ -119,7 +119,7 @@ class Backend(BaseHTTPRequestHandler):
         system = text_of(messages[0]) if messages[0]["role"] == "system" else ""
         last = messages[-1]
         asks_tool = re.search(r"(?m)^tool .*", text_of(last)) if last["role"] == "user" else None
-        if asks_tool and "You are the coordinator" not in system:
+        if asks_tool and ("You are the coordinator" not in system or asks_tool[0].split()[1] in ("remember", "schedule_task")):
             _, name, args = asks_tool[0].split(" ", 2)
             self.chunk({"tool_calls": [{"index": 0, "id": "w", "type": "function", "function": {"name": name, "arguments": args}}]})
             return self.chunk({}, "tool_calls")
@@ -516,6 +516,75 @@ class EngineTest(Served):
         self.assertEqual(self.call("/projects/create", {"title": "x"}, {"X-Colibri-UI": "0"})[0], 403)
         self.assertEqual(self.call("/projects/watch?rev=0", None, {"X-Forwarded-For": "8.8.8.8"})[0], 403)
         self.assertEqual(self.call("/projects/create", {"folder": os.path.expanduser("~")})[0], 400)
+
+    SERVER = ("import socket,time; s=socket.create_server(('127.0.0.1',0)); "
+              "print('ready on http://127.0.0.1:%d/app' % s.getsockname()[1], flush=True); time.sleep(60)")
+
+    def tool(self, name, **args):
+        self.ok("send", id=self.tid, message={"content": "tool %s %s" % (name, json.dumps(args))})
+        self.rest(self.tid)
+        return projects.CONVS[self.tid]["messages"][-1]["steps"][-1]
+
+    def test_a_command_in_the_background(self):
+        (self.home / "work").mkdir(exist_ok=True)
+        (self.home / "work" / "srv.py").write_text(self.SERVER)
+        Backend.gate.set()
+        self.worker("hello", mode="all")
+        self.rest(self.tid)
+        self.addCleanup(projects.jobs.end)
+        step = self.tool("run_command", command='"%s" srv.py' % sys.executable, background=True)
+        self.assertEqual(step["state"], "ok", step)
+        jobs = lambda: projects.summary(projects.CONVS[self.pid])["jobs"]      # noqa: E731
+        self.until(lambda: jobs() and jobs()[0]["url"])
+        self.assertRegex(jobs()[0]["url"], r"^http://localhost:\d+/app$")
+        jid = jobs()[0]["id"]
+        self.assertIn("ready on", self.tool("read_output", job=jid)["output"])
+        other = self.project()
+        self.assertEqual(self.call("/projects/job_stop", {"id": other, "job": jid})[0], 400)      # not that project's
+        self.tool("stop_command", job=jid)
+        self.assertEqual(jobs(), [])
+        self.tool("run_command", command='"%s" srv.py' % sys.executable, background=True)
+        proc = projects.jobs.JOBS[jobs()[0]["id"]]["proc"]
+        self.ok("delete", id=self.pid)
+        self.assertIsNotNone(proc.poll())
+
+    def test_a_command_the_user_types(self):
+        Backend.gate.set()
+        t = self.worker("hello")
+        self.rest(self.tid)
+        self.ok("shell", id=self.tid, command="echo typed")
+        self.assertEqual((t["messages"][-1]["role"], t["messages"][-1]["content"]), ("user", "!echo typed"))
+        self.assertNotIn(self.tid, projects.RUNS)       # the model hears of it with the next message
+        self.ok("send", id=self.tid, message={"content": "go on"})
+        self.rest(self.tid)
+        self.assertIn("typed\n</document>", text_of(Backend.requests[-1]["messages"][-1]))
+        self.assertEqual(self.call("/projects/shell", {"id": self.project(), "command": "echo x"})[0], 400)
+
+    def test_what_is_remembered(self):
+        folder = str(self.home / "work")
+        a, b, other = self.project(folder=folder), self.project(folder=folder), self.project()
+        self.ok("send", id=a, message={"content": 'tool remember {"note": "tests run with make"}'})
+        self.rest(a)
+        self.assertIn("tests run with make", projects.system_text(projects.CONVS[b]))      # a session on the same folder
+        self.assertNotIn("tests run", projects.system_text(projects.CONVS[other]))
+        self.assertEqual(projects.summary(projects.CONVS[b])["notes"], "- tests run with make")
+        self.assertEqual(self.call("/projects/update", {"id": a, "notes": "x" * 4001})[0], 400)
+        self.ok("update", id=a, notes="")
+        self.assertEqual(json.loads((self.home / "home" / "notes.json").read_text()), {})
+
+    def test_a_task_the_coordinator_proposes(self):
+        pid = self.project(mode="all")
+        projects.schedule.CFG["file"] = str(self.home / "home" / "schedule.json")
+        self.addCleanup(projects.schedule.TASKS.clear)
+        ask = 'tool schedule_task {"title": "Digest", "prompt": "Read the log", "every": "daily", "at": "07:30"}'
+        for answer, n in (("deny", 0), ("allow", 1)):
+            self.ok("send", id=pid, message={"content": ask})
+            step = self.asked(projects.CONVS[pid])      # also where nothing else is asked
+            self.assertEqual((step["risk"], step["command"]), ("task", "Read the log"))
+            self.ok("answer", id=pid, ask=step["ask"], answer=answer)
+            self.rest(pid)
+            self.assertEqual(len(projects.schedule.TASKS), n)
+        self.assertEqual(projects.schedule.TASKS[0]["mode"], "ask")
 
 
 class ToolsTest(unittest.TestCase):
@@ -1348,6 +1417,42 @@ class PageTest(Served):
         p.locator('[data-git="push"]').click()
         p.locator('[data-git="push"]').wait_for(state="detached")
         self.assertIn("nightjar/hello", self.git("branch", at=self.origin))
+
+    def test_commands_comments_and_memory(self):
+        p, work = self.page, self.home / "work"
+        work.mkdir(exist_ok=True)
+        (work / "srv.py").write_text(
+            "import http.server as h\nclass H(h.BaseHTTPRequestHandler):\n def do_GET(s):\n"
+            "  s.send_response(200); s.end_headers(); s.wfile.write(b'<h1>Cookie: '+str(s.headers['Cookie']).encode()+b'</h1>')\n"
+            "s=h.HTTPServer(('127.0.0.1',0),H); print('on http://127.0.0.1:%d/' % s.server_port, flush=True); s.serve_forever()\n")
+        self.project(str(work))
+        pid = next(iter(projects.CONVS))
+        self.addCleanup(projects.jobs.end)
+        self.send("!echo typed here")
+        p.locator("#thread .shellout").filter(has_text="typed here").wait_for()
+        projects.jobs.start('"%s" srv.py' % sys.executable, str(work), pid)
+        if p.locator(".app[data-preview=open]").count() == 0:
+            p.locator("#threadsBtn").click()
+        p.locator("[data-live]").click()
+        p.frame_locator("#liveBox iframe").locator("h1").filter(has_text="Cookie: None").wait_for()      # not this page's
+        self.shot("preview")
+        p.locator("#ptabThread").click()
+        p.locator("[data-jobstop]").click()
+        p.locator("#jobList .bgjob").wait_for(state="detached")
+        self.send('tool remember {"note": "tests run with make"}')
+        p.locator("#ptabCtx").click()
+        p.locator("#panelCtx").filter(has_text="tests run with make").wait_for()
+        c = projects.CONVS[pid]
+        with projects.COND:
+            t = projects.new_thread(c, "Writer")
+            t["messages"].append({"role": "assistant", "content": "", "steps": [
+                {"name": "write_file", "state": "ok", "label": "a.py", "diff": "--- a.py\n+++ a.py\n@@ -4,2 +4,2 @@\n one\n-two\n+three"}]})
+            projects.touch(c)
+        p.locator("#ptabChg").click()
+        p.locator("#panelChg summary").first.click()
+        p.locator("#panelChg pre span.a").click()
+        self.assertEqual(p.locator("#prompt").input_value(), "a.py:5 `+three` - ")
+        self.shot("comment")
 
     def test_files_in_and_out(self):
         p = self.page

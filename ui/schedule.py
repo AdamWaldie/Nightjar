@@ -112,8 +112,8 @@ def listing():
         return {"tasks": json.loads(json.dumps(TASKS)), "now": datetime.datetime.now().isoformat(timespec="minutes")}
 
 
-def save(b):
-    """a new task, or the changed one with this `id`"""
+def save(b, dry=False):
+    """a new task, or the changed one with this `id`; `dry` only says whether it could be"""
     def text(k, most):
         return str(b.get(k) or "").strip()[:most]
     t = {"title": text("title", 80), "prompt": text("prompt", 20000), "every": b.get("every"), "at": text("at", 5) or "09:00",
@@ -132,6 +132,8 @@ def save(b):
     plan(t)
     if t["every"] == "once" and t["on"] and not t["next"]:
         raise ValueError("this time has passed")
+    if dry:
+        return t
     with LOCK:
         old = next((x for x in TASKS if x["id"] == b.get("id")), None)
         if old:

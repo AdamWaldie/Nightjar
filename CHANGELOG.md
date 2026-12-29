@@ -22,6 +22,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   request and checks from the changes panel.
 - **Files go back with an edited message**, if wanted; attachments for a thread at work; the folder's `CLAUDE.md` or
   `AGENTS.md` and skills; Mermaid diagrams.
+- **Commands in the background** with a preview, `!command`, comments on a changed line, a memory for each folder, and
+  a list of the pages the chats have made.
 - **Get a model**, from any model menu: security, abliterated and general models or a Hugging Face search.
 - **More in and out.** Text read from pictures and scanned PDFs (installed on request), dictation, reading aloud,
   pasted files and long texts as attachments; answers and thread files as Word, PowerPoint, Excel, Markdown, JSON.

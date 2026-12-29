@@ -57,13 +57,19 @@ who can reach the proxy may use the key.
   plan to approve; Ask; Edits allowed; Never ask), questions with answers to pick, a list of its steps,
   `@` for a file of the folder, files attached to a message,
   an earlier message edited and sent again: the page asks whether the files edited since go back too. What a command
-  changed does not go back. `CLAUDE.md` or `AGENTS.md` and the skills of the folder (`.claude/skills`, `.agents/skills`)
+  changed does not go back. A message that begins with `!` is a command of yours, run in the folder at once: the model
+  reads its output with the next message. A click on a line in the changes panel starts a comment on it. `CLAUDE.md` or `AGENTS.md` and the skills of the folder (`.claude/skills`, `.agents/skills`)
   are read by its threads.
 - **Model and effort**, for each chat, project and thread: the star in the model menu sets the default. The
   engine holds one model, so it is changed between answers. Effort (off to max) is sent as
   `reasoning_effort` and as a `thinking_budget`; a family that refuses one is asked again without it.
 - **Create a skill**: a project that writes, tries and saves an Agent Skill with you (`c/skills.d/skill-creator`,
   tool `save_skill`, saved in `~/.agents/skills` after your yes).
+- **Commands in the background** (`jobs.py`): a thread can leave a development server or a watcher running, after the
+  same yes. The Threads panel shows it with its output, a Stop button and, when the browser is on the same machine, a
+  preview of its address. It ends with its project (deleted or archived) or with the server.
+- **Memory**: the coordinator notes facts for later sessions on the same folder (`<colibri's home>/notes.json`, 4,000
+  characters). They are shown under Context and edited in the project's settings.
 - **How projects run**:
   As many threads run at once as the server has KV slots (`--kv-slots`); the others wait. They run in
   the server (`projects.py`), so they go on with the page closed, and are kept in `<colibri's home>/projects`;
@@ -93,6 +99,7 @@ who can reach the proxy may use the key.
 - **Scheduled** (`schedule.py`): a task that starts a session by itself, once, hourly, daily, on weekdays or weekly, in
   the server's local time and only while the server is on. A run missed by less than a week is done once. A gateway key
   typed in the page is not known to the server, so these runs need the server's own.
+  The coordinator can propose one; it is saved after your yes.
 - **Git** (`gitwork.py`): give a session `owner/repo`, a GitHub link or any clone address (`#branch` for one) and it is
   cloned, with a branch and a folder of its own; "Separate copy" does the same for a folder that is a repository. The
   changes panel shows the branch and commits, pushes, opens a pull request and shows its checks. The login is the one

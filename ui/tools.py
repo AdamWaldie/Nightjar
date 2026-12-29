@@ -36,7 +36,7 @@ DOCUMENTS = (".pdf", ".docx", ".odt", ".pptx", ".xlsx", ".ods", ".odp", ".epub",
 
 def schema(name, description, /, **props):
     """a tool as the chat API takes it. A property's text starting with "optional" makes it optional"""
-    kinds = {"offset": "integer", "limit": "integer", "timeout": "integer", "replace_all": "boolean"}
+    kinds = {"offset": "integer", "limit": "integer", "timeout": "integer", "replace_all": "boolean", "background": "boolean"}
     return {"type": "function", "function": {"name": name, "description": description, "parameters": {
         "type": "object", "properties": {k: {"type": kinds.get(k, "string"), "description": v} for k, v in props.items()},
         "required": [k for k, v in props.items() if not v.startswith("optional")]}}}
@@ -63,7 +63,10 @@ WRITING = [
            old_text="the exact text to replace, with enough around it to occur once", new_text="what to put there",
            replace_all="optional: true replaces every occurrence"),
     schema("run_command", "Run a shell command in the project's folder and read its output. It gets no keyboard input.",
-           command="the command", timeout="optional: seconds before it is ended, default 120, at most 600")]
+           command="the command", timeout="optional: seconds before it is ended, default 120, at most 600",
+           background="optional: true for one that goes on, such as a development server: returns at once with its id"),
+    schema("read_output", "Read what a background command has written, and whether it still runs.", job="the id run_command gave"),
+    schema("stop_command", "Stop a background command.", job="the id run_command gave")]
 
 
 def schemas(folder, soc, worker):
@@ -171,7 +174,8 @@ def prepare(name, args, folder, soc, worker):
         label, go = speech.prepare(args)
         return Call("read", lambda R: go(), label=label)
     return {"list_files": list_files, "read_file": read_file, "search_files": search_files, "write_file": write_file,
-            "edit_file": edit_file, "run_command": run_command}[name](args, folder)
+            "edit_file": edit_file, "run_command": run_command, "read_output": background,
+            "stop_command": lambda a, f: background(a, f, True)}[name](args, folder)
 
 
 # ---------------------------------------------------------------- reading
@@ -337,6 +341,29 @@ def edit_file(args, folder):
     return change(args, folder, new)
 
 
+def popen(command, folder, out):
+    env = {k: v for k, v in os.environ.items() if k.upper() not in SECRETS}
+    own = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+    return subprocess.Popen(command, shell=True, cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=out,
+                            stderr=subprocess.STDOUT, **own)
+
+
+def background(args, folder, stop=False):
+    jid = string(args, "job").strip()
+    call = Call("read", None, label=jid)
+
+    def go(R):
+        import jobs       # it uses this module
+        job = jobs.find(jid, R.conv.get("project") or R.conv["id"])
+        if stop:
+            jobs.stop(job)
+        text = jobs.output(job)
+        call.shown.update(label=job["command"].splitlines()[0][:200], output=cut(text, SHOWN_MAX))
+        return "%s\n%s" % (jobs.state(job), text or "(no output)")
+    call.go = go
+    return call
+
+
 def run_command(args, folder):
     command = string(args, "command").strip()
     if not command:
@@ -344,12 +371,20 @@ def run_command(args, folder):
     limit = number(args, "timeout", 120, 1, 600)
     call = Call("run", None, key=command, label=command.splitlines()[0][:200], command=command)
 
+    def start(R):
+        import jobs
+        job = jobs.start(command, folder, R.conv.get("project") or R.conv["id"])
+        end = time.monotonic() + 5      # what it says at first: an address, or why it does not start
+        while time.monotonic() < end and job["proc"].poll() is None and not job["url"]:
+            R.check()
+            time.sleep(.1)
+        text = jobs.output(job)
+        call.shown.update(output=cut(text, SHOWN_MAX), exit=job["proc"].poll())
+        return "In the background: %s\n%s" % (jobs.state(job), text or "(no output yet)")
+
     def go(R):
-        env = {k: v for k, v in os.environ.items() if k.upper() not in SECRETS}
-        own = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
         with tempfile.TemporaryFile() as out:       # not a pipe: what it leaves running would hold that open
-            proc = subprocess.Popen(command, shell=True, cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=out,
-                                    stderr=subprocess.STDOUT, **own)
+            proc = popen(command, folder, out)
             R.procs.add(proc)
             end, note = time.monotonic() + limit, ""
             try:
@@ -375,7 +410,7 @@ def run_command(args, folder):
             text = (data + out.read(100000)).decode("utf-8", "replace").strip()
         call.shown.update(output=cut(text, SHOWN_MAX) + note, exit=proc.returncode)
         return "Exit code %s%s\n%s" % (proc.returncode, note, text or "(no output)")
-    call.go = go
+    call.go = start if args.get("background") in (True, "true") else go
     return call
 
 
