@@ -48,10 +48,9 @@ outside security audit.
 | A downloaded ZIP | unzip the new one over the old, then `./setup.sh` or `UPDATE.bat` |
 | Docker | `git pull`, then the `docker compose ... up -d --build` of [cloud.md](cloud.md) |
 
-`colibri update --rollback` goes back to the engine before. Models, projects, the pack and the settings are kept.
+`colibri update --rollback` goes back to the engine before. Models, projects and the settings are kept.
 
-## Your own branding and skills
+## Your own name and skills
 
-They live in a **pack**, a zip beside the code rather than in it, so an update never touches them and a private one
-never has to be committed. Put it beside `setup.sh` as `pack.zip` before you install (git ignores that name), or
-import it on the page: Settings, Name and pack. What is in a pack: the first lines of `ui/pack.py`.
+The name typed in Settings is kept through updates. A skill of your own is a folder with a `SKILL.md`: put it in
+`~/.claude/skills`, `~/.agents/skills` or a folder named in `COLI_SKILLS_DIRS`, never in this public repository.

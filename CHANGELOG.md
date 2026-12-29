@@ -14,8 +14,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   that come with colibri (`c/skills.d`); five security models on the Models page and in `colibri launch`.
 - **Reviewed updates.** The engines come only from the release named in `APPROVED_RELEASE`; the installers install the
   copy of the repository they are in, and `colibri update` never brings upstream's app (`docs/updates.md`).
-- **Packs.** A zip with a name, a logo, colours and skills, imported on the page, with `COLI_PACK` or as `pack.zip`
-  beside the installer.
+- **Its own look.** The Cybanetix logo and colours, and a name that can be changed in Settings.
 - **On a server.** `docker/compose.app.yml` runs the page with a password (`COLI_UI_PASSWORD`, `docs/cloud.md`).
 - **The user's language.** The model is told it: the page's, or an answer language chosen in Settings.
 - **Skills and more documents in the chat page.** `/name` turns an Agent Skill on for the conversation, and Excel,

@@ -31,8 +31,7 @@ This is a separate build of [colibri](https://github.com/JustVugg/colibri), with
 threads that edit files and run commands), security skills and tools, and updates that are [reviewed first](docs/updates.md).
 
 1. **Get a copy**: Code, Download ZIP, and unzip it; or `git clone https://github.com/AdamWaldie/colibri`.
-2. **If your organisation has a pack** (its branding and skills), put it in that folder as `pack.zip`.
-3. **Run it**: on Windows double-click `START-HERE.bat`; on Linux or a Mac run `./setup.sh`.
+2. **Run it**: on Windows double-click `START-HERE.bat`; on Linux or a Mac run `./setup.sh`.
 
 Nothing is compiled and nothing else is installed: colibri brings its own Python, and the signed engine for your
 computer comes when it is needed. Later, start it with:

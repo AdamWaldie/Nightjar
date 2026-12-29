@@ -1,10 +1,9 @@
 """ui/projects.py and ui/tools.py: a coordinator and its worker threads, run by the page's server, with files,
-commands and the user's yes; the login (COLI_UI_PASSWORD) and an imported pack (ui/pack.py); and the page on top.
+commands and the user's yes; the login (COLI_UI_PASSWORD) and the name (ui/brand.py); and the page on top.
 
 The browser tests need Playwright and Chromium; run from c/:
   COLI_TEST_BROWSER=1 python3 -m unittest discover -s tests -p test_ui_projects.py
 """
-import io
 import json
 import os
 import re
@@ -15,7 +14,6 @@ import time
 import unittest
 import urllib.error
 import urllib.request
-import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
@@ -24,7 +22,7 @@ from urllib.parse import urlparse
 PAGE = Path(__file__).resolve().parents[2] / "ui" / "index.html"
 sys.path.insert(0, str(PAGE.parent))
 try:
-    import pack
+    import brand
     import projects
     import tools
     from server import Handler
@@ -378,7 +376,10 @@ class LoginTest(Served):
             self.assertEqual(self.call(path)[0], 401, path)
         self.assertEqual(self.call("/v1/models", None, {"Authorization": "Bearer x"})[0], 401)   # no key there: nobody checks it
         self.assertIn("Sign in", self.call("/")[1])
-        self.assertEqual(self.call("/brand")[1]["name"], "colibri")
+        self.assertEqual(self.call("/brand")[1]["name"], brand.NAME)
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/brand/logo") as r:
+            self.assertTrue(r.read().startswith(b"\x89PNG"))
+        self.assertEqual(self.call("/brand", {"name": "x"})[0], 401)
         self.assertEqual(self.call("/login", {"password": "wrong"})[0], 401)
         self.assertEqual(self.call("/login", {"password": self.password}, {"Origin": "http://evil.example"})[0], 403)
         self.assertEqual(self.call("/login", {"password": self.password})[0], 204)
@@ -393,33 +394,12 @@ class LoginTest(Served):
         self.assertEqual(self.call("/login", {"password": self.password})[0], 429)
 
 
-class PackTest(Served):
-    @staticmethod
-    def zip(**files):
-        b = io.BytesIO()
-        with zipfile.ZipFile(b, "w") as z:
-            for name, text in files.items():
-                z.writestr(name, text)
-        return b.getvalue()
-
-    def test_import(self):
-        skill = "---\nname: triage\ndescription: d\n---\nDo it."
-        code, d = self.call("/pack", self.zip(**{"p/pack.json": '{"name": "Acme", "accent": "#123456", "tagline": "<b>", "logo": "l.png"}',
-                            "p/l.png": "x", "p/skills/triage/SKILL.md": skill, "p/skills/triage/refs/a.md": "more"}))
-        self.assertEqual((code, d["skills"], d["brand"]["name"], d["brand"]["accent"]), (200, ["triage"], "Acme", "#123456"))
-        self.assertIn("triage", [s["name"] for s in self.call("/projects/skills")[1]["data"]])
-        read = tools.prepare("use_skill", {"name": "triage", "file": "refs/a.md"}, None, False, True)
-        self.assertEqual(read.go(None), "more")
-        self.assertEqual(self.call("/brand", {"name": "Ours"})[1]["name"], "Ours")
-        self.assertEqual(self.call("/brand/logo")[1], "x")
-        self.call("/pack/remove", {})
-        self.assertNotIn("triage", [s["name"] for s in self.call("/projects/skills")[1]["data"]])
-
-    def test_refused(self):
-        for bad in (self.zip(**{"../x/SKILL.md": "x"}), self.zip(**{"/x/SKILL.md": "x"}), self.zip(a="b"), b"no zip"):
-            self.assertEqual(self.call("/pack", bad)[0], 400)
-        self.assertEqual(self.call("/pack", self.zip(**{"a/SKILL.md": "x"}), {"X-Colibri-UI": "0"})[0], 403)
-        self.assertFalse((self.home / "x").exists() or (self.home / "home" / "x").exists())
+class BrandTest(Served):
+    def test_a_name_typed_in_settings(self):
+        self.assertEqual(self.call("/brand", {"name": " Ours\n", "tagline": 3})[1], {"name": "Ours", "tagline": brand.TAGLINE})
+        self.assertEqual(self.call("/brand")[1]["name"], "Ours")
+        self.assertEqual(self.call("/brand", {"name": ""})[1]["name"], brand.NAME)
+        self.assertEqual(self.call("/brand", {"name": "x"}, {"X-Colibri-UI": "0"})[0], 403)
 
 
 @unittest.skipUnless(os.environ.get("COLI_TEST_BROWSER") == "1", "optional browser test")
@@ -552,15 +532,14 @@ class PageTest(Served):
         self.says("They said: not now")
         self.shot("steps")
 
-    def test_a_pack_and_a_skill(self):
+    def test_the_name_and_a_skill(self):
         p = self.page
         p.evaluate("location.hash='st-brand'")
-        pack_ = PackTest.zip(**{"pack.json": '{"name": "Acme SOC", "accent": "#283583", "accent_dark": "#8c96e6"}',
-                                "skills/triage/SKILL.md": "---\nname: triage\ndescription: d\n---\nDo it."})
-        p.locator("#packFile").set_input_files({"name": "p.zip", "mimeType": "application/zip", "buffer": pack_})
-        p.locator("#packNote").filter(has_text="1 skills imported").wait_for()
+        self.assertGreater(p.evaluate("document.querySelector('.nav__logo').naturalWidth"), 0)
         self.shot("brand")
-        self.assertEqual(p.locator(".nav__brand").inner_text(), "Acme SOC")
+        p.locator("#brandName").fill("Acme SOC")
+        p.locator("#brandName").press("Tab")
+        self.until(lambda: p.locator(".nav__brand").text_content() == "Acme SOC")
         p.locator("#newChat").click()
 
         def offered():

@@ -3,7 +3,7 @@
 #
 # Run it from a checkout or an unzipped copy of this repository (setup.sh does). The Python, the terminal and the
 # engines come from the one upstream release this copy approves (APPROVED_RELEASE in c/setup_components.py), signed;
-# the app itself (the commands, the page, the skills) is this copy's. A pack.zip beside this file is imported.
+# the app itself (the commands, the page, the skills) is this copy's.
 #
 # Then `colibri launch` picks a model, fetches the engine for this computer and the model, and serves it.
 # Nothing is compiled and nothing else is installed: no Python, no compiler, no CUDA toolkit.
@@ -90,7 +90,6 @@ if [ -z "${COLIBRI_FEED:-}" ]; then
 fi
 
 mkdir -p "$home"
-if [ -f "$here/pack.zip" ]; then cp "$here/pack.zip" "$home/pack.zip" && chmod 600 "$home/pack.zip"; fi
 rm -rf "$home/terminal.old"
 [ -d "$home/terminal" ] && mv "$home/terminal" "$home/terminal.old"
 mv "$work/unpacked/$top" "$home/terminal"

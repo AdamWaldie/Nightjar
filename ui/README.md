@@ -60,7 +60,8 @@ who can reach the proxy may use the key.
   holds one at a time, so it is restarted between them. It needs a model that calls tools well.
 - **A password**: `COLI_UI_PASSWORD` (12 characters or more) puts a login before everything. Projects answer
   only this machine or a login, whatever `--allow-remote-ui` says.
-- **Packs**: a zip with a name, a logo, colours and skills (`pack.py`), imported in Settings.
+- **Its look**: the name and the tagline are in `brand.py` and can be changed in Settings, the logo is
+  `logo.png`, the colours are the `--accent` values at the top of `index.html`.
 - **Language**: the page is in nine languages, and the model is told the user's: the page's, or an
   "Answer language" chosen in Settings, which is also put at the end of each message sent.
 - **Skills**: `/name` turns one of the gateway's Agent Skills on for the conversation; a project's

@@ -2,7 +2,7 @@
 #
 # Run it from a checkout or an unzipped copy of this repository (START-HERE.bat does). The Python, the terminal and
 # the engines come from the one upstream release this copy approves (APPROVED_RELEASE in c/setup_components.py),
-# signed; the app itself (the commands, the page, the skills) is this copy's. A pack.zip beside this file is imported.
+# signed; the app itself (the commands, the page, the skills) is this copy's.
 #
 # Then `colibri launch` picks a model, fetches the engine for this computer and the model, and serves it.
 # Nothing is compiled and nothing else is installed: no Python, no compiler, no CUDA toolkit. No administrator
@@ -78,9 +78,6 @@ try {
   }
 
   New-Item -ItemType Directory -Force -Path $home_ | Out-Null
-  if ($here -and (Test-Path -LiteralPath (Join-Path $here "pack.zip"))) {
-    Copy-Item -Force -LiteralPath (Join-Path $here "pack.zip") (Join-Path $home_ "pack.zip")
-  }
   $terminal = Join-Path $home_ "terminal"
   $old = Join-Path $home_ "terminal.old"
   if (Test-Path $old) { Remove-Item -Recurse -Force $old }

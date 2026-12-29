@@ -15,7 +15,7 @@ this machine, else a models service on the engine's machine (--models-backend);
 with neither it answers 404 and the page says the feature is not available.
 /projects/ is the coordinator and its worker threads (ui/projects.py): they change files and run
 commands, so they answer only a caller on this machine or one that gave the password.
-/brand and /pack are the name, the logo and the skills of an imported pack (ui/pack.py).
+/brand and /brand/logo are the build's name and logo (ui/brand.py).
 COLI_UI_PASSWORD puts a login in front of everything here, for a server reached over a network.
 /app/ is what `colibri launch` does, for the page (ui/app.py): a model chosen, set up,
 served and shared on this machine, without a terminal (the desktop app's screens). It
@@ -28,7 +28,7 @@ import argparse, hmac, ipaddress, json, os, secrets, sys, threading, time, urlli
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import agents, docs, pack, projects, responses_shim, web   # noqa: E402
+import agents, brand, docs, projects, responses_shim, web   # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROXIED = ("/v1/", "/health", "/profile", "/experts", "/power")
@@ -542,40 +542,31 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
 
     def _brand(self, path):
-        """/brand (its name and colours: the login page shows them too), /brand/logo, and a pack's import"""
+        """/brand (its name: the login page shows it too; a POST changes it) and /brand/logo"""
         if self.command == "GET":
             if path == "/brand":
-                return self._json(200, pack.brand())
-            file = pack.logo() if path == "/brand/logo" else None
-            if not file:
-                return self._json(404, {"error": "no logo"})
-            with open(file, "rb") as f:
+                return self._json(200, brand.brand())
+            if path != "/brand/logo":
+                return self._json(404, {"error": "no such route"})
+            with open(brand.LOGO, "rb") as f:
                 body = f.read()
             self.send_response(200)
-            self.send_header("Content-Type", pack.LOGOS[os.path.splitext(file)[1]])
-            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Type", "image/png")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             return self.wfile.write(body)
         n = responses_shim.body_length(self)
         if n is None:
             return
-        if (n > pack.ZIP_MAX or not self._local_ok(False) or self.headers.get("X-Colibri-UI") != "1"
+        if (n > 65536 or not self._local_ok(False) or self.headers.get("X-Colibri-UI") != "1"
                 or not (self._logged_in() or self._caller_local())):
             self.close_connection = True
-            return self._json(413 if n > pack.ZIP_MAX else 403, {"error": "not allowed, or larger than %d MB" % (pack.ZIP_MAX >> 20)})
-        body = self.rfile.read(n)
+            return self._json(413 if n > 65536 else 403, {"error": "not allowed, or too large"})
         try:
-            if path == "/pack":
-                return self._json(200, pack.install(body))
-            if path == "/pack/remove":
-                return self._json(200, pack.remove())
-            if path == "/brand":
-                d = json.loads(body)
-                return self._json(200, pack.set_brand(d if isinstance(d, dict) else {}))
+            d = json.loads(self.rfile.read(n))
+            return self._json(200, brand.set_brand(d if isinstance(d, dict) else {}))
         except (ValueError, OSError) as e:
             return self._json(400, {"error": str(e)[:400]})
-        return self._json(404, {"error": "no such route"})
 
     def _doc(self):
         """a document's text for the chat (docs.py): only this page, which sends X-Colibri-UI (a
@@ -647,7 +638,7 @@ class Handler(BaseHTTPRequestHandler):
             self._app()
         elif path.startswith(PROJECTS):
             self._projects(path)
-        elif path.split("/")[1] in ("brand", "pack"):
+        elif path.split("/")[1] == "brand":
             self._brand(path)
         elif self.command == "GET":
             self._static()
@@ -666,12 +657,11 @@ LOGIN_PAGE = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name=
 <title>Sign in</title><style>:root{color-scheme:light dark}body{font:16px system-ui,sans-serif;display:grid;place-items:center;
 min-height:100vh;margin:0}form{display:grid;gap:14px;width:min(320px,86vw)}img{max-height:64px;max-width:100%;justify-self:start}
 h1{font-size:22px;margin:0}input,button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #8888}
-button{background:var(--a,#283583);color:#fff;border:0;cursor:pointer}p{margin:0;min-height:1.4em}</style>
-<form><img id="l" alt="" hidden><h1 id="n">Sign in</h1><label for="p">Password</label>
+button{background:#283583;color:#fff;border:0;cursor:pointer}p{margin:0;min-height:1.4em}</style>
+<form><img src="/brand/logo" alt=""><h1 id="n">Sign in</h1><label for="p">Password</label>
 <input id="p" type="password" autocomplete="current-password" autofocus required><button>Sign in</button><p id="e" role="alert"></p></form>
 <script>const $=i=>document.getElementById(i);
-fetch('/brand').then(r=>r.json()).then(b=>{$('n').textContent=document.title=b.name;if(b.logo){$('l').src=b.logo;$('l').hidden=false}
-if(b.accent)document.documentElement.style.setProperty('--a',b.accent)});
+fetch('/brand').then(r=>r.json()).then(b=>{$('n').textContent=document.title=b.name});
 document.forms[0].onsubmit=async e=>{e.preventDefault();$('e').textContent='';
 try{const r=await fetch('/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('p').value})});
 if(r.ok)location.href='/';else $('e').textContent=(await r.json()).error}catch(x){$('e').textContent='The server does not answer.'}}</script>"""
@@ -848,15 +838,7 @@ def main():
                 Handler.api_key = app.configured_key()
         except Exception as e:   # noqa: BLE001 - a tree without colibri's launch modules: no launch control
             print("colibri UI: no launch control (%s: %s)" % (type(e).__name__, e), file=sys.stderr)
-    try:
-        given = os.environ.get("COLI_PACK") or (pack.dropped() if os.path.isfile(pack.dropped()) else None)
-        if given:
-            done = pack.from_env(given)
-            if done:
-                print("colibri UI: the pack is in, %d skills" % len(done["skills"]), flush=True)
-    except (OSError, ValueError) as e:
-        print("colibri UI: the pack: %s" % e, file=sys.stderr)
-    projects.start(os.path.join(pack.home(), "projects"),
+    projects.start(os.path.join(brand.home(), "projects"),
                    lambda: (Handler.backend, Handler._gateway_key(Handler)), Handler.models)
 
     class UIServer(ThreadingHTTPServer):

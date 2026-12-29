@@ -57,11 +57,9 @@ class Folders(unittest.TestCase):
         self.assertNotIn("path", listed[0])
 
     def test_default_folders(self):
-        with mock.patch.dict(os.environ, COLI_SETUP_HOME="/s"):
-            dirs = skills.skill_dirs(env={"COLI_SKILLS_DIRS": os.pathsep.join(["/a", "", "/b"])}, home="/h")
+        dirs = skills.skill_dirs(env={"COLI_SKILLS_DIRS": os.pathsep.join(["/a", "", "/b"])}, home="/h")
         self.assertEqual(dirs, ["/a", "/b", os.path.join("/h", ".claude", "skills"),
                                 os.path.join("/h", ".codex", "skills"), os.path.join("/h", ".agents", "skills"),
-                                os.path.join(os.path.abspath("/s"), "pack", "skills"),
                                 os.path.join(os.path.dirname(os.path.abspath(skills.__file__)), "skills.d")])
 
     def test_a_request_turns_skills_on(self):

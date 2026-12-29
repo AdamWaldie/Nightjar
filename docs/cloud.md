@@ -30,8 +30,7 @@ conversations would travel in clear.
 | `COLIBRI_BIND` | the address the port opens on (default `127.0.0.1`) |
 
 For an NVIDIA card, install the NVIDIA Container Toolkit and remove the `#` before `gpus: all`. Models, projects and
-settings are in the `colibri-data` volume: back it up. A `pack.zip` in the repository's folder is built into the image,
-so push that image only to a private registry.
+settings are in the `colibri-data` volume: back it up.
 
 ## What to know before a team uses it
 

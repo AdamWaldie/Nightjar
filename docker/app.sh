@@ -6,9 +6,6 @@ if [ "$(printf %s "${COLI_UI_PASSWORD:-}" | wc -c)" -lt 12 ]; then
   echo "set COLI_UI_PASSWORD, at least 12 characters: the page runs commands and is reached over a network" >&2
   exit 1
 fi
-if [ -z "${COLI_PACK:-}" ] && [ -f "${COLIBRI_HOME:-/opt/colibri}/pack.zip" ]; then
-  COLI_PACK="${COLIBRI_HOME:-/opt/colibri}/pack.zip"; export COLI_PACK
-fi
 trap '"$bin" stop; exit 0' TERM INT
 "$bin" launch "${COLIBRI_MODEL:-RedSage-Qwen3-8B}" --data-dir "$data/models" --context "${COLIBRI_CONTEXT:-auto}" \
   --parallel "${COLIBRI_PARALLEL:-2}" --access lan --yes --no-tui &

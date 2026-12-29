@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Colibrì</title>
+<title>colibri</title>
+<link rel="icon" type="image/png" href="/brand/logo">
 <!--
   Colibrì: design preview with the pixel mascot (static, no server connected).
   Chat components (sidebar, model menu, tool summary, artifact card, preview panel) adapted
@@ -31,7 +32,7 @@
 [data-theme="dark"]{
   --bg:#141414;--surface:#1a1a1a;--surface-2:#222222;--surface-3:#2a2a2a;--line:#333333;--line-soft:#262626;
   --ink:#ececec;--ink-soft:#c8c8c8;--ink-muted:#8b8b8b;--icon:#c8c8c8;
-  --accent:#38c6c6;--accent-hover:#5fd7d7;--accent-ink:#062222;--accent-tint:rgba(56,198,198,.13);--accent-text:#5fd7d7;
+  --accent:#e97132;--accent-hover:#f08b54;--accent-ink:#1a0c04;--accent-tint:rgba(233,113,50,.14);--accent-text:#f08b54;
   --plum:#e07ae0;--plum-tint:rgba(224,122,224,.14);--plum-text:#eaa0ea;
   --info:#3aa9ff;--info-tint:rgba(58,169,255,.12);--info-text:#7cc4ff;
   --warn-tint:rgba(245,181,61,.12);--warn-text:#f8c96a;
@@ -44,7 +45,7 @@
 [data-theme="light"]{
   --bg:#f7f7f6;--surface:#ffffff;--surface-2:#f1f1ef;--surface-3:#e9e9e6;--line:#dcdcd8;--line-soft:#ececea;
   --ink:#1b1b1b;--ink-soft:#333333;--ink-muted:#6e6e6e;--icon:#333333;
-  --accent:#0a8c8c;--accent-hover:#077171;--accent-ink:#ffffff;--accent-tint:#e2f5f5;--accent-text:#067070;
+  --accent:#283583;--accent-hover:#1f2a69;--accent-ink:#ffffff;--accent-tint:#e8eaf5;--accent-text:#283583;
   --plum:#b440b4;--plum-tint:#f8e8f8;--plum-text:#8e2a8e;
   --info:#0f8ff0;--info-tint:#e6f3ff;--info-text:#0666bd;
   --warn-tint:#fff6e0;--warn-text:#8a5a00;
@@ -486,7 +487,7 @@ math{font-family:math,'Cambria Math','STIX Two Math','Latin Modern Math',serif;f
 #panelThread{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}#panelThread[hidden]{display:none}
 #sideThread{flex:1;min-height:0;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:16px;font-size:14px}#sideThread .msg-actions{display:none}
 #sideForm{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line-soft)}#sideForm textarea{flex:1;min-height:40px;height:40px;resize:none}
-.nav__logo{max-height:28px;max-width:170px;object-fit:contain}.nav__names{display:flex;flex-direction:column;min-width:0;line-height:1.25}.nav__names small{font-size:11.5px;color:var(--ink-muted);font-weight:400}
+.nav__logo{height:34px;flex:none}.nav__names{display:flex;flex-direction:column;flex:1;min-width:0;line-height:1.25}.nav__names small{font-size:11.5px;color:var(--ink-muted);font-weight:400}
 .msg-report{display:flex;flex-direction:column;gap:6px;align-self:stretch}
 .wstep [data-open]{border:0;padding:0;background:transparent;color:var(--accent-text);font:inherit;font-weight:600;cursor:pointer}
 .slashpop{max-height:280px;overflow-y:auto;width:min(460px,80vw)}.slashpop small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -794,7 +795,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
     <button class="railbtn" data-view="settings" data-tip="Impostazioni"><svg class="ic"><use href="#i-gear"/></svg></button>
   </nav>
   <aside class="nav" aria-label="Menu">
-    <div class="nav__top"><span class="nav__names" data-noi18n><span class="nav__brand">colibri</span><small id="tagline"></small></span><button class="btn-icon" id="navClose" title="Chiudi"><svg class="ic"><use href="#i-panel"/></svg></button></div>
+    <div class="nav__top"><img class="nav__logo" src="/brand/logo" alt=""><span class="nav__names" data-noi18n><span class="nav__brand">colibri</span><small id="tagline"></small></span><button class="btn-icon" id="navClose" title="Chiudi"><svg class="ic"><use href="#i-panel"/></svg></button></div>
     <div class="nav__scroll">
       <button class="nav-new" id="newProj"><svg class="ic"><use href="#i-folder"/></svg>Nuovo progetto</button>
       <button class="nav-new nav-new--quiet" id="newChat"><svg class="ic"><use href="#i-plus-c"/></svg>Nuova chat</button>
@@ -1016,7 +1017,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
 
     <!-- =================== SETTINGS -->
     <section class="view" id="view-settings"><div class="page__body"><div class="wrap"><div class="settings-layout">
-      <nav class="settings-nav"><a href="#st-gen">Generale</a><a href="#st-brand">Nome e pacchetto</a><a href="#st-agents">Agenti</a><a href="#st-model">Modello</a><a href="#st-conn">Connessione</a><a href="#st-srv" data-app-only>Server e motore</a><a href="#st-sys">Sistema</a></nav>
+      <nav class="settings-nav"><a href="#st-gen">Generale</a><a href="#st-brand">Nome</a><a href="#st-agents">Agenti</a><a href="#st-model">Modello</a><a href="#st-conn">Connessione</a><a href="#st-srv" data-app-only>Server e motore</a><a href="#st-sys">Sistema</a></nav>
       <div style="display:flex;flex-direction:column;gap:16px">
         <div class="card form" id="st-gen"><h2 class="h2">Generale</h2>
           <div class="grid2" style="align-items:start"><div class="field"><span>Lingua</span><select class="select" id="setLang" data-noi18n></select></div>
@@ -1024,10 +1025,8 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
           <div class="field"><span>Aspetto</span><div class="seg" id="segTheme"><button data-t="dark">Scuro</button><button data-t="light">Chiaro</button></div></div></div>
           <div class="row"><span style="font-size:13px;font-weight:700;color:var(--ink-soft)">Mostra Colibrì sopra la barra dei messaggi</span><span class="spacer"></span><button class="toggle" id="mascotToggle2" role="switch" aria-checked="true"></button></div>
         </div>
-        <div class="card form" id="st-brand"><h2 class="h2">Nome e pacchetto</h2>
-          <p class="sub" style="margin:0">Un pacchetto è uno zip con nome, logo, colori e skill della tua organizzazione. Importa solo pacchetti di cui ti fidi: i modelli seguono le loro istruzioni.</p>
+        <div class="card form" id="st-brand"><h2 class="h2">Nome</h2>
           <div class="grid2"><div class="field"><label for="brandName">Nome</label><input class="input" id="brandName" maxlength="40"></div><div class="field"><label for="brandTag">Motto</label><input class="input" id="brandTag" maxlength="120"></div></div>
-          <div class="row"><button class="sbtn sbtn--primary" id="packIn">Importa un pacchetto</button><button class="sbtn" id="packOut">Rimuovi il pacchetto</button><input type="file" id="packFile" accept=".zip" hidden><span class="demo-note" id="packNote" role="status"></span></div>
         </div>
         <div class="card form" id="st-agents"><h2 class="h2">Agenti</h2>
           <p class="sub" style="margin:0">Un clic apre l'agente in una nuova finestra, già collegato a colibri con il modello della chat. Quelli spenti non sono installati su questa macchina.</p>
@@ -1948,14 +1947,7 @@ Object.assign(I18N["ru"],{"Test di velocità":"Тест скорости","Misur
   ["quello in uso", "the one in use", "celui en service", "das aktuelle", "o que está em uso", "yang sedang dipakai", "当前使用的模型", "目前使用的模型", "текущая"],
   ["Risposte insieme", "Answers at once", "Réponses simultanées", "Antworten gleichzeitig", "Respostas ao mesmo tempo", "Jawaban sekaligus", "同时回答数", "同時回答數", "Ответов одновременно"],
   ["di più usano più memoria; cambiarlo riavvia il motore", "more use more memory; a change restarts the engine", "plus il y en a, plus il faut de mémoire ; changer redémarre le moteur", "mehr brauchen mehr Speicher; eine Änderung startet die Engine neu", "mais usam mais memória; mudar reinicia o motor", "lebih banyak memakai lebih banyak memori; mengubahnya memulai ulang mesin", "越多占用内存越多；更改会重启引擎", "越多佔用記憶體越多；變更會重新啟動引擎", "чем больше, тем больше памяти; изменение перезапускает движок"],
-  ["Nome e pacchetto", "Name and pack", "Nom et pack", "Name und Paket", "Nome e pacote", "Nama dan paket", "名称与资源包", "名稱與資源包", "Название и пакет"],
   ["Motto", "Tagline", "Slogan", "Slogan", "Slogan", "Slogan", "标语", "標語", "Девиз"],
-  ["Un pacchetto è uno zip con nome, logo, colori e skill della tua organizzazione. Importa solo pacchetti di cui ti fidi: i modelli seguono le loro istruzioni.", "A pack is a zip with your organisation's name, logo, colours and skills. Import only packs you trust: the models follow their instructions.", "Un pack est un zip avec le nom, le logo, les couleurs et les skills de votre organisation. N'importez que des packs de confiance : les modèles suivent leurs instructions.", "Ein Paket ist eine ZIP-Datei mit Name, Logo, Farben und Skills deiner Organisation. Importiere nur Pakete, denen du vertraust: Die Modelle folgen ihren Anweisungen.", "Um pacote é um zip com o nome, o logo, as cores e as skills da sua organização. Importe só pacotes em que confia: os modelos seguem as instruções deles.", "Paket adalah zip berisi nama, logo, warna, dan skill organisasi Anda. Impor hanya paket yang Anda percaya: model mengikuti instruksinya.", "资源包是包含你组织的名称、徽标、颜色和技能的 zip。只导入你信任的资源包：模型会遵循其中的指令。", "資源包是包含你組織的名稱、標誌、顏色和技能的 zip。只匯入你信任的資源包：模型會遵循其中的指示。", "Пакет: zip с названием, логотипом, цветами и навыками вашей организации. Импортируйте только пакеты, которым доверяете: модели следуют их инструкциям."],
-  ["Importa un pacchetto", "Import a pack", "Importer un pack", "Paket importieren", "Importar um pacote", "Impor paket", "导入资源包", "匯入資源包", "Импортировать пакет"],
-  ["Rimuovi il pacchetto", "Remove the pack", "Retirer le pack", "Paket entfernen", "Remover o pacote", "Hapus paket", "移除资源包", "移除資源包", "Удалить пакет"],
-  ["Tolgo il pacchetto con le sue skill?", "Remove the pack and its skills?", "Retirer le pack et ses skills ?", "Das Paket mit seinen Skills entfernen?", "Remover o pacote e as skills dele?", "Hapus paket beserta skill-nya?", "移除资源包及其技能？", "移除資源包及其技能？", "Удалить пакет вместе с навыками?"],
-  ["{0} skill importate", "{0} skills imported", "{0} skills importées", "{0} Skills importiert", "{0} skills importadas", "{0} skill diimpor", "已导入 {0} 个技能", "已匯入 {0} 個技能", "Импортировано навыков: {0}"],
-  ["saltate", "skipped", "ignorées", "übersprungen", "ignoradas", "dilewati", "已跳过", "已略過", "пропущены"],
   ["Riavvio il server con {s}?", "Restart the server with {s}?", "Redémarrer le serveur avec {s} ?", "Den Server mit {s} neu starten?", "Reiniciar o servidor com {s}?", "Mulai ulang server dengan {s}?", "使用 {s} 重启服务器？", "使用 {s} 重新啟動伺服器？", "Перезапустить сервер с {s}?"],
   ["Modelli per la sicurezza", "Security models", "Modèles de sécurité", "Sicherheitsmodelle", "Modelos de segurança", "Model keamanan", "安全模型", "安全模型", "Модели для безопасности"],
   ["Tema scuro", "Dark theme", "Thème sombre", "Dunkles Design", "Tema escuro", "Tema gelap", "深色主题", "深色主題", "Тёмная тема"],
@@ -3030,21 +3022,13 @@ $('#projForm').onsubmit=async e=>{e.preventDefault();const p=projEdit,b={title:$
 function dropProj(p){if(!confirm(tr('Elimino il progetto con tutti i suoi thread?')))return;$('#mProj').classList.remove('open');pDo('delete',{id:p.id})}
 $('#projDel').onclick=()=>dropProj(projEdit);$('#projArch').onclick=()=>{$('#mProj').classList.remove('open');pDo('update',{id:projEdit.id,archived:!projEdit.archived})};
 
-/* ================================================= the name, the colours and the pack (ui/pack.py) */
-let BRAND={name:'colibri',tagline:'',logo:null};
+/* ================================================= the name and the tagline (ui/brand.py) */
+let BRAND={name:'colibri',tagline:''};
 async function brand(b){try{BRAND=b||await jget('/brand')}catch(e){return}
-  document.title=BRAND.name;$('.top__brand').textContent=BRAND.name;$('#tagline').textContent=BRAND.tagline;for(const e of $$('.top__brand,.nav__brand'))e.style.fontFamily=BRAND.name.toLowerCase()==='colibri'?'':'inherit';$('#brandName').value=BRAND.name;$('#brandTag').value=BRAND.tagline;
-  $('.nav__brand').innerHTML=BRAND.logo?`<img class="nav__logo" src="${esc(BRAND.logo)}" alt="${esc(BRAND.name)}">`:esc(BRAND.name);
-  const dark=c=>{const [r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));return r*.299+g*.587+b*.114<150},
-    css=(t,c)=>`[data-theme="${t}"]{--accent:${c};--accent-text:${c};--accent-hover:color-mix(in srgb,${c} 85%,${t==='dark'?'white':'black'});--accent-ink:${dark(c)?'#ffffff':'#111111'};--accent-tint:color-mix(in srgb,${c} 14%,transparent)}`;
-  let el=$('#brandCss');if(!el){el=document.createElement('style');el.id='brandCss';document.head.appendChild(el)}
-  el.textContent=(BRAND.accent?css('light',BRAND.accent):'')+(BRAND.accent_dark||BRAND.accent?css('dark',BRAND.accent_dark||BRAND.accent):'')}
-const packPost=async(p,body)=>{const r=await fetch(url(p),{method:'POST',headers:MH(),body});if(!r.ok)throw new Error(await errText(r));return r.json()};
-for(const id of ['brandName','brandTag'])$('#'+id).addEventListener('change',()=>packPost('/brand',JSON.stringify({name:$('#brandName').value,tagline:$('#brandTag').value})).then(brand,e=>say(e.message,5000)));
-$('#packIn').onclick=()=>$('#packFile').click();
-$('#packFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const o=$('#packNote');
-  try{const d=await packPost('/pack',f);brand(d.brand);o.textContent=`${d.skills.length} skill importate`+(d.skipped.length?' · '+tr('saltate')+': '+d.skipped.join(', '):'');loadSkills()}catch(err){o.textContent=err.message}};
-$('#packOut').onclick=()=>{if(confirm(tr('Tolgo il pacchetto con le sue skill?')))packPost('/pack/remove','{}').then(b=>{brand(b);$('#packNote').textContent='';loadSkills()},e=>say(e.message,5000))};
+  document.title=BRAND.name;$('#tagline').textContent=BRAND.tagline;$('#brandName').value=BRAND.name;$('#brandTag').value=BRAND.tagline;
+  for(const e of $$('.top__brand,.nav__brand')){e.textContent=BRAND.name;e.style.fontFamily=BRAND.name.toLowerCase()==='colibri'?'':'inherit'}}
+const setBrand=async()=>{const r=await fetch(url('/brand'),{method:'POST',headers:MH(),body:JSON.stringify({name:$('#brandName').value,tagline:$('#brandTag').value})});if(!r.ok)throw new Error(await errText(r));return r.json()};
+for(const id of ['brandName','brandTag'])$('#'+id).addEventListener('change',()=>setBrand().then(brand,e=>say(e.message,5000)));
 const loadSkills=()=>jget('/v1/skills').then(j=>{SKILLS=j.data||[]},()=>{});
 
 /* ================================================= Agent Skills (GET /v1/skills): "/name" turns one on for the conversation */
