@@ -88,6 +88,18 @@ class ExtractTest(unittest.TestCase):
     def test_odt_headings_and_paragraphs(self):
         self.assertEqual(docs.extract("x.odt", ODT)["text"], "Titolo\nUn paragrafo con uno span")
 
+    def test_a_workbook_is_read_by_the_gateways_reader(self):
+        n = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+        r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        book = office({
+            "xl/workbook.xml": f'<workbook {n} xmlns:r="{r}"><sheets><sheet name="Vendite" sheetId="1" r:id="rId1"/></sheets></workbook>',
+            "xl/_rels/workbook.xml.rels": '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                                          f'<Relationship Id="rId1" Type="{r}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+            "xl/worksheets/sheet1.xml": f'<worksheet {n}><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Nord</t></is></c>'
+                                        '<c r="B1"><v>42</v></c></row></sheetData></worksheet>'})
+        out = docs.extract("a.xlsx", book)
+        self.assertEqual((out["kind"], out["text"]), ("xlsx", "[sheet Vendite]\nNord,42"))
+
     def test_html_drops_scripts_and_styles(self):
         page = b"<html><head><style>p{}</style><script>alert(1)</script></head><body><h1>Titolo</h1><p>testo &amp; altro</p></body></html>"
         d = docs.extract("pagina.html", page)

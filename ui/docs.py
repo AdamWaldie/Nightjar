@@ -6,6 +6,7 @@ import html.parser
 import io
 import os
 import re
+import sys
 import zipfile
 import xml.etree.ElementTree as ET
 import xml.parsers.expat
@@ -196,6 +197,17 @@ def _decode(data):
     return data.decode("utf-8", "replace")
 
 
+def _gateway(name, data):
+    """what the gateway's reader (documents.py, one folder up installed, in c/ in a checkout) knows and this one does not"""
+    up = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    folder = up if os.path.isfile(os.path.join(up, "documents.py")) else os.path.join(up, "c")
+    if folder not in sys.path:
+        sys.path.append(folder)
+    import documents
+    text, _ = documents.extract(name, "", data)
+    return {"kind": os.path.splitext(name.lower())[1][1:], "pages": 0, "text": text, "images": [], "note": ""}
+
+
 def extract(name, data):
     if len(data) > MAX_BYTES:
         raise ValueError("file troppo grande (%d MB, al massimo %d)" % (len(data) >> 20, MAX_BYTES >> 20))
@@ -208,6 +220,8 @@ def extract(name, data):
         out = _odt(data)
     elif ext == ".pptx":
         out = _pptx(data)
+    elif ext in (".xlsx", ".ods", ".odp", ".epub", ".rtf"):
+        out = _gateway(name, data)
     elif ext in (".html", ".htm", ".xhtml"):
         p = _HTMLText()
         p.feed(_decode(data))
@@ -229,7 +243,6 @@ if __name__ == "__main__":
     # `python docs.py FILE`: the reader for colibri-tui (c/tui.c), one JSON object on stdout,
     # ASCII only (a Windows console's code page cannot garble it): extract()'s, or {"error": ...}
     import json
-    import sys
     if len(sys.argv) != 2:
         sys.exit("usage: docs.py FILE")
     try:

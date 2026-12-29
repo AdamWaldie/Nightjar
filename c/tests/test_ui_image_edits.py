@@ -80,7 +80,6 @@ class ImageComposerTest(unittest.TestCase):
         self.assertEqual(first["image"], "data:image/png;base64," + base64.b64encode(self.png).decode())
         with p.expect_response("**/v1/models"):
             p.reload()
-        p.locator("#navToggle").click()
         p.locator(".navsession").filter(has_text=instruction).click()
         self.assertEqual(self.send_image(p.locator("[data-act=regen]"), "edits"), first)
         p.locator("#prompt").fill("A red fox in the snow")

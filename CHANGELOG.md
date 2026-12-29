@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- **Projects in the chat page.** A coordinator splits the work and starts worker threads that run at once, each in
+  its own context; their results come back to it and it answers (`ui/README.md`). An answer now goes on while
+  another conversation is open, and the conversations list is open from the start on a wide window.
+- **Skills and more documents in the chat page.** `/name` turns an Agent Skill on for the conversation, and Excel,
+  OpenDocument sheets and slides, EPUB and RTF files can be attached.
+
 ## [2.5.0] - 2026-12-28
 
 ### Added

@@ -89,7 +89,6 @@ button{font:inherit;color:inherit}
 .navsession{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:10px;font-size:13.5px;color:var(--ink-soft);cursor:pointer;white-space:nowrap}
 .navsession:hover{background:var(--surface-2)}
 .navsession.is-current{background:var(--surface-2);color:var(--ink);font-weight:600}
-.navsession span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .navsession small{color:var(--ink-muted);font-size:11.5px}
 .nav__foot{flex:none;padding:10px 12px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:2px;min-width:var(--nav-w)}
 .navitem{display:flex;align-items:center;gap:11px;width:100%;height:40px;padding:0 10px;border:0;border-radius:11px;background:transparent;color:var(--ink-soft);font-weight:500;font-size:14px;cursor:pointer;text-align:left;text-decoration:none;white-space:nowrap}
@@ -459,7 +458,26 @@ math{font-family:math,'Cambria Math','STIX Two Math','Latin Modern Math',serif;f
 .cchip img.thumb{width:22px;height:22px;border-radius:5px;object-fit:cover}
 .navsession{position:relative}
 .convdel{display:none;position:absolute;right:6px;top:50%;transform:translateY(-50%);width:22px;height:22px;border:0;border-radius:6px;background:var(--surface-3);color:var(--ink-muted);cursor:pointer;font-size:15px;line-height:1}
-.navsession:hover .convdel{display:block}.navsession:hover small{visibility:hidden}
+.navsession:hover .convdel,.navsession:focus-within .convdel{display:block}.navsession:hover small,.navsession:focus-within small{visibility:hidden}
+/* projects: the list, the strip of threads over the composer, the reports in the coordinator's thread */
+.nav-new--quiet{background:transparent;color:var(--ink-soft);border:1px solid var(--line);height:38px;flex:none}
+.nav-new--quiet:hover{background:var(--surface-2);color:var(--ink)}
+.nav-new{flex:none}.nav-new+.nav-new{margin-top:-10px}
+.navsession .ic{flex:none}.navsession .navname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.navthread{margin-left:18px;height:32px;font-size:13px}.navsession.is-new .navname{font-weight:700;color:var(--ink)}
+.tdot{flex:none;display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ink-muted);opacity:.55}
+.tdot[data-s="run"]{background:var(--accent);opacity:1;box-shadow:0 0 0 3px var(--accent-tint);animation:pulse 1.4s infinite}
+.tdot[data-s="queued"]{background:transparent;border:2px solid var(--accent);opacity:1}
+.tdot[data-s="done"]{background:var(--add);opacity:1}.tdot[data-s="error"]{background:var(--del);opacity:1}
+.projbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;max-width:930px;max-height:104px;overflow-y:auto;margin:0 auto 30px;padding:3px}
+.projbar[hidden]{display:none}
+.projchip{display:inline-flex;align-items:center;gap:7px;height:30px;max-width:230px;padding:0 11px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink-soft);font-size:12.5px;font-weight:600;cursor:pointer}
+.projchip:hover{background:var(--surface-2);color:var(--ink)}.projchip[aria-current]{border-color:var(--accent);color:var(--ink)}
+.projchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.projq{font-size:12.5px;color:var(--ink-muted)}
+.msg-report{display:flex;flex-direction:column;gap:6px;align-self:stretch}
+.wstep [data-open]{border:0;padding:0;background:transparent;color:var(--accent-text);font:inherit;font-weight:600;cursor:pointer}
+.slashpop{max-height:280px;overflow-y:auto;width:min(460px,80vw)}.slashpop small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.tdot{animation:none!important}}
 .pop button:disabled{opacity:.45;cursor:not-allowed}
 #panelMap{flex:1;min-height:0;overflow:auto;padding:14px;background:var(--surface);display:flex;flex-direction:column;gap:10px}
 #panelMap[hidden]{display:none}
@@ -765,7 +783,8 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
   <aside class="nav" aria-label="Menu">
     <div class="nav__top"><span class="nav__brand">colibri</span><button class="btn-icon" id="navClose" title="Chiudi"><svg class="ic"><use href="#i-panel"/></svg></button></div>
     <div class="nav__scroll">
-      <button class="nav-new" id="newChat"><svg class="ic"><use href="#i-plus-c"/></svg>Nuova chat</button>
+      <button class="nav-new" id="newProj"><svg class="ic"><use href="#i-folder"/></svg>Nuovo progetto</button>
+      <button class="nav-new nav-new--quiet" id="newChat"><svg class="ic"><use href="#i-plus-c"/></svg>Nuova chat</button>
       <label class="navsearch"><svg class="ic ic--sm"><use href="#i-search"/></svg><input id="navSearch" placeholder="Cerca nelle conversazioni"></label>
       <div id="convList"></div>
     </div>
@@ -802,6 +821,8 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
 
     <div class="dock">
       <div class="notice lostnote" id="lostNote" role="status" hidden><svg class="ic ic--sm"><use href="#i-layers"/></svg><span class="lostnote__text"></span><button class="btn-icon" title="Chiudi"><svg class="ic ic--xs"><use href="#i-x"/></svg></button></div>
+      <div class="projbar" id="projbar" role="group" aria-label="Thread del progetto" hidden></div>
+      <div class="composer-chips" id="skchips"></div>
       <div class="composer-chips" id="cchips"></div>
       <div class="composer-wrap" id="cwrap">
         <div class="mascot" id="mascot" aria-label="Colibrì, la mascotte. Cliccalo o trascinalo." role="img">
@@ -812,6 +833,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
           <span class="popwrap"><button class="btn-icon" id="plusBtn" title="Aggiungi"><svg class="ic"><use href="#i-plus"/></svg></button>
             <div class="pop pop--up" id="plusPop"><button data-k="attach"><svg class="ic ic--sm"><use href="#i-image"/></svg>Allega un'immagine</button><button data-k="image" disabled><svg class="ic ic--sm"><use href="#i-spark2"/></svg>Genera un'immagine</button><hr><button data-k="reason"><svg class="ic ic--sm"><use href="#i-bulb"/></svg>Ragionamento<small id="reasonText">Acceso</small></button></div></span>
           <span class="modetag">Immagine<button id="modeOff" title="Torna al testo"><svg class="ic ic--xs"><use href="#i-x"/></svg></button></span>
+          <div class="pop pop--up slashpop" id="slashPop" data-noi18n></div>
           <textarea id="prompt" rows="1" placeholder="Scrivi un messaggio..."></textarea>
           <button class="send" id="send" title="Invia"><svg class="ic ic--sm"><use id="sendIcon" href="#i-up"/></svg></button>
         </div>
@@ -1051,6 +1073,12 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
     <p class="demo-note">Il test usa la cache del motore: il prossimo messaggio rileggerà questa chat. Scrivi /benchmark full per il test completo (anche prompt da 16k e 32k token: richiede più tempo).</p>
     <pre class="bench-out" id="mBenchOut"></pre>
     <div class="row"><span class="demo-note" id="mBenchState"></span><span class="spacer"></span><button class="sbtn" id="mBenchCopy" hidden>Copia</button><a class="sbtn sbtn--primary" id="mBenchIssue" target="_blank" rel="noopener" hidden>Apri su GitHub</a></div></div></div></div>
+<div class="modal" id="mProj" role="dialog" aria-modal="true" aria-labelledby="mProjTitle"><form class="sheet" style="width:min(560px,100%)" id="projForm">
+  <div class="sheet__head"><h2 id="mProjTitle">Nuovo progetto</h2><button type="button" class="btn-icon" id="mProjX" title="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="sheet__body"><p class="sub" style="margin:0">Un coordinatore divide il lavoro tra thread che lavorano insieme, ognuno con il suo contesto.</p>
+    <div class="field"><label for="projName">Nome</label><input class="input" id="projName" maxlength="80" required></div>
+    <div class="field"><label for="projInstr">Istruzioni <small>valgono per il coordinatore e per ogni thread</small></label><textarea class="area" id="projInstr" rows="6"></textarea></div>
+    <div class="row"><button type="button" class="sbtn" id="projDel">Elimina progetto</button><span class="spacer"></span><button class="sbtn sbtn--primary" id="projSave">Salva</button></div></div></form></div>
 <div class="modal" id="gallery">
   <div class="sheet">
     <div class="sheet__head"><h2>Colibrì, la mascotte</h2><button class="btn-icon" id="galleryClose" title="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button></div>
@@ -1219,7 +1247,7 @@ setTheme(root.dataset.theme||'dark');
 $('#themeBtn').onclick=()=>setTheme(root.dataset.theme==='dark'?'light':'dark');
 const phone=matchMedia('(max-width:620px)');
 document.addEventListener('click',e=>{if(phone.matches&&app.dataset.nav==='open'&&!e.target.closest('#navToggle')&&(!e.target.closest('.nav')||e.target.closest('.navsession,.nav-new')))app.dataset.nav='closed'});
-function navToggle(){app.dataset.nav=app.dataset.nav==='open'?'closed':'open';setTimeout(()=>{if(M.mode==='idle')M.x=home();else M.x=clampX(M.x)},260)}
+function navToggle(){app.dataset.nav=app.dataset.nav==='open'?'closed':'open';if(!phone.matches){ST.nav=app.dataset.nav==='open';saveST()}setTimeout(()=>{if(M.mode==='idle')M.x=home();else M.x=clampX(M.x)},260)}
 $('#navToggle').onclick=navToggle;$('#navClose').onclick=navToggle;
 
 /* ------------------------------------------------ gallery */
@@ -1814,6 +1842,43 @@ I18N["ru"]={
 Object.assign(I18N["ru"],{"Le velocità con \"stima\" sono calcolate, non misurate: passa sopra per vedere come.":"Скорости с пометкой «оценка» рассчитаны, а не измерены: наведите курсор, чтобы увидеть как.","\"misurati\" viene dalle risposte di questo server; \"stima\" è calcolata dai byte che un token legge e dalla banda misurata qui. Passa sopra a una velocità per i dettagli.":"«измерено» берётся из ответов этого сервера; «оценка» рассчитана по байтам, которые читает один токен, и по пропускной способности, измеренной здесь. Наведите курсор на скорость, чтобы увидеть подробности.","C:\\Users\\nome\\progetto":"C:\\Users\\имя\\проект","Quando aspetta sta seduto sul bordo della barra, a sinistra del pulsante di invio, e non copre mai il testo. Sbatte l'occhio, e ogni tanto dondola le zampe, si guarda intorno o muove l'ala. Quando invii legge il libro, mentre esegue un comando si appoggia al palo, mentre risponde sbatte le ali sul posto e alla fine esulta con un saltino. Se fermi la risposta si sdraia un attimo. Dopo un minuto e mezzo senza fare niente si addormenta. Non parla mai, tranne quando serve: se invii senza modello ti dice di sceglierlo. Il resto lo fa solo se lo tocchi tu: clic per una mossa, doppio clic per ballare, trascinalo e torna al suo posto. Se dà fastidio, \"Mostra Colibrì\" nel menu lo spegne.":"Пока он ждёт, он сидит на краю панели слева от кнопки отправки и никогда не закрывает текст. Он моргает, а время от времени болтает лапками, оглядывается или шевелит крылом. Когда вы отправляете сообщение, он читает книгу, пока выполняется команда — опирается на шест, пока отвечает — машет крыльями на месте, а в конце радостно подпрыгивает. Если вы остановите ответ, он ненадолго ложится. Через полторы минуты без дела он засыпает. Он никогда не говорит, кроме случаев, когда это нужно: если вы отправите сообщение без модели, он попросит её выбрать. Остальное он делает, только если вы его трогаете: щелчок — движение, двойной щелчок — танец, перетащите его, и он вернётся на место. Если он мешает, пункт «Показать Colibrì» в меню его выключает.","cartella non valida (un percorso Windows, es. C:\\Users\\nome\\progetto)":"недопустимая папка (путь Windows, например C:\\Users\\имя\\проект)","Risultati per \"{s}\"":"Результаты для «{s}»","su Mac il motore {s} gira solo sulla CPU (Metal: solo qwen38)":"на Mac движок {s} работает только на CPU (Metal: только qwen38)","{s}: Metal, memoria unificata ({s} GB utili)":"{s}: Metal, единая память ({s} ГБ доступно)","su Metal la velocità si misura al primo uso":"на Metal скорость измеряется при первом использовании","le letture dirette dal disco si misurano solo su Linux e macOS":"прямое чтение с диска измеряется только в Linux и macOS","La memoria del browser è piena: alcune immagini, a partire dalle chat più vecchie, non ci saranno più dopo aver ricaricato la pagina. Salva ora quello che ti serve.":"Хранилище браузера заполнено: некоторые изображения, начиная с самых старых чатов, пропадут после перезагрузки страницы. Сохраните сейчас то, что вам нужно.","La memoria del browser è piena: alcune chat non ci saranno più dopo aver ricaricato la pagina. Salva ora quello che ti serve.":"Хранилище браузера заполнено: некоторые чаты пропадут после перезагрузки страницы. Сохраните сейчас то, что вам нужно.","Immagine non più salvata in questo browser":"Изображение больше не сохранено в этом браузере","Su Mac (Metal): misurato su un M{0} Max con Qwen{1}-{2}B-A{3}B tutto in RAM, {4} tok/s con esperti K-quant e {5} con esperti i-quant; qui il {6}% dei byte degli esperti è i-quant, poi scalato per i byte per token e la banda di questa macchina.":"На Mac (Metal): измерено на M{0} Max с Qwen{1}-{2}B-A{3}B целиком в RAM, {4} tok/s с экспертами K-quant и {5} с экспертами i-quant; здесь {6}% байтов экспертов — i-quant, затем пересчитано по байтам на токен и пропускной способности этой машины.","Su Mac (solo CPU): misurato su un M{0} Max con Qwen{1}-{2}B-A{3}B tutto in RAM, {4} tok/s con esperti K-quant e {5} con esperti i-quant; qui il {6}% dei byte degli esperti è i-quant, poi scalato per i byte per token e la banda di questa macchina.":"На Mac (только CPU): измерено на M{0} Max с Qwen{1}-{2}B-A{3}B целиком в RAM, {4} tok/s с экспертами K-quant и {5} с экспертами i-quant; здесь {6}% байтов экспертов — i-quant, затем пересчитано по байтам на токен и пропускной способности этой машины."});;;;
 Object.assign(I18N["ru"],{"Test di velocità":"Тест скорости","Misura quanto va veloce questo modello su questa macchina, con gli stessi prompt fissi per tutti. Il risultato non contiene niente di personale e non viene inviato: lo copi tu, o apri una segnalazione già compilata su GitHub.":"Измеряет, насколько быстро эта модель работает на этом компьютере, на одних и тех же фиксированных запросах для всех. В результате нет ничего личного, и он никуда не отправляется: вы копируете его сами или открываете уже заполненный отчёт на GitHub.","Il test usa la cache del motore: il prossimo messaggio rileggerà questa chat. Scrivi /benchmark full per il test completo (anche prompt da 16k e 32k token: richiede più tempo).":"Тест использует кэш движка: следующее сообщение заново прочитает этот чат. Напишите /benchmark full для полного теста (также запросы на 16k и 32k токенов: это дольше).","Apri su GitHub":"Открыть на GitHub","Il test si è fermato: {s}":"Тест остановился: {s}","Un test di velocità è già in corso.":"Тест скорости уже идёт.","Il test misura questa macchina: il motore deve girare qui.":"Тест измеряет этот компьютер: движок должен работать здесь."});
 
+/* the words of the projects and the skills: Italian, then each language in this order; a word already there stays */
+{const L=['en','fr','de','pt-BR','id','zh-CN','zh-TW','ru'];for(const [it,...w] of [
+  ["Nuovo progetto", "New project", "Nouveau projet", "Neues Projekt", "Novo projeto", "Proyek baru", "新建项目", "新增專案", "Новый проект"],
+  ["Progetti", "Projects", "Projets", "Projekte", "Projetos", "Proyek", "项目", "專案", "Проекты"],
+  ["Modifica progetto", "Edit project", "Modifier le projet", "Projekt bearbeiten", "Editar projeto", "Ubah proyek", "编辑项目", "編輯專案", "Изменить проект"],
+  ["Elimina progetto", "Delete project", "Supprimer le projet", "Projekt löschen", "Excluir projeto", "Hapus proyek", "删除项目", "刪除專案", "Удалить проект"],
+  ["Thread del progetto", "Project threads", "Fils du projet", "Threads des Projekts", "Threads do projeto", "Thread proyek", "项目线程", "專案執行緒", "Потоки проекта"],
+  ["Un coordinatore divide il lavoro tra thread che lavorano insieme, ognuno con il suo contesto.", "A coordinator splits the work between threads that run at the same time, each with its own context.", "Un coordinateur répartit le travail entre des fils qui avancent ensemble, chacun avec son contexte.", "Ein Koordinator teilt die Arbeit auf Threads auf, die gleichzeitig laufen, jeder mit eigenem Kontext.", "Um coordenador divide o trabalho entre threads que rodam ao mesmo tempo, cada uma com seu contexto.", "Koordinator membagi pekerjaan ke beberapa thread yang berjalan bersamaan, masing-masing dengan konteksnya sendiri.", "协调者把工作分给同时运行的线程，每个线程都有自己的上下文。", "協調者把工作分給同時執行的執行緒，每個都有自己的上下文。", "Координатор делит работу между потоками, которые идут одновременно, каждый со своим контекстом."],
+  ["Nome", "Name", "Nom", "Name", "Nome", "Nama", "名称", "名稱", "Название"],
+  ["Istruzioni", "Instructions", "Instructions", "Anweisungen", "Instruções", "Instruksi", "说明", "說明", "Инструкции"],
+  ["valgono per il coordinatore e per ogni thread", "for the coordinator and every thread", "pour le coordinateur et chaque fil", "für den Koordinator und jeden Thread", "para o coordenador e todas as threads", "untuk koordinator dan setiap thread", "适用于协调者和每个线程", "適用於協調者和每個執行緒", "для координатора и каждого потока"],
+  ["Crea", "Create", "Créer", "Erstellen", "Criar", "Buat", "创建", "建立", "Создать"],
+  ["Salva", "Save", "Enregistrer", "Speichern", "Salvar", "Simpan", "保存", "儲存", "Сохранить"],
+  ["Ferma", "Stop", "Arrêter", "Stoppen", "Parar", "Hentikan", "停止", "停止", "Остановить"],
+  ["Coordinatore", "Coordinator", "Coordinateur", "Koordinator", "Coordenador", "Koordinator", "协调者", "協調者", "Координатор"],
+  ["Coordina", "Coordinating", "Coordonne", "Koordiniert", "Coordenando", "Mengoordinasi", "协调中", "協調中", "Координирует"],
+  ["Nuovo thread", "New thread", "Nouveau fil", "Neuer Thread", "Nova thread", "Thread baru", "新建线程", "新增執行緒", "Новый поток"],
+  ["Di' al coordinatore cosa vuoi ottenere...", "Tell the coordinator what you want done...", "Dites au coordinateur ce que vous voulez obtenir...", "Sag dem Koordinator, was du erreichen willst...", "Diga ao coordenador o que você quer...", "Beri tahu koordinator apa yang Anda inginkan...", "告诉协调者你想完成什么...", "告訴協調者你想完成什麼...", "Скажите координатору, что нужно сделать..."],
+  ["Scrivi a questo thread...", "Message this thread...", "Écrire à ce fil...", "Nachricht an diesen Thread...", "Escreva para esta thread...", "Tulis ke thread ini...", "给此线程发消息...", "傳訊息給此執行緒...", "Написать в этот поток..."],
+  ["al lavoro", "working", "en cours", "arbeitet", "trabalhando", "bekerja", "工作中", "工作中", "работает"],
+  ["in coda", "queued", "en attente", "in der Warteschlange", "na fila", "dalam antrean", "排队中", "排隊中", "в очереди"],
+  ["finito", "finished", "terminé", "fertig", "concluído", "selesai", "已完成", "已完成", "готово"],
+  ["errore", "error", "erreur", "Fehler", "erro", "kesalahan", "错误", "錯誤", "ошибка"],
+  ["fermato", "stopped", "arrêté", "gestoppt", "parado", "dihentikan", "已停止", "已停止", "остановлен"],
+  ["da iniziare", "not started", "à commencer", "nicht begonnen", "não iniciado", "belum dimulai", "未开始", "尚未開始", "не начат"],
+  ["Avvia il thread", "Starts thread", "Lance le fil", "Startet Thread", "Inicia a thread", "Memulai thread", "启动线程", "啟動執行緒", "Запускает поток"],
+  ["Scrive al thread", "Messages thread", "Écrit au fil", "Schreibt an Thread", "Escreve para a thread", "Menulis ke thread", "给线程发消息", "傳訊息給執行緒", "Пишет в поток"],
+  ["Legge il thread", "Reads thread", "Lit le fil", "Liest Thread", "Lê a thread", "Membaca thread", "读取线程", "讀取執行緒", "Читает поток"],
+  ["Ferma il thread", "Stops thread", "Arrête le fil", "Stoppt Thread", "Para a thread", "Menghentikan thread", "停止线程", "停止執行緒", "Останавливает поток"],
+  ["Elenca i thread", "Lists the threads", "Liste les fils", "Listet die Threads auf", "Lista as threads", "Menampilkan daftar thread", "列出线程", "列出執行緒", "Перечисляет потоки"],
+  ["{0} messaggio in coda", "{0} message queued", "{0} message en attente", "{0} Nachricht wartet", "{0} mensagem na fila", "{0} pesan dalam antrean", "{0} 条消息排队中", "{0} 則訊息排隊中", "{0} сообщение в очереди"],
+  ["{0} messaggi in coda", "{0} messages queued", "{0} messages en attente", "{0} Nachrichten warten", "{0} mensagens na fila", "{0} pesan dalam antrean", "{0} 条消息排队中", "{0} 則訊息排隊中", "Сообщений в очереди: {0}"],
+  ["Elimino questo thread?", "Delete this thread?", "Supprimer ce fil ?", "Diesen Thread löschen?", "Excluir esta thread?", "Hapus thread ini?", "删除此线程？", "刪除此執行緒？", "Удалить этот поток?"],
+  ["Elimino il progetto con tutti i suoi thread?", "Delete the project and all its threads?", "Supprimer le projet et tous ses fils ?", "Das Projekt mit allen Threads löschen?", "Excluir o projeto e todas as suas threads?", "Hapus proyek beserta semua thread-nya?", "删除此项目及其所有线程？", "刪除此專案及其所有執行緒？", "Удалить проект со всеми его потоками?"],
+  ["Un progetto lavora con un modello di testo.", "A project works with a text model.", "Un projet fonctionne avec un modèle de texte.", "Ein Projekt arbeitet mit einem Textmodell.", "Um projeto funciona com um modelo de texto.", "Proyek bekerja dengan model teks.", "项目需要使用文本模型。", "專案需要使用文字模型。", "Проект работает с текстовой моделью."],
+  ["Consegna i risultati", "Hand over the results", "Remettre les résultats", "Ergebnisse übergeben", "Entregar os resultados", "Serahkan hasilnya", "交付结果", "交付結果", "Передать результаты"],
+  ["Spegni la skill", "Turn the skill off", "Désactiver la skill", "Skill ausschalten", "Desligar a skill", "Matikan skill", "关闭此技能", "關閉此技能", "Выключить навык"]])L.forEach((l,i)=>{I18N[l][it]??=w[i]})}
 let LANG=(()=>{const q=new URLSearchParams(location.search).get('lang');if(q&&LANGS[q])return q;if(ST.lang&&LANGS[ST.lang])return ST.lang;
   const n=(navigator.language||'en').toLowerCase();return Object.keys(LANGS).find(k=>k.toLowerCase()===n)||Object.keys(LANGS).find(k=>k.split('-')[0]===n.split('-')[0])||'en'})();
 let LOC=LOCS[LANG]||'en-US',DEC=(1.5).toLocaleString(LOC).replace(/\d/g,'')||'.';
@@ -1887,8 +1952,9 @@ async function refreshNow(){
   if(online&&!model&&MODELS.length===1)chooseModel(MODELS[0].id,true);
   try{WEBOK=!!(await jget('/web/status')).search}catch(e){WEBOK=false}
   renderConn();renderModelMenus();renderModelsPage();renderSystem();renderPlus();
+  if(online&&HEALTH.skills&&!SKILLS)jget('/v1/skills').then(j=>{SKILLS=j.data||[]},()=>{});
 }
-setInterval(()=>{if(!busy)refresh()},8000);
+setInterval(()=>{if(!RUNS.size)refresh()},8000);
 
 /* ================================================= model menus */
 const menu=$('#menu');
@@ -1917,7 +1983,7 @@ function setView(v){let sec=null;if(!document.getElementById('view-'+v)){const e
   app.dataset.view=v;
   $$('.view').forEach(s=>s.classList.toggle('is-active',s.id==='view-'+v));
   $$('.railbtn[data-view]').forEach(b=>{if(b.dataset.view===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-  $('#topTitle').textContent=v==='chat'?(cur?.title||'Nuova chat'):VIEW_TITLES[v];
+  $('#topTitle').textContent=v==='chat'?convTitle(cur):VIEW_TITLES[v];
   if(v!=='chat')app.dataset.preview='closed';
   if(v==='monitor')pollMonitor();if(v==='map')LM.full();if(v==='models'){loadModels();pollJobs()}if(v==='launch')lxEnter();if(v==='share')shEnter();if(v==='settings'&&appOn())renderSrv(true);
   if(v==='chat'){fit();setTimeout(()=>{M.x=home()},30)}
@@ -1948,7 +2014,28 @@ popToggle($('#exportBtn'),$('#exportPop'));popToggle($('#plusBtn'),$('#plusPop')
    time in colibri.local.convs.gone that removes every copy changed before it, so a merge does not bring it back. */
 function mergeConvs(mine,stored,gone){const at=new Map(),when=c=>c.u||c.t||0;for(const c of [...mine,...(Array.isArray(stored)?stored:[])]){if(!c||!c.id||gone[c.id]>=when(c))continue;const o=at.get(c.id);if(!o||when(c)>when(o))at.set(c.id,c)}return [...at.values()].sort((a,b)=>(b.t||0)-(a.t||0))}
 function goneConvs(){const g=load('colibri.local.convs.gone')||{},old=Date.now()-30*864e5;for(const k in g)if(!(g[k]>=old))delete g[k];return g}
-let CONVS=mergeConvs([],load('colibri.local.convs'),goneConvs()),cur=null,busy=false,stopFlag=false,abortCtl=null,phase='idle';
+let CONVS=mergeConvs([],load('colibri.local.convs'),goneConvs()),cur=null,busy=false;
+/* The answers in progress, by conversation id: a chat goes on while another one is open. `busy` is
+   the open conversation's; a run's attach() draws it live in the thread when it is the one shown. */
+const RUNS=new Map(),running=c=>!!c&&RUNS.has(c.id);
+const convById=id=>RUNS.get(id)?.conv||(cur&&cur.id===id?cur:CONVS.find(c=>c.id===id));
+/* the object a run writes into goes back in the list: a merge can have put the stored copy in its place */
+function adopt(c){const i=CONVS.findIndex(x=>x.id===c.id);if(i<0)CONVS.unshift(c);else CONVS[i]=c}
+function runStart(c){const R={conv:c,ctl:new AbortController(),stopped:false,dropped:false,holds:false,pill:null,phase:()=>'gen'};RUNS.set(c.id,R);delete c.state;return R}
+function runEnd(R,a){const c=R.conv;RUNS.delete(c.id);if(!RUNS.size)LM.end();
+  if(!R.dropped){c.state=a.finish==='error'?'error':a.finish==='aborted'?'stopped':'done';if(cur!==c)c.unseen=true;c.u=Date.now();adopt(c);saveConvs()}
+  if(cur===c){renderThread();if(stick)toBottom();else updateJump()}showRun();renderConvList()}
+/* the send button, the hint and the pill follow the open conversation */
+function showRun(){busy=running(cur);const R=busy&&RUNS.get(cur.id);
+  $('#hintText').textContent=busy?'Esc per fermare':'Invio per inviare · Shift+Invio per andare a capo';
+  if(R&&R.pill)setPill(...R.pill);else if(!busy)setPill('idle','Pronto');
+  ta.placeholder=cur?.kind==='project'?'Di\' al coordinatore cosa vuoi ottenere...':cur?.kind==='thread'?'Scrivi a questo thread...':'Scrivi un messaggio...';
+  renderProj();fit()}
+function openConv(c){cur=c;delete c.unseen;setView('chat');app.dataset.preview='closed';renderThread();toBottom();showRun();renderConvList()}
+/* deleted here and in every tab; an answer being written into one stops */
+function dropConvs(ids){const g=goneConvs();for(const id of ids){g[id]=Date.now();const R=RUNS.get(id);if(R){R.dropped=true;R.ctl.abort()}}
+  save('colibri.local.convs.gone',g);const up=cur&&ids.includes(cur.id)?projOf(cur):null,was=cur&&ids.includes(cur.id);
+  CONVS=CONVS.filter(c=>!ids.includes(c.id));saveConvs();if(was){if(up&&!ids.includes(up.id))openConv(up);else newConv()}renderConvList();renderProj()}
 const ta=$('#prompt'),send=$('#send'),thread=$('#thread'),stage=$('#stage'),chips=$('#cchips');
 /* The browser keeps a few MB for the conversations. When the list does not fit, the stored copy
    loses as little as possible: first pictures, one at a time, the oldest first (the oldest
@@ -1987,23 +2074,32 @@ function noteLost(level){if(!level||level<=(noteLost.level||0))return;noteLost.l
   n.hidden=false}
 $('#lostNote button').onclick=()=>{$('#lostNote').hidden=true};
 function lostPic(){return `<div class="imglost"><svg class="ic ic--sm"><use href="#i-image"/></svg>${esc(tr('Immagine non più salvata in questo browser'))}</div>`}
-function newConv(){cur={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:'Nuova chat',t:Date.now(),messages:[]};renderThread();renderConvList();$('#topTitle').textContent='Nuova chat';app.dataset.preview='closed'}
+function newConv(){cur={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:'Nuova chat',t:Date.now(),messages:[]};renderThread();renderConvList();$('#topTitle').textContent='Nuova chat';app.dataset.preview='closed';showRun()}
 function dayLabel(t){const d=new Date(t),n=new Date();const a=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime();if(t>=a)return 'Oggi';if(t>=a-864e5)return 'Ieri';return 'Prima'}
 function renderConvList(){const q=($('#navSearch').value||'').toLowerCase();let html='',last='';
   const list=[...(cur&&!CONVS.includes(cur)?[cur]:[]),...CONVS].filter(c=>!q||c.title.toLowerCase().includes(q)||c.messages.some(m=>(m.content||'').toLowerCase().includes(q)));
-  for(const c of list){const g=dayLabel(c.t);if(g!==last){html+=`<div class="navlabel">${g}</div>`;last=g}
+  const row=(c,cls,pre,small)=>`<div class="navsession ${cls} ${c.id===cur?.id?'is-current':''} ${c.unseen?'is-new':''}" data-id="${c.id}" tabindex="0">${pre}<span class="navname">${esc(c.title)}</span><small>${small}</small>${CONVS.some(x=>x.id===c.id)?`<button class="convdel" title="Elimina" aria-label="Elimina" data-del="${c.id}">×</button>`:''}</div>`;
+  const dot=c=>`<i class="tdot" data-dot="${c.id}" data-s="${stateOf(c)}"></i>`,hit=new Set(list.map(c=>c.id)),here=projOf(cur);
+  const projs=CONVS.filter(c=>c.kind==='project'),kids=new Set();
+  for(const p of projs){const ts=threadsOf(p);ts.forEach(t=>kids.add(t.id));const found=ts.filter(t=>hit.has(t.id));if(!hit.has(p.id)&&!found.length)continue;
+    if(!html)html='<div class="navlabel">Progetti</div>';
+    html+=row(p,'navproj',running(p)?dot(p):'<svg class="ic ic--sm"><use href="#i-folder"/></svg>',ts.length||'');
+    if(q||here?.id===p.id||ts.some(running))for(const t of q?found:ts)html+=row(t,'navthread',dot(t),'t'+t.n)}
+  for(const c of list){if(c.kind==='project'||kids.has(c.id))continue;const g=dayLabel(c.t);if(g!==last){html+=`<div class="navlabel">${g}</div>`;last=g}
     const time=new Date(c.t).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'});
-    html+=`<div class="navsession ${c===cur?'is-current':''}" data-id="${c.id}"><span>${esc(c.title)}</span><small>${g==='Prima'?new Date(c.t).toLocaleDateString(LOC):time}</small>${CONVS.includes(c)?`<button class="convdel" title="Elimina" data-del="${c.id}">×</button>`:''}</div>`}
+    html+=row(c,'',running(c)?dot(c):'',g==='Prima'?new Date(c.t).toLocaleDateString(LOC):time)}
   $('#convList').innerHTML=html||'<div class="navlabel">Nessuna conversazione</div>'}
 /* another tab saved: its conversations join this list; the one open here follows its newer copy unless it is being written */
 addEventListener('storage',e=>{if(e.key!=='colibri.local.convs'&&e.key!=='colibri.local.convs.gone')return;
   const open=cur&&CONVS.includes(cur);CONVS=mergeConvs(CONVS,load('colibri.local.convs'),goneConvs());
   if(open){const n=CONVS.find(c=>c.id===cur.id);if(busy&&n!==cur){if(n)CONVS[CONVS.indexOf(n)]=cur;else CONVS.unshift(cur)}else if(n&&n!==cur){cur=n;renderThread()}}
-  renderConvList()});
-$('#convList').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){e.stopPropagation();if(busy)return;const g=goneConvs();g[d.dataset.del]=Date.now();save('colibri.local.convs.gone',g);CONVS=CONVS.filter(c=>c.id!==d.dataset.del);saveConvs();if(cur&&cur.id===d.dataset.del)newConv();renderConvList();return}
-  const s=e.target.closest('.navsession');if(!s||busy)return;const c=CONVS.find(x=>x.id===s.dataset.id);if(!c)return;cur=c;setView('chat');app.dataset.preview='closed';renderThread();renderConvList();$('#topTitle').textContent=c.title});
+  renderConvList();renderProj()});
+$('#convList').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('navsession'))e.target.click()});
+$('#convList').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){e.stopPropagation();const c=convById(d.dataset.del);if(!c)return;
+    if(c.kind==='project')return dropProj(c);if(c.kind==='thread'&&!confirm(tr('Elimino questo thread?')))return;dropConvs([c.id]);return}
+  const s=e.target.closest('.navsession');if(!s)return;const c=convById(s.dataset.id);if(c)openConv(c)});
 $('#navSearch').addEventListener('input',renderConvList);
-$('#newChat').onclick=()=>{if(busy)return;setView('chat');chips.innerHTML='';pending=[];pdocs=[];dchips.innerHTML='';newConv();act('flap')};
+$('#newChat').onclick=()=>{setView('chat');chips.innerHTML='';pending=[];pdocs=[];dchips.innerHTML='';newConv();act('flap')};
 
 /* ================================================= math: LaTeX to MathML, drawn by the browser itself
    Models write math as LaTeX. Each formula is cut out of the text before the markdown escapes it,
@@ -2399,7 +2495,7 @@ async function runWebTool(c,a,signal){let args={};try{args=JSON.parse(c.args||'{
     return `[${n}] ${d.title||''}\n${d.url}\n\n${d.text}${d.truncated?'\n[text cut]':''}`}
   catch(e){if(signal.aborted)throw e;step.state='err';step.err=String(e.message||e);return `Error: ${step.err}`}}
 function stepsHTML(a){if(!a.steps||!a.steps.length)return '';
-  return `<div class="wsteps">${a.steps.map(s=>`<div class="wstep is-${s.state}"><svg class="ic ic--sm"><use href="#${s.kind==='open'?'i-link':'i-search'}"/></svg><span>${s.kind==='open'?'Legge':'Cerca'} <b>${esc(s.kind==='open'?(s.title||host(s.url)||s.url):s.q)}</b></span><small>${s.state==='run'?'<span class="dots"><i></i><i></i><i></i></span>':s.state==='err'?esc(s.err):s.kind==='search'?`${s.results.length} risultati`:`[${s.results[0]}]`}</small></div>`).join('')}</div>`}
+  return `<div class="wsteps">${a.steps.map(s=>s.kind==='thread'?threadStep(s):`<div class="wstep is-${s.state}"><svg class="ic ic--sm"><use href="#${s.kind==='open'?'i-link':'i-search'}"/></svg><span>${s.kind==='open'?'Legge':'Cerca'} <b>${esc(s.kind==='open'?(s.title||host(s.url)||s.url):s.q)}</b></span><small>${s.state==='run'?'<span class="dots"><i></i><i></i><i></i></span>':s.state==='err'?esc(s.err):s.kind==='search'?`${s.results.length} risultati`:`[${s.results[0]}]`}</small></div>`).join('')}</div>`}
 function sourcesHTML(a){if(!a.sources||!a.sources.length)return '';
   return `<details class="wsrc"><summary><svg class="ic ic--sm"><use href="#i-link"/></svg>Fonti · ${a.sources.length}<svg class="ic ic--sm chev"><use href="#i-chev"/></svg></summary><ol>${a.sources.map(x=>`<li><a href="${esc(webUrl(x.url))}" target="_blank" rel="noopener">${esc(x.title||x.url)}</a><small>${esc(host(x.url))}</small></li>`).join('')}</ol></details>`}
 /* [1] or [1, 3] in the answer: a link to that source, when the turn has sources */
@@ -2418,7 +2514,6 @@ function asstInner(msg,last,live){const arts=[];let h='';CITE=msg.sources||null;
   if(msg.image){const f=msg.imageInfo||{},png=PNGS.get(msg),bits=[];if(f.width&&f.height)bits.push(f.width+'×'+f.height);if(f.seed!=null)bits.push('seed '+f.seed);if(f.steps)bits.push(f.steps+' '+tr('passi'));if(f.secs)bits.push(fmt(f.secs)+' s');
     h+=`<figure class="genimg"><img src="${esc(msg.image)}" alt="${esc(tr('Immagine generata'))}"><figcaption>${bits.map(esc).join(' · ')}<a href="${esc(png||msg.image)}" download="colibri-${f.seed!=null?esc(String(f.seed)):'image'}.${png?'png':'jpg'}">${tr('Scarica')}</a></figcaption></figure>`}
   if(msg.imageLost)h+=lostPic();
-  if(live&&!msg.content&&!msg.reasoning)h+=`<div class="status-line"><span class="dots"><i></i><i></i><i></i></span>${phase==='queued'?'In coda':'Legge il prompt'}</div>`;
   h+=`<div class="md">${md(msg.content||'',arts)}${live&&msg.content?'<span class="caret"></span>':''}</div>`;
   arts.forEach((code,k)=>{h+=`<div class="artifact-card"><span class="filetag">HTML</span><span class="artifact-card__text"><b>pagina${arts.length>1?'-'+(k+1):''}.html</b><small>${nf(Math.round(code.length/102.4)/10)} KB</small></span><button class="openbtn" data-art="${k}">Apri</button></div>`});
   if(msg.finish==='length')h+=`<span class="trunc" title="La risposta ha raggiunto la fine del contesto del modello (o il limite che hai messo nelle impostazioni) ed è stata tagliata: Continua la riprende da dove si è fermata.">Troncato</span>`;
@@ -2428,7 +2523,7 @@ function asstInner(msg,last,live){const arts=[];let h='';CITE=msg.sources||null;
   h+=sourcesHTML(msg);
   if(!live)h+=actionsHTML(last)+statsHTML(msg.stats);
   CITE=null;return {html:h,arts}}
-function liveView(node,a){
+function liveView(node,a,phase){
   node.classList.add('live');node.innerHTML=`<div class="lv-comp"></div><details class="thinking" hidden><summary><svg class="ic ic--sm"><use href="#i-bulb"/></svg><span class="tlabel">Sta ragionando</span><small class="tcount"></small><svg class="ic ic--sm chev"><use href="#i-chev"/></svg></summary><div class="thinking__body"></div></details><div class="lv-steps"></div><div class="status-line"></div><div class="md"></div>`;
   const stepsEl=node.querySelector('.lv-steps');let stepsWas='';
   const comp=node.querySelector('.lv-comp'),det=node.querySelector('details'),body=det.querySelector('.thinking__body'),status=node.querySelector('.status-line'),paintMd=liveMd(node.querySelector('.md'));
@@ -2438,7 +2533,7 @@ function liveView(node,a){
     if(a.reasoning){det.hidden=false;const follow=body.scrollHeight-body.scrollTop-body.clientHeight<28;if(!selIn(body)){body.innerHTML=mdBlock(a.reasoning);if(follow)body.scrollTop=body.scrollHeight;}
       det.querySelector('.tlabel').textContent=a.content?'Ragionamento':'Sta ragionando';det.querySelector('.tcount').textContent=`${nf(a.reasoning.length)} caratteri`}
     const sh=stepsHTML(a);if(sh!==stepsWas){stepsEl.innerHTML=sh;stepsWas=sh}
-    status.hidden=!!(a.content||a.reasoning||(a.steps&&a.steps.length));if(!status.hidden)status.innerHTML=`<span class="dots"><i></i><i></i><i></i></span>${phase==='queued'?'In coda':'Legge il prompt'}`;
+    status.hidden=!!(a.content||a.reasoning||(a.steps&&a.steps.length));if(!status.hidden)status.innerHTML=`<span class="dots"><i></i><i></i><i></i></span>${phase()==='queued'?'In coda':'Legge il prompt'}`;
     CITE=a.sources||null;paintMd(a.content||'');CITE=null}}}
 /* Open or closed is the user's: a click is remembered on the message, and the
    last choice made while it was thinking becomes the default for the next ones.
@@ -2448,13 +2543,15 @@ thread.addEventListener('toggle',e=>{const det=e.target;if(!det.classList||!det.
   const auto=live?ST.thinkOpenLive:false;if(msg.thinkOpen===undefined&&det.open===auto)return;
   msg.thinkOpen=det.open;if(live){ST.thinkOpenLive=det.open;saveST()}else saveConvs()},true);
 function msgNode(msg,i){const n=document.createElement('div');
-  if(msg.role==='user'){n.className='msg-user';n.innerHTML=((msg.docs||[]).length?'<div class="msgdocs">'+msg.docs.map(d=>`<span class="msgdoc" title="${esc(docLabel(d))}"><svg class="ic ic--xs"><use href="#i-file"/></svg>${esc(d.name)}</span>`).join('')+'</div>':'')+lostPic().repeat(msg.imagesLost||0)+(msg.images||[]).map(s=>`<img class="msgimg" src="${s}" alt="Immagine allegata">`).join('')+esc(msg.content||'')}
+  if(msg.role==='user'&&msg.reports&&!msg.content){n.className='msg-report';n.innerHTML=reportsHTML(msg)}
+  else if(msg.role==='user'){n.className='msg-user';n.innerHTML=((msg.docs||[]).length?'<div class="msgdocs">'+msg.docs.map(d=>`<span class="msgdoc" title="${esc(docLabel(d))}"><svg class="ic ic--xs"><use href="#i-file"/></svg>${esc(d.name)}</span>`).join('')+'</div>':'')+lostPic().repeat(msg.imagesLost||0)+(msg.images||[]).map(s=>`<img class="msgimg" src="${s}" alt="Immagine allegata">`).join('')+esc(msg.content||'')}
   else{n.className='msg-asst';const r=asstInner(msg,i===cur.messages.length-1,false);n.innerHTML=r.html;n._arts=r.arts}
   n.dataset.i=i;return n}
-function renderThread(){thread.innerHTML='';cur.messages.forEach((m,i)=>thread.appendChild(msgNode(m,i)));app.dataset.chat=cur.messages.length?'on':'off';renderMeta()}
+function renderThread(){thread.innerHTML='';cur.messages.forEach((m,i)=>thread.appendChild(msgNode(m,i)));app.dataset.chat=cur.messages.length?'on':'off';renderMeta();const R=RUNS.get(cur.id);if(R&&R.attach)R.attach()}
 function renderMeta(){const a=[...(cur?.messages||[])].reverse().find(m=>m.role==='assistant'&&m.stats);const s=a?.stats;
   const pps=s?(s.pps!==undefined?s.pps:(s.prompt!=null&&s.ttft>0?s.prompt/s.ttft:null)):null;
   $('#topMeta').innerHTML=s?`<span><b>${nf((s.prompt||0)+(s.out||0))}</b> token</span>${pps?`<span><b>${fmt(pps)}</b> pp/s</span>`:''}<span><b>${s.tps?(s.approx?'~':'')+fmt(s.tps):'-'}</b> tg/s</span><span>slot <b>${ST.slot}</b></span>`:''}
+document.addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(!o)return;const c=convById(o.dataset.open);if(c)openConv(c)});
 thread.addEventListener('click',e=>{const cc=e.target.closest('[data-copycode]');if(cc){try{navigator.clipboard.writeText(cc.closest('.codeblock').querySelector('code').textContent)}catch(_){}cc.textContent=tr('Copiato');setTimeout(()=>cc.textContent=tr('Copia'),1200);return}
   const art=e.target.closest('[data-art]');if(art){openPanel('preview',art.closest('.msg-asst')._arts[+art.dataset.art]);return}
   const b=e.target.closest('[data-act]');if(!b||busy)return;const node=b.closest('.msg-asst'),i=+node.dataset.i,msg=cur.messages[i];
@@ -2504,7 +2601,7 @@ fileIn.onchange=()=>{const files=[...fileIn.files];fileIn.value='';addPictures(f
 let pdocs=[];
 const dchips=document.createElement('div');dchips.className='composer-chips';dchips.id='dchips';chips.parentNode.insertBefore(dchips,chips);
 const docIn=document.createElement('input');docIn.type='file';docIn.multiple=true;docIn.hidden=true;
-docIn.accept='.pdf,.docx,.odt,.pptx,.txt,.md,.markdown,.csv,.tsv,.json,.jsonl,.html,.htm,.xml,.log,.yaml,.yml,.toml,.ini,.py,.js,.ts,.c,.h,.cpp,.java,.go,.rs,.sh,.sql,.tex,.rst,.srt,text/*';
+docIn.accept='.pdf,.docx,.odt,.pptx,.xlsx,.ods,.odp,.epub,.rtf,.txt,.md,.markdown,.csv,.tsv,.json,.jsonl,.html,.htm,.xml,.log,.yaml,.yml,.toml,.ini,.py,.js,.ts,.c,.h,.cpp,.java,.go,.rs,.sh,.sql,.tex,.rst,.srt,text/*';
 document.body.appendChild(docIn);
 $('#plusPop [data-k=attach]').insertAdjacentHTML('afterend','<button data-k="doc"><svg class="ic ic--sm"><use href="#i-file"/></svg>Allega un documento<small>PDF, Word, testo</small></button>');
 function docTok(n){return Math.round(n/3.6)}
@@ -2538,32 +2635,39 @@ $('#modeOff').onclick=()=>{app.dataset.mode='text'};
 
 /* ================================================= streaming chat */
 /* a hidden box (another page is open when an answer ends) measures 0: it then keeps the CSS height, and is fitted again when the chat shows */
-function fit(){send.classList.toggle('ready',!busy&&(ta.value.trim().length>0||pending.length>0||pdocs.some(d=>d.ready)));
+function fit(){const queue=busy&&!!cur?.kind&&!!ta.value.trim(),halt=busy&&!queue;   /* a project's conversation takes a message while it works */
+  send.classList.toggle('stop',halt);$('#sendIcon').setAttribute('href',halt?'#i-stop':'#i-up');send.title=halt?'Ferma':'Invia';
+  send.classList.toggle('ready',queue||!busy&&(ta.value.trim().length>0||pending.length>0||pdocs.some(d=>d.ready)));
   if(!ta.getClientRects().length){ta.style.height='';return}
   ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,200)+'px'}
 ta.addEventListener('input',()=>{fit();lastInput=performance.now();if(!busy&&M.mode==='idle')M.face=-1});
 function setPill(s,text){$('#pill').dataset.s=s;$('#pillText').textContent=text}
 /* a user turn with documents: their text first, each with its name, then what the user wrote */
-function msgText(m){if(!m.docs||!m.docs.length)return m.content||'';
+function msgText(m){if(m.reports)return reportText(m)+(m.content||m.docs?.length?'\n\n---\n\n'+msgText({...m,reports:null}):'');
+  if(!m.docs||!m.docs.length)return m.content||'';
   return m.docs.map(d=>'Attached document "'+d.name+'"'+(d.pages?' ('+d.pages+(d.pages===1?' page':' pages')+')':'')+':\n\n'+(d.text||'(no text: the pages are attached as images)')).join('\n\n---\n\n')+'\n\n---\n\n'+(m.content||'')}
 /* pictures the browser could not keep: the model is told they were there */
 function apiMsg(m){const t=(m.imagesLost?`[${m.imagesLost===1?'A picture attached here is':m.imagesLost+' pictures attached here are'} no longer available.]\n\n`:'')+msgText(m);const base={role:m.role,content:m.images&&m.images.length&&readsImages()?[...(t?[{type:'text',text:t}]:[]),...m.images.map(u=>({type:'image_url',image_url:{url:u}}))]:t};
   if(m.role==='assistant'&&m.reasoning&&m.reasoning.trim())base.reasoning_content=m.reasoning;return base}
-async function submit(){let v=ta.value.trim();if((!v&&!pending.length&&!pdocs.length)||busy)return;
+async function submit(){let v=ta.value.trim();if(!v&&!pending.length&&!pdocs.length)return;
+  if(busy){if(cur.kind&&v&&!pending.length&&!pdocs.length){(cur.queue||(cur.queue=[])).push(v);ta.value='';fit();renderProj()}return}
+  v=takeSkill(v);if(!v&&!pending.length&&!pdocs.length){ta.value='';fit();return}
   const bm=/^\/benchmark(\s+full)?$/i.exec(v);if(bm){ta.value='';fit();benchmark(!!bm[1]);return}
   if(readingPictures){say('Sto leggendo...');return}
   if(pdocs.some(d=>!d.ready)){say('Sto ancora leggendo il documento.',2600);return}
   const docs=pdocs.map(d=>({name:d.name,pages:d.pages,text:d.text})),docImgs=readsImages()?pdocs.flatMap(d=>d.images):[];
   if(docs.length&&!v)v=tr('Leggi il documento e dimmi di cosa parla.');
   const um={role:'user',content:v,images:pending.concat(docImgs)};if(docs.length)um.docs=docs;
+  if(drawsImages()&&cur?.kind){say('Un progetto lavora con un modello di testo.',3000);return}
   if(drawsImages()&&!validImageTurn(um))return;
   if(pending.length&&!pictureMode()){pending=[];chips.innerHTML='';fit();run(async t=>{setAnim('stand');say('Questo modello non legge immagini.',2600);await wait(2400,t)});return}
   if(!online){run(async t=>{setAnim('stand');say('Il motore non risponde: guarda in Impostazioni.',3200);await wait(2600,t)});return}
   if(!model){run(async t=>{M.face=-1;setAnim('stand');say('Prima scegli un modello qui sopra.',3000);await wait(2600,t)});$('#pickerBtn').classList.remove('nudge');void $('#pickerBtn').offsetWidth;$('#pickerBtn').classList.add('nudge');return}
   if(!cur)newConv();
   if(!CONVS.includes(cur)){const tt=docs.length?docs[0].name:(v||'Immagine');cur.title=tt.length>42?tt.slice(0,40)+'...':tt;cur.t=Date.now();CONVS.unshift(cur)}
+  if(cur.kind)projSend(cur,um);
   cur.messages.push(um);pending=[];chips.innerHTML='';pdocs=[];dchips.innerHTML='';ta.value='';fit();
-  $('#topTitle').textContent=cur.title;renderConvList();if(drawsImages())await imageTurn(um);else await generate(false)}
+  $('#topTitle').textContent=convTitle(cur);renderConvList();if(drawsImages())await imageTurn(um);else await generate(false)}
 /* The page follows the answer only while the reader stays at the bottom: a scroll up
    (wheel, keys, scrollbar, touch) lets go, coming back to the bottom takes it again. */
 let stick=true,lastTop=0;
@@ -2592,10 +2696,9 @@ function validImageTurn(u){
   if(!(u.content||'').trim()){say('Descrivi la modifica da fare.');return false}
   return true}
 async function imageTurn(u){
-  busy=true;stopFlag=false;const ctl=new AbortController();abortCtl=ctl;
-  const a={role:'assistant',content:'',reasoning:'',drawing:true};cur.messages.push(a);renderThread();toBottom();
-  send.classList.add('stop');$('#sendIcon').setAttribute('href','#i-stop');$('#hintText').textContent='Esc per fermare';
-  phase='gen';setPill('tool','Disegna');const t=begin('work');setAnim('read');LM.begin();const t0=performance.now();
+  const conv=cur,R=runStart(conv),ctl=R.ctl;
+  const a={role:'assistant',content:'',reasoning:'',drawing:true};conv.messages.push(a);R.pill=['tool','Disegna'];renderThread();toBottom();showRun();
+  const t=begin('work');setAnim('read');LM.begin();const t0=performance.now();
   const image=u.images?.[0],body={model,prompt:u.content,n:1,response_format:'b64_json'};if(image)body.image=image;
   try{const r=await fetch(url(image?'/v1/images/edits':'/v1/images/generations'),{method:'POST',headers:H(),body:JSON.stringify(body),signal:ctl.signal});
     if(!r.ok)throw new Error(await errText(r));
@@ -2603,51 +2706,60 @@ async function imageTurn(u){
     const png='data:image/png;base64,'+b64,c=j.colibri||{};
     a.image=await toJpeg(png);PNGS.set(a,png);
     a.imageInfo={width:c.width||null,height:c.height||null,seed:c.seed??null,steps:c.steps||null,secs:(performance.now()-t0)/1000};a.finish='stop'}
-  catch(e){if(ctl.signal.aborted||stopFlag)a.finish='aborted';else{a.finish='error';a.error='Errore: '+(e.message||e)}}
-  delete a.drawing;busy=false;phase=a.finish==='error'?'error':'idle';abortCtl=null;LM.end();
-  saveConvs();renderThread();renderConvList();if(stick)toBottom();else updateJump();
-  send.classList.remove('stop');$('#sendIcon').setAttribute('href','#i-up');$('#hintText').textContent='Invio per inviare · Shift+Invio per andare a capo';fit();
+  catch(e){if(ctl.signal.aborted)a.finish='aborted';else{a.finish='error';a.error='Errore: '+(e.message||e)}}
+  delete a.drawing;runEnd(R,a);runMood(conv,a,t)}
+/* how a run ended, on the pill and the mascot, when its conversation is the open one */
+function runMood(conv,a,t){
+  if(cur!==conv||running(conv)){if(M.token===t)idle();return}
   if(a.finish==='error'){setPill('idle','Errore');run(async t2=>{setAnim('lie');say('Qualcosa non va: guarda il messaggio.',2600);await wait(2600,t2)})}
   else if(a.finish==='aborted'){setPill('idle','Fermato');run(async t2=>{setAnim('lie');await wait(1800,t2)})}
   else{setPill('idle','Pronto');run(t2=>A.cheer(t2))}}
-async function generate(cont){
-  busy=true;stopFlag=false;const ctl=new AbortController();abortCtl=ctl;
-  let a;if(cont){a=cur.messages[cur.messages.length-1];
+async function generate(cont,conv=cur){
+  let phase='reading';const R=runStart(conv),ctl=R.ctl,shown=()=>cur===conv,kind=conv.kind;R.phase=()=>phase;
+  const setPhase=(p,s,text)=>{phase=p;R.pill=[s,text];if(shown())setPill(s,text);paintDots()};
+  let a;if(cont){a=conv.messages[conv.messages.length-1];
     /* the server resumes from exactly these bytes and refuses trailing whitespace */
     a.content=(a.content||'').replace(/\s+$/,'');a.reasoning=(a.reasoning||'').replace(/\s+$/,'');
-    if(!a.content&&!a.reasoning){cur.messages.pop();cont=false}}
-  const prev=cont?a?.stats:[...cur.messages].reverse().find(m=>m.role==='assistant'&&m.stats)?.stats;
-  if(!cont){a={role:'assistant',content:'',reasoning:''};cur.messages.push(a)}
-  delete a.finish;delete a.error;renderThread();const node=thread.lastElementChild;
-  send.classList.add('stop');$('#sendIcon').setAttribute('href','#i-stop');$('#hintText').textContent='Esc per fermare';
-  const scroll=()=>{if(stick)stage.scrollTop=stage.scrollHeight;updateJump()};toBottom();
-  phase='reading';setPill('reading','Legge il prompt');const t=begin('work');setAnim('read');LM.begin();
-  const lv=liveView(node,a);let raf=0;const paint=()=>{raf=0;lv.update();scroll()};const repaint=()=>{if(!raf)raf=requestAnimationFrame(paint)};paint();
+    if(!a.content&&!a.reasoning){conv.messages.pop();cont=false}}
+  const prev=cont?a?.stats:[...conv.messages].reverse().find(m=>m.role==='assistant'&&m.stats)?.stats;
+  if(!cont){a={role:'assistant',content:'',reasoning:''};conv.messages.push(a)}
+  delete a.finish;delete a.error;
+  const scroll=()=>{if(stick)stage.scrollTop=stage.scrollHeight;updateJump()};
+  let lv=null,raf=0,t=-1;const paint=()=>{raf=0;if(lv&&shown()){lv.update();scroll()}},repaint=()=>{if(!raf&&shown())raf=requestAnimationFrame(paint)};
+  R.attach=()=>{lv=liveView(thread.lastElementChild,a,R.phase);paint()};
+  setPhase('reading','reading','Legge il prompt');LM.begin();
+  if(shown()){renderThread();showRun();toBottom();t=begin('work');setAnim('read')}renderConvList();
   const t0=performance.now();let tFirst=0,finish=null,usage=null,gotContent=false,gotReason=false,nTok=0;
-  const liveMeta=()=>{const now=performance.now(),el=tFirst?(now-tFirst)/1000:0,tps=el>.5&&nTok>1?(nTok-1)/el:0;
+  const liveMeta=()=>{if(!shown())return;const now=performance.now(),el=tFirst?(now-tFirst)/1000:0,tps=el>.5&&nTok>1?(nTok-1)/el:0;
     $('#topMeta').innerHTML=tFirst?`<span title="Stima dal vivo: conta i pezzi di testo arrivati. A fine risposta il conto esatto del server."><b>~${nf(nTok)}</b> token scritti</span><span><b>${tps?'~'+fmt(tps):'-'}</b> tg/s</span><span>slot <b>${ST.slot}</b></span>`
       :`<span>legge il prompt · <b>${fmt((now-t0)/1000)} s</b></span><span>slot <b>${ST.slot}</b></span>`};
-  liveMeta();const metaTimer=setInterval(()=>{liveMeta();OWN={started:t0,first:tFirst,tokens:nTok}},250);
+  liveMeta();const metaTimer=setInterval(()=>{liveMeta();if(shown())OWN={started:t0,first:tFirst,tokens:nTok}},250);
   /* A turn that ended with no answer text (stopped or failed while reasoning) is not sent
      back: a past turn that is all reasoning and no answer is a shape the model never saw,
      and it answers it by thinking out loud in the reply. The turn being continued is kept. */
-  const hist=(cont?cur.messages:cur.messages.slice(0,-1)).filter((m,k,arr)=>!(m.role==='assistant'&&!(m.content||'').trim()&&!(cont&&k===arr.length-1)));
+  const hist=(cont?conv.messages:conv.messages.slice(0,-1)).filter((m,k,arr)=>!(m.role==='assistant'&&!(m.content||'').trim()&&!m.trace&&!(cont&&k===arr.length-1)));
   /* Web search: the model gets two tools; each round it calls them, the page runs the calls
      against /web/*, sends the results back as tool messages, and the model goes on. The tools
      stay in every request: they are rendered at the top of the prompt, and dropping them (or
      tool_choice "none", which drops them too) would change the prompt from its first token,
      and the server would read it all again. Past WEB_ROUNDS a call gets "no more searches"
      as its result instead. Not on a continued turn. */
-  const webOn=!!(ST.web&&WEBOK&&!cont);const msgs=hist.map(apiMsg);
-  if(webOn){msgs.unshift({role:'system',content:webSystem()});a.steps=[];a.sources=[]}
+  const webOn=!!(ST.web&&WEBOK&&!cont),proj=projOf(conv),msgs=hist.flatMap(apiTurn);
+  const tools=cont?[]:[...(kind==='project'?PROJ_TOOLS:[]),...(webOn?WEB_TOOLS:[])],rounds=kind?PROJ_ROUNDS:WEB_ROUNDS;
+  const system=[proj?projSystem(conv,proj):'',webOn?webSystem():''].filter(Boolean).join('\n\n');
+  if(system)msgs.unshift({role:'system',content:system});if(tools.length){a.steps=[];a.sources=[]}
   const body={model,messages:msgs,temperature:ST.temp,enable_thinking:!!ST.reason,stream:true,stream_options:{include_usage:true}};
   if(ST.maxTok)body.max_completion_tokens=ST.maxTok;
-  if(HEALTH&&HEALTH.kv_slots>1)body.cache_slot=ST.slot;if(HEALTH&&HEALTH.context_compaction)body.context_compaction='auto';
-  let outTot=0,sawUsage=false;
+  if(HEALTH&&HEALTH.kv_slots>1&&!kind)body.cache_slot=ST.slot;   /* a project's threads: the gateway gives each a slot of its own */
+  if(HEALTH?.skills&&conv.skills?.length)body.skills=conv.skills;
+  if(HEALTH&&HEALTH.context_compaction)body.context_compaction='auto';
+  /* a turn with calls keeps apart what came after them (apiTurn): the answer, whole or cut short */
+  let outTot=0,sawUsage=false,roundText='',roundReason='';const keepLast=()=>{if(a.trace){a.last=(cont?(a.last||'').trimEnd():'')+roundText;a.lastReason=(cont&&a.lastReason||'')+roundReason}};
   try{for(let round=0;;round++){
-    const useTools=webOn;if(useTools){body.tools=WEB_TOOLS;body.tool_choice='auto'}
-    const calls=[];let roundText='',roundReason='';finish=null;usage=null;
+    const useTools=tools.length>0;if(useTools){body.tools=tools;body.tool_choice='auto'}
+    const calls=[];roundText=roundReason='';finish=null;usage=null;
     if(round&&a.reasoning&&!a.reasoning.endsWith('\n\n'))a.reasoning+='\n\n';
+    if(kind){if(!engFree(R))setPhase('queued','reading','In coda');repaint();await engTake(R);if(phase==='queued')setPhase('reading','reading','Legge il prompt');repaint()}
     const r=await fetch(url('/v1/chat/completions'),{method:'POST',headers:H(),body:JSON.stringify(body),signal:ctl.signal});
     if(!r.ok)throw new Error(await errText(r));
     const qw=r.headers.get('x-colibri-queue-wait-ms');if(qw&&+qw>500){phase='queued'}
@@ -2667,43 +2779,159 @@ async function generate(cont){
         if(ev.compaction)a.compaction=ev.compaction;if(ev.usage)usage=ev.usage;
         const ch=ev.choices&&ev.choices[0];if(!ch)continue;const dl=ch.delta||{};
         if(dl.tool_calls)for(const tc of dl.tool_calls){const i=tc.index??calls.length,c=calls[i]||(calls[i]={id:'',name:'',args:''});if(tc.id)c.id=tc.id;if(tc.function?.name)c.name+=tc.function.name;if(tc.function?.arguments)c.args+=tc.function.arguments}
-        if(dl.reasoning_content){if(!tFirst)tFirst=performance.now();nTok++;roundReason+=dl.reasoning_content;a.reasoning=(a.reasoning||'')+dl.reasoning_content;if(!gotReason){gotReason=true;phase='gen';setPill('tool','Ragiona');if(M.token===t)setAnim('lean')}repaint()}
-        if(dl.content){if(!tFirst)tFirst=performance.now();nTok++;roundText+=dl.content;a.content+=dl.content;if(!gotContent){gotContent=true;phase='gen';setPill('gen','Scrive');if(M.token===t){setAnim(['fly1','fly2'],14);tween(300,k=>{M.lift=-8*k},t).catch(()=>{})}}repaint()}
+        if(dl.reasoning_content){if(!tFirst)tFirst=performance.now();nTok++;roundReason+=dl.reasoning_content;a.reasoning=(a.reasoning||'')+dl.reasoning_content;if(!gotReason){gotReason=true;setPhase('gen','tool','Ragiona');if(M.token===t)setAnim('lean')}repaint()}
+        if(dl.content){if(!tFirst)tFirst=performance.now();nTok++;roundText+=dl.content;a.content+=dl.content;if(!gotContent){gotContent=true;setPhase('gen','gen','Scrive');if(M.token===t){setAnim(['fly1','fly2'],14);tween(300,k=>{M.lift=-8*k},t).catch(()=>{})}}repaint()}
         if(ch.finish_reason)finish=ch.finish_reason}
       if(ended||done)break}
-    if(ended)rd.cancel().catch(()=>{});
+    if(ended)rd.cancel().catch(()=>{});engGive(R);
     if(usage){sawUsage=true;outTot+=usage.completion_tokens||0}
     const live=calls.filter(c=>c&&c.name);
-    if(!(useTools&&live.length)||round>=WEB_ROUNDS+1)break;
+    if(!(useTools&&live.length)||round>=rounds+1)break;
+    const at=msgs.length;
     /* the round as the model wrote it (so the server's saved state still matches), then the results */
     msgs.push({role:'assistant',content:roundText,...(roundReason.trim()?{reasoning_content:roundReason}:{}),tool_calls:live.map((c,i)=>({id:c.id||`call_${round}_${i}`,type:'function',function:{name:c.name,arguments:c.args||'{}'}}))});
-    phase='tool';setPill('tool','Cerca sul web');if(M.token===t)setAnim('read');
-    for(const [i,c] of live.entries()){const res=round<WEB_ROUNDS?await runWebTool(c,a,ctl.signal):'Search limit reached for this answer: answer now with what you found, citing the sources.';repaint();msgs.push({role:'tool',tool_call_id:c.id||`call_${round}_${i}`,name:c.name,content:res})}
+    setPhase('tool','tool',live.some(c=>PROJ_NAMES.has(c.name))?'Coordina':'Cerca sul web');if(M.token===t)setAnim('read');
+    for(const [i,c] of live.entries()){const res=round>=rounds?(kind?'Tool limit reached for this turn: answer now with what you have.':'Search limit reached for this answer: answer now with what you found, citing the sources.'):kind==='project'&&PROJ_NAMES.has(c.name)?runProjTool(c,a,conv):webOn?await runWebTool(c,a,ctl.signal):`Error: there is no tool named ${c.name}`;repaint();msgs.push({role:'tool',tool_call_id:c.id||`call_${round}_${i}`,name:c.name,content:res})}
+    /* the coordinator's calls stay in its history: they hold the ids of the threads it started */
+    if(kind==='project')(a.trace||(a.trace=[])).push(...msgs.slice(at));
+    roundText=roundReason='';
     if(a.content&&!a.content.endsWith('\n'))a.content+='\n\n';
-    phase='reading';setPill('reading','Legge i risultati');repaint()}
+    gotContent=gotReason=false;setPhase('reading','reading','Legge i risultati');repaint()}
     a.finish=finish||'incomplete';
-  }catch(e){if(ctl.signal.aborted||stopFlag)a.finish='aborted';else{a.finish='error';a.error='Errore: '+(e.message||e)}}
-  const t1=performance.now();clearInterval(metaTimer);OWN=null;
+  }catch(e){if(ctl.signal.aborted)a.finish='aborted';else{a.finish='error';a.error='Errore: '+(e.message||e)}}
+  engGive(R);keepLast();const t1=performance.now();clearInterval(metaTimer);if(shown())OWN=null;
   /* no usage (stopped, failed): the delta count stands in, marked as an estimate */
   const out=sawUsage?outTot:(nTok||null);
   const pt=usage?.prompt_tokens,prevTot=prev?.prompt!=null?prev.prompt+(prev.out||0):0,cached=usage?.prompt_tokens_details?.cached_tokens??(!a.compaction&&prev?.prompt!=null&&pt!=null?(cont?Math.min(pt,prevTot):pt>prevTot?prevTot:pt>prev.prompt?prev.prompt:0):0),ppTok=pt!=null?Math.max(0,pt-cached):0,ttft=tFirst?(tFirst-t0)/1000:null;
   a.stats={prompt:pt,out,approx:!sawUsage&&!!nTok,ttft,pps:ppTok>0&&ttft>0?ppTok/ttft:null,tps:out&&tFirst&&t1-tFirst>2?(out>1?out-1:out)/((t1-tFirst)/1000):null};
-  if(raf)cancelAnimationFrame(raf);busy=false;phase=a.finish==='error'?'error':'idle';abortCtl=null;LM.end();
-  saveConvs();renderThread();renderConvList();if(stick)toBottom();else updateJump();
-  send.classList.remove('stop');$('#sendIcon').setAttribute('href','#i-up');$('#hintText').textContent='Invio per inviare · Shift+Invio per andare a capo';fit();
-  if(a.finish==='error'){setPill('idle','Errore');run(async t2=>{setAnim('lie');say('Qualcosa non va: guarda il messaggio.',2600);await wait(2600,t2)})}
-  else if(a.finish==='aborted'){setPill('idle','Fermato');run(async t2=>{setAnim('lie');await wait(1800,t2)})}
-  else{setPill('idle','Pronto');run(t2=>A.cheer(t2))}
+  if(raf)cancelAnimationFrame(raf);runEnd(R,a);engPump();
+  if(!R.dropped)projDone(conv,a);runMood(conv,a,t);
   if(app.dataset.view==='monitor')pollMonitor()}
-function stop(){if(busy){stopFlag=true;abortCtl&&abortCtl.abort()}}
-send.onclick=()=>{if(busy)stop();else submit()};
-ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();submit()}});
-addEventListener('keydown',e=>{if(e.key==='Escape'){stop();closeGallery()}
+function stop(){const R=cur&&RUNS.get(cur.id);if(R)R.ctl.abort()}
+send.onclick=()=>{if(send.classList.contains('stop'))stop();else submit()};
+ta.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key==='Tab')&&!e.shiftKey&&slashPick(e))return;if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();submit()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#mProj').classList.contains('open'))$('#mProj').classList.remove('open');else if($('#slashPop').classList.contains('open'))$('#slashPop').classList.remove('open');else{stop();closeGallery()}}
   if((e.key==='g'||e.key==='G')&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!e.ctrlKey&&!e.metaKey)openGallery()});
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 $('#exportPop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!cur)return;$('#exportPop').classList.remove('open');const msgs=cur.messages.map(m=>({role:m.role,content:m.content,...(m.reasoning?{reasoning:m.reasoning}:{})}));
   if(b.dataset.export==='md')download('conversazione.md',`# ${cur.title}\n\n`+msgs.map(m=>`**${m.role==='user'?'Tu':'colibrì'}**\n\n${m.content}`).join('\n\n---\n\n'),'text/markdown');
   else download('conversazione.json',JSON.stringify({title:cur.title,model,messages:msgs},null,2),'application/json')});
+
+/* ================================================= projects: a coordinator and its worker threads
+   A project is a conversation like the others (kind 'project', with a name and instructions): the
+   coordinator's. Its workers are conversations too (kind 'thread', `project` the coordinator's id),
+   so the list, the storage and the tabs need nothing more. The coordinator starts them with tools;
+   each answers in its own context, and when none of a project's threads is at work any more their
+   last messages go to the coordinator as one message, which wakes it.
+   shortcut: the threads run in this page: closing it stops them (the page asks first), and a
+   reload leaves them stopped; runs that outlive the page need them in ui/server.py. */
+const PROJ_ROUNDS=12,THREADS_MAX=8,AUTO_MAX=8,REPORT_MAX=6000;
+const projOf=c=>c?.kind==='project'?c:c?.kind==='thread'?convById(c.project)||null:null;
+const threadsOf=p=>{const m=new Map(CONVS.filter(c=>c.project===p.id).map(c=>[c.id,convById(c.id)]));for(const R of RUNS.values())if(R.conv.project===p.id&&!R.dropped)m.set(R.conv.id,R.conv);return [...m.values()].sort((a,b)=>a.n-b.n)};
+const STATEW={run:'al lavoro',queued:'in coda',done:'finito',error:'errore',stopped:'fermato',idle:'da iniziare'};
+const STATE_EN={run:'working',queued:'waiting for the engine',done:'finished',error:'failed',stopped:'stopped by the user',idle:'not started'};
+function stateOf(c){if(!c)return 'idle';const R=RUNS.get(c.id);return R?(R.phase()==='queued'?'queued':'run'):c.state||(c.messages.length?'stopped':'idle')}
+const convTitle=c=>{const p=c?.kind==='thread'&&projOf(c);return p?p.title+' › '+c.title:c?.title||'Nuova chat'};
+const lastAnswer=c=>{const a=[...c.messages].reverse().find(m=>m.role==='assistant');return a?(a.content||'')+(a.error?`\n\n[${a.error}]`:''):''};
+const cutText=(t,n)=>t.length>n?t.slice(0,n)+`\n[cut: ${t.length-n} more characters]`:t;
+const ptool=(name,description,props)=>({type:'function',function:{name,description,parameters:{type:'object',properties:Object.fromEntries(Object.entries(props).map(([k,d])=>[k,{type:'string',description:d}])),required:Object.keys(props)}}});
+const PROJ_TOOLS=[
+  ptool('start_thread','Start a worker thread on one self-contained task. Workers run at the same time. A worker sees only this prompt and the project instructions, not this conversation. Returns its id at once; its result arrives later as a message.',{title:'a short name, 2 to 6 words',prompt:'everything the worker needs: the goal, the context, what to return'}),
+  ptool('message_thread','Send a follow-up to a thread. It keeps its context; its new result arrives later as a message.',{thread:'the id, for example t1',message:'what to tell it'}),
+  ptool('read_thread','Read a thread: its state and its last answer in full.',{thread:'the id, for example t1'}),
+  ptool('stop_thread','Stop a thread that is no longer needed.',{thread:'the id, for example t1'}),
+  ptool('list_threads','List every thread of the project with its state.',{})];
+const PROJ_NAMES=new Set(PROJ_TOOLS.map(t=>t.function.name));
+function projSystem(c,p){const own=p.instructions?`\n\nProject instructions from the user:\n${p.instructions}`:'';
+  if(c.kind==='thread')return `You are worker thread t${c.n} ("${c.title}") of the project "${p.title}". Do the task you are given completely, on your own. The coordinator reads only your last message: put the whole result in it. If something is missing that you cannot work out, say exactly what.${own}`;
+  return `You are the coordinator of the project "${p.title}". You talk with the user, split the work into tasks and hand them to worker threads that run at the same time, each in its own context.
+- When the work has parts that can go on separately, or needs long reading or writing, call start_thread once for each part. Answer small questions yourself.
+- A worker sees only the prompt you write and the project instructions: put in it everything the task needs.
+- start_thread returns at once. After starting the threads, say in a sentence or two what you started and end your turn. Do not wait for them and never invent their results.
+- Their results arrive later in a message that begins with [Thread. Then check them, send a follow-up with message_thread if something is missing, or give the user the finished answer.
+- Always answer in the language of the user's messages.${own}`}
+/* a turn as the API reads it; the coordinator's with the calls it made and what they returned */
+function apiTurn(m){if(!m.trace)return [apiMsg(m)];const end=apiMsg({...m,content:m.last||'',reasoning:m.lastReason});return end.content.trim()?[...m.trace,end]:m.trace}
+const reportText=m=>m.reports.map(r=>`[Thread t${r.n} "${r.title}" ${STATE_EN[r.state]||r.state}]\n\n${r.text}`).join('\n\n---\n\n');
+const reportsHTML=m=>`<div class="wsteps">${m.reports.map(r=>`<div class="wstep is-${r.state==='error'?'err':'ok'}"><i class="tdot" data-s="${r.state}"></i><span><button data-open="${esc(r.id)}">t${r.n} · ${esc(r.title)}</button></span><small>${esc(tr(STATEW[r.state]))}</small></div>`).join('')}</div>`;
+const STEPW={start_thread:'Avvia il thread',message_thread:'Scrive al thread',read_thread:'Legge il thread',stop_thread:'Ferma il thread',list_threads:'Elenca i thread'};
+function threadStep(s){return `<div class="wstep is-${s.state}"><i class="tdot" ${s.id?`data-dot="${esc(s.id)}"`:''} data-s="${s.id?stateOf(convById(s.id)):'idle'}"></i><span>${esc(tr(STEPW[s.name]))} ${s.id?`<button data-open="${esc(s.id)}">${esc(s.title)}</button>`:''}</span><small>${s.err?esc(s.err):''}</small></div>`}
+function addThread(p,title){const c={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),kind:'thread',project:p.id,n:p.seq=(p.seq||0)+1,title:title.slice(0,80),t:Date.now(),u:Date.now(),messages:[]};
+  if(p.skills?.length)c.skills=[...p.skills];p.t=p.u=Date.now();CONVS.unshift(c);return c}
+/* a message for a thread, from the coordinator: now, or after the answer it is writing */
+function tellThread(c,text){c.notify=true;if(running(c)){(c.queue||(c.queue=[])).push(text);return}c.messages.push({role:'user',content:text});c.t=Date.now();generate(false,c)}
+function runProjTool(c,a,p){let args={};try{args=JSON.parse(c.args||'{}')}catch(e){}
+  const step={kind:'thread',name:c.name,state:'ok'};a.steps.push(step);const fail=e=>{step.state='err';step.err=e;return 'Error: '+e};
+  const line=t=>`t${t.n} "${t.title}": ${STATE_EN[stateOf(t)]}`;
+  if(c.name==='list_threads')return threadsOf(p).map(line).join('\n')||'No threads yet.';
+  if(c.name==='start_thread'){const prompt=String(args.prompt||'').trim(),title=String(args.title||'').trim()||prompt.slice(0,40);
+    if(!prompt)return fail('empty prompt');if(threadsOf(p).filter(running).length>=THREADS_MAX)return fail(`${THREADS_MAX} threads are already at work: wait for their results`);
+    const t=addThread(p,title);step.id=t.id;step.title=`t${t.n} · ${t.title}`;tellThread(t,prompt);saveConvs();
+    return `Started t${t.n} "${t.title}". Its result will arrive as a message.`}
+  const n=+String(args.thread||'').replace(/\D/g,''),t=threadsOf(p).find(x=>x.n===n);if(!t)return fail(`no thread ${args.thread||''}`);
+  step.id=t.id;step.title=`t${t.n} · ${t.title}`;
+  if(c.name==='read_thread')return line(t)+'\n\n'+cutText(lastAnswer(t)||'(no answer yet)',REPORT_MAX*2);
+  if(c.name==='stop_thread'){t.notify=false;delete t.queue;RUNS.get(t.id)?.ctl.abort();return `Stopped t${t.n}.`}
+  const text=String(args.message||'').trim();if(!text)return fail('empty message');tellThread(t,text);return `Sent to t${t.n}. Its result will arrive as a message.`}
+/* what the user sends in a project: what was queued first, and for the coordinator the results that came in */
+function projSend(c,um){const p=projOf(c);if(c.queue?.length){um.content=[...c.queue,um.content].filter(Boolean).join('\n\n');delete c.queue}
+  if(c.kind==='thread'&&!c.messages.length&&um.content)c.title=um.content.length>42?um.content.slice(0,40)+'...':um.content;
+  if(c.kind==='project'){c.auto=0;if(c.inbox?.length){um.reports=c.inbox;delete c.inbox}}
+  c.t=Date.now();if(p)p.t=Date.now()}
+/* a run of a project's conversation ended: its queued message goes next, a worker's result to the coordinator */
+function projDone(c,a){const p=projOf(c);if(!p)return;const ok=a.finish!=='aborted'&&a.finish!=='error';
+  if(ok&&c.queue?.length){const um={role:'user',content:''};projSend(c,um);c.messages.push(um);generate(false,c);return}
+  if(c!==p&&c.notify){c.notify=false;(p.inbox||(p.inbox=[])).push({id:c.id,n:c.n,title:c.title,state:c.state,text:cutText(lastAnswer(c)||'(no answer)',REPORT_MAX)});p.u=Date.now();saveConvs()}
+  if(c===p&&!ok)return;   /* stopped or failed: the user decides when it goes on */
+  projWake(p)}
+function projWake(p,asked){const inbox=p.inbox||[];if(!inbox.some(r=>asked||r.state!=='stopped')||running(p)||threadsOf(p).some(running)||(p.auto||0)>=AUTO_MAX)return;
+  p.auto=(p.auto||0)+1;p.messages.push({role:'user',content:'',reports:inbox});delete p.inbox;generate(false,p)}
+/* The engine answers as many requests at once as it has KV slots. The rest of a project's wait here,
+   not in the gateway's queue, which refuses after a few minutes; the coordinator goes first, and
+   while it is in the middle of a turn a slot stays free for its next request. */
+const ENGQ=[];let engUsed=0;
+function engFree(R){const cap=Math.max(1,HEALTH?.kv_slots||1),keep=R.conv.kind!=='project'&&[...RUNS.values()].some(x=>x.conv.kind==='project'&&!x.holds);return engUsed+(keep?1:0)<cap}
+function engTake(R){return new Promise((res,rej)=>{if(R.ctl.signal.aborted)return rej(new Error('stopped'));const w={R,go(){R.holds=true;engUsed++;res()}};
+  if(engFree(R)&&!ENGQ.some(x=>x.R.conv.kind==='project'))return w.go();R.conv.kind==='project'?ENGQ.unshift(w):ENGQ.push(w);
+  R.ctl.signal.addEventListener('abort',()=>{const i=ENGQ.indexOf(w);if(i>=0){ENGQ.splice(i,1);rej(new Error('stopped'))}},{once:true})})}
+function engGive(R){if(!R.holds)return;R.holds=false;engUsed--;engPump()}
+function engPump(){for(let i=0;i<ENGQ.length;)if(engFree(ENGQ[i].R))ENGQ.splice(i,1)[0].go();else i++}
+addEventListener('beforeunload',e=>{if([...RUNS.values()].some(R=>R.conv.kind))e.preventDefault()});
+/* the strip over the composer: the coordinator, the threads, a thread of the user's own */
+function paintDots(){$$('.tdot[data-dot]').forEach(d=>{const s=stateOf(convById(d.dataset.dot));d.dataset.s=s;d.title=STATEW[s]})}
+function renderProj(){const bar=$('#projbar'),p=projOf(cur);bar.hidden=!p;renderSkills();if(!p){bar.innerHTML='';return}
+  const chip=(c,name)=>`<button class="projchip" data-open="${c.id}" ${c===cur?'aria-current="true"':''}><i class="tdot" data-dot="${c.id}"></i><span ${c===p?'':'data-noi18n'}>${esc(name)}</span></button>`;
+  bar.innerHTML=chip(p,'Coordinatore')+threadsOf(p).map(t=>chip(t,`t${t.n} · ${t.title}`)).join('')+
+    `<button class="projchip" id="addThread"><svg class="ic ic--xs"><use href="#i-plus"/></svg><span>Nuovo thread</span></button><button class="btn-icon" id="editProj" title="Modifica progetto"><svg class="ic ic--sm"><use href="#i-gear"/></svg></button>`+
+    (cur.queue?.length?`<span class="projq">${cur.queue.length===1?'1 messaggio in coda':cur.queue.length+' messaggi in coda'}</span>`:'')+
+    (cur===p&&p.inbox?.length&&!running(p)&&!threadsOf(p).some(running)?`<button class="projchip" id="projGo"><span>Consegna i risultati</span></button>`:'');
+  paintDots()}
+$('#projbar').addEventListener('click',e=>{const p=projOf(cur);if(!p)return;
+  if(e.target.closest('#addThread')){const t=addThread(p,tr('Nuovo thread'));saveConvs();openConv(t);ta.focus()}
+  if(e.target.closest('#editProj'))projDialog(p);if(e.target.closest('#projGo')){p.auto=0;projWake(p,true)}});
+let projEdit=null;
+function projDialog(p){projEdit=p;$('#mProjTitle').textContent=p?'Modifica progetto':'Nuovo progetto';$('#projSave').textContent=p?'Salva':'Crea';$('#projDel').hidden=!p;
+  $('#projName').value=p?.title||'';$('#projInstr').value=p?.instructions||'';$('#mProj').classList.add('open');$('#projName').focus()}
+$('#newProj').onclick=()=>projDialog(null);$('#mProjX').onclick=()=>$('#mProj').classList.remove('open');
+$('#projForm').onsubmit=e=>{e.preventDefault();const title=$('#projName').value.trim();if(!title)return;
+  const p=projEdit||{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),kind:'project',messages:[]};
+  p.title=title;p.instructions=$('#projInstr').value.trim();p.t=p.u=Date.now();adopt(p);$('#mProj').classList.remove('open');openConv(p);saveConvs();ta.focus()};
+function dropProj(p){if(!confirm(tr('Elimino il progetto con tutti i suoi thread?')))return;$('#mProj').classList.remove('open');dropConvs([p.id,...threadsOf(p).map(t=>t.id)])}
+$('#projDel').onclick=()=>dropProj(projEdit);
+
+/* ================================================= Agent Skills (GET /v1/skills): "/name" turns one on for the conversation */
+let SKILLS=null;
+function slashMatch(){const m=/^\/([\w.-]*)$/.exec(ta.value);return m&&SKILLS?SKILLS.filter(k=>k.name.toLowerCase().startsWith(m[1].toLowerCase())):[]}
+function slashShow(){const l=slashMatch(),pop=$('#slashPop');pop.classList.toggle('open',l.length>0);
+  pop.innerHTML=l.slice(0,50).map(k=>`<button type="button" data-skill="${esc(k.name)}">/${esc(k.name)}<small>${esc((k.description||'').slice(0,90))}</small></button>`).join('')}
+function useSkill(name){if(!cur)newConv();const l=cur.skills||(cur.skills=[]);if(!l.includes(name))l.push(name);renderSkills()}
+function slashPick(e){const l=$('#slashPop').classList.contains('open')&&slashMatch();if(!l||!l.length)return false;e.preventDefault();useSkill(l[0].name);ta.value='';slashShow();fit();return true}
+/* "/name the rest": the skill goes on, the rest is the message; a "/" that names no skill stays as typed */
+function takeSkill(v){const m=/^\/([\w.-]+)(?:\s+|$)([\s\S]*)$/.exec(v);if(!m||!SKILLS?.some(k=>k.name===m[1]))return v;useSkill(m[1]);return m[2].trim()}
+function renderSkills(){$('#skchips').innerHTML=(cur?.skills||[]).map(n=>`<span class="cchip"><svg class="ic ic--sm"><use href="#i-spark2"/></svg><span data-noi18n>${esc(n)}</span><button data-unskill="${esc(n)}" title="Spegni la skill" aria-label="Spegni la skill"><svg class="ic ic--xs"><use href="#i-x"/></svg></button></span>`).join('')}
+$('#skchips').addEventListener('click',e=>{const b=e.target.closest('[data-unskill]');if(b&&cur){cur.skills=cur.skills.filter(n=>n!==b.dataset.unskill);renderSkills()}});
+$('#slashPop').addEventListener('click',e=>{const b=e.target.closest('[data-skill]');if(b){useSkill(b.dataset.skill);ta.value='';slashShow();fit();ta.focus()}});
+ta.addEventListener('input',slashShow);
 
 /* ================================================= right panel: page preview, code, live experts */
 let panelMode='preview',panelHTML='';
@@ -3333,7 +3561,9 @@ $('#srvModels').addEventListener('click',async e=>{const b=e.target.closest('[da
   b.disabled=true;try{const r=await appPost('/app/models/remove',{folder:b.dataset.srvdel});say(`${tr('Liberati')} ${gbf(r.gb)} GB`,3200);renderSrv(true)}catch(err){b.disabled=false;say(err.message,4800)}});
 
 /* ================================================= start */
-newConv();renderConvList();renderSettings();renderModelMenus();refresh().then(()=>LM.full());
+{const p=CONVS.find(c=>c.kind==='project');if(p){cur=p;renderThread();renderConvList();showRun()}else newConv()}
+if(matchMedia('(min-width:1000px)').matches&&ST.nav!==false)app.dataset.nav='open';
+renderSettings();renderModelMenus();refresh().then(()=>LM.full());
 
 $('#mascotToggle').onclick=()=>setShown(!shown);setShown(shown);
 {const h0=location.hash.slice(1);setView(h0||'chat');

@@ -147,9 +147,10 @@ class SaveConvsSource(unittest.TestCase):
         cls.fn = function_source(cls.page, "saveConvs")
 
     def test_the_delete_button_saves_through_saveConvs(self):
-        handler = re.search(r"data-del\]'\);if\(d\)\{(.+?)return\}", self.page)
+        handler = re.search(r"data-del\]'\);if\(d\)\{(.+?)\n  const s=", self.page, re.S)
         self.assertIsNotNone(handler, "the sidebar's delete handler was not found")
-        body = handler.group(1)
+        self.assertIn("dropConvs(", handler.group(1))
+        body = function_source(self.page, "dropConvs")
         removed = re.search(r"CONVS\s*=\s*CONVS\.filter\(", body)
         saved = body.find("saveConvs()")
         self.assertIsNotNone(removed, "the delete handler no longer filters CONVS")

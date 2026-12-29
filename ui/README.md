@@ -42,6 +42,18 @@ who can reach the proxy may use the key.
   A turn stopped while it was still reasoning continues inside its open block (Qwen3.6 and
   Qwen3.8). HTML code blocks open as a page in the right panel. LaTeX math (`$...$`, `$$...$$`,
   `\(...\)`, `\[...\]`) is drawn as MathML by the browser itself, no library needed.
+- **Projects**: "New project" opens a conversation with a coordinator, which splits the work and
+  starts worker threads (tools `start_thread`, `message_thread`, `read_thread`, `stop_thread`,
+  `list_threads`). Each thread has its own context and gets the project's instructions; when none
+  is at work any more, their last messages go to the coordinator, which checks them, asks for more
+  or answers (at most 8 times before the next message of yours). Threads show their state in the
+  list and over the box, can be opened, written to and stopped, and "New thread" starts one of
+  your own. A message sent while a project's conversation works waits for the end of the turn.
+  As many threads run at once as the server has KV slots (`--kv-slots`); the others wait. Threads
+  can chat, search the web and use skills: they do not edit files or run commands. They run in the
+  page, so closing it stops them (it asks first). It needs a model that calls tools well.
+- **Skills**: `/name` turns one of the gateway's Agent Skills on for the conversation; a project's
+  new threads take the coordinator's.
 - **Pictures**: in vision chat, the browser limits the longest side of each image to
   1280 px. To edit a picture, choose a model with `image_editing`, attach one PNG, JPEG
   or WebP, and describe the change. Regenerate sends the same original file again.
@@ -50,8 +62,9 @@ who can reach the proxy may use the key.
   (`COLI_MAX_BODY`). Large references can fill the browser's conversation storage.
   If a conversation no longer fits, reloading restores only the last version that fit.
 - **Documents**: "attach a document" (or a file dropped on the chat) reads a PDF, a Word
-  (`.docx`), OpenDocument (`.odt`) or PowerPoint (`.pptx`) file, a web page or any text file
-  (`docs.py`, `POST /doc/extract`, this page only) and puts its text in the message, with the
+  (`.docx`), OpenDocument (`.odt`, `.ods`, `.odp`), PowerPoint (`.pptx`) or Excel (`.xlsx`) file,
+  an EPUB, an RTF, a web page or any text file (`docs.py`, and the gateway's `documents.py`;
+  `POST /doc/extract`, this page only) and puts its text in the message, with the
   file's name; the message shows it as a chip. A PDF's pages without text (scans) come as
   pictures, at most 6, for a model with a vision tower; a PDF needs PyMuPDF or pypdf, and
   pypdf reads text only. The old binary formats (`.doc`, `.xls`, `.ppt`) are refused with the
