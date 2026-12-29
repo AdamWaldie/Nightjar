@@ -151,13 +151,18 @@ def string(args, key):
     return args[key]
 
 
+def skill_dirs(folder=""):
+    """where skills are: this computer's, then the ones the project's folder brings"""
+    return skills().skill_dirs() + [os.path.join(folder, d, "skills") for d in (".claude", ".agents") if folder]
+
+
 def prepare(name, args, folder, soc, worker):
     """what a call would do, before it does it"""
     offered = {t["function"]["name"] for t in schemas(folder, soc, worker) + SKILL}
     if name not in offered:
         raise ValueError("there is no tool %s. There are: %s" % (name, ", ".join(sorted(offered))))
     if name in ("use_skill", "save_skill"):
-        return use_skill(args) if name == "use_skill" else save_skill(args)
+        return use_skill(args, folder) if name == "use_skill" else save_skill(args)
     if name in soctools.NAMES:
         label, go = soctools.prepare(name, args, (lambda p: inside(folder, p)) if folder else None)
         return Call("read", lambda R: go(), label=label)
@@ -285,11 +290,14 @@ def change(args, folder, new, make=None):
     def go(R):
         if inside(folder, args["path"]) != path or read() != before:
             raise ValueError("the file changed in the meantime: read it again")
+        content = make(after) if make else after.encode("utf-8")
+        # for a rewind that puts the files back (projects.restore)
+        call.shown.update(before=None if before is None else R.keep(before if make else before.encode("utf-8")), after=R.keep(content))
         os.makedirs(os.path.dirname(path), exist_ok=True)
         fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".coli-")
         try:
             with os.fdopen(fd, "wb") as f:
-                f.write(make(after) if make else after.encode("utf-8"))
+                f.write(content)
             if before is not None:
                 shutil.copymode(path, tmp)
             else:
@@ -302,7 +310,8 @@ def change(args, folder, new, make=None):
             raise
         return "Saved " + rel
     guarded = any(part.lower().rstrip(". ") in GUARDED for part in rel.split(os.sep))
-    return Call("guard" if guarded else "edit", go, label=rel, diff=cut(diff, DIFF_MAX), new=before is None)
+    call = Call("guard" if guarded else "edit", go, label=rel, diff=cut(diff, DIFF_MAX), new=before is None)
+    return call
 
 
 def write_file(args, folder):
@@ -391,8 +400,8 @@ def save_skill(args):
     return Call("guard", call.go, **call.shown)
 
 
-def use_skill(args):
-    s = skills().discover().get(string(args, "name"))
+def use_skill(args, folder=""):
+    s = skills().discover(skill_dirs(folder)).get(string(args, "name"))
     if s is None:
         raise ValueError("no such skill")
     file, start = str(args.get("file") or "SKILL.md"), number(args, "offset", 0, 0, 1 << 40)

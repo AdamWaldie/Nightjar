@@ -55,7 +55,10 @@ who can reach the proxy may use the key.
   your own. A project can be paused. A message sent to a thread at work is heard at its next step.
 - **Working with a thread**: permissions for the project or one thread (Plan: it only reads, and shows a
   plan to approve; Ask; Edits allowed; Never ask), questions with answers to pick, a list of its steps,
-  `@` for a file of the folder, an earlier message edited and sent again (files stay as they are).
+  `@` for a file of the folder, files attached to a message,
+  an earlier message edited and sent again: the page asks whether the files edited since go back too. What a command
+  changed does not go back. `CLAUDE.md` or `AGENTS.md` and the skills of the folder (`.claude/skills`, `.agents/skills`)
+  are read by its threads.
 - **Model and effort**, for each chat, project and thread: the star in the model menu sets the default. The
   engine holds one model, so it is changed between answers. Effort (off to max) is sent as
   `reasoning_effort` and as a `thinking_budget`; a family that refuses one is asked again without it.
@@ -76,8 +79,26 @@ who can reach the proxy may use the key.
 - **Plugins** (`plugins.py`): sets of Agent Skills, installed with one click. The four of the list (SOC and hunting;
   Microsoft 365, Entra and Azure; incident response and forensics; code review) come from one commit of two public
   repositories, and are refused if the files are not the ones whose hash is in `plugins.py`. A public GitHub link or
-  a zip can be imported too: nobody has checked those. Only skills are taken: a plugin's hooks, agents and MCP
-  servers are left out. They are kept in `~/.agents/plugins`.
+  a zip can be imported too: nobody has checked those. They are kept in `~/.agents/plugins`. A plugin's agents can be
+  given a thread; its connectors arrive turned off; its hooks (`hooks.py`: SessionStart, UserPromptSubmit, PreToolUse,
+  PostToolUse, Stop, in Claude Code's format) run only after you turn them on, with your rights. A hook can refuse a
+  step, never allow one. A repository that holds several plugins gives only its skills, and the hooks in a project
+  folder's own `.claude/settings.json` are not run.
+- **Connectors** (`connectors.py`): the tools of another program or service over MCP, in threads and in chats. Eleven
+  are listed (Microsoft Learn, GitHub, Atlassian, Microsoft Sentinel, CrowdStrike Falcon, Notion, Linear, Sentry,
+  DeepWiki, Context7, Hugging Face); others by address, command or a `mcpServers` JSON. Each use is asked for unless
+  you said always; Plan gets only the tools marked read-only. What the model sends goes to that service, and a connector
+  that is a command runs with your rights. Keys are kept in `<colibri's home>/connectors.json`, readable by its owner
+  only, and are not sent to the page.
+- **Scheduled** (`schedule.py`): a task that starts a session by itself, once, hourly, daily, on weekdays or weekly, in
+  the server's local time and only while the server is on. A run missed by less than a week is done once. A gateway key
+  typed in the page is not known to the server, so these runs need the server's own.
+- **Git** (`gitwork.py`): give a session `owner/repo`, a GitHub link or any clone address (`#branch` for one) and it is
+  cloned, with a branch and a folder of its own; "Separate copy" does the same for a folder that is a repository. The
+  changes panel shows the branch and commits, pushes, opens a pull request and shows its checks. The login is the one
+  `git` has here; without the `gh` program the pull request opens in the browser and checks are not shown.
+- **Diagrams**: "Draw the diagram" on a `mermaid` block. The library (2.7 MB, checked against its hash) is downloaded
+  the first time.
 - **Get a model** (in every model menu): security, abliterated (the refusals removed) and general models, or a
   search of Hugging Face, each installed and then used in that chat. No model's answers have been evaluated here.
 - **Dictation and reading aloud**: the microphone writes with Whisper on this machine; an answer is read

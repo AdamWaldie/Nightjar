@@ -1,9 +1,10 @@
 """Plugins: sets of Agent Skills added to this computer, from a short list or from the user's own zip or GitHub link.
 
 What is used of a plugin (the layout Claude Code's have) is its skills (<any folder>/SKILL.md, with the files beside it)
-and its commands (commands/*.md, each made a skill). Hooks, agents and MCP servers are left out, and the page says so:
-nothing of a plugin runs by itself. A skill is text for the model; a script in it runs only as a command of a thread,
-by the project's permissions.
+and its commands (commands/*.md, each made a skill), and of one the user added its agents (agents/*.md, kinds of thread
+the coordinator can start), its hooks (hooks.py) and its MCP servers (connectors.py). A skill or an agent is text for the
+model; a script in it runs only as a command of a thread, by the project's permissions. Hooks and MCP servers are programs
+that run by themselves: they are added turned off, with their commands shown.
 
 A plugin of the list is one commit of its repository, and the files taken from it must have the hash written here: what
 is installed is what was looked at. To move one on, read the new commit's files and change `commit` and `sha256`
@@ -23,11 +24,14 @@ import urllib.error
 import urllib.request
 import zipfile
 
+import connectors
+import hooks
 import tools
 
 MAX_ZIP = 60 << 20        # downloaded or sent
 MAX_FILES, MAX_BYTES = 3000, 60 << 20      # taken out of one
 MAX_SKILLS = 60           # of one plugin: a model reads every name
+AGENT_MAX = 32 << 10
 NAME = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")
 
 ACS = {"repo": "mukul975/Anthropic-Cybersecurity-Skills", "commit": "80a9124e68d28cf604bf14972b7f9a6691253e73",
@@ -91,7 +95,7 @@ def installed():
     for n in names:
         try:
             with open(os.path.join(root(), n, "plugin.json"), encoding="utf-8") as f:
-                out.append(dict(json.load(f), id=n))
+                out.append(dict(json.load(f), id=n, hooks=[r[:3] for r in hook_rows(n)]))
         except (OSError, ValueError):
             continue
     return out
@@ -100,6 +104,55 @@ def installed():
 def listing():
     return {"catalog": [{k: p[k] for k in ("id", "name", "about", "repo", "license")} | {"skills": len(p["skills"])}
                         for p in CATALOG], "installed": installed()}
+
+
+def hook_rows(pid):
+    try:
+        with open(os.path.join(root(), pid, ".root", "hooks", "hooks.json"), encoding="utf-8") as f:
+            return hooks.rows(json.load(f))
+    except (OSError, ValueError, TypeError, AttributeError):
+        return []
+
+
+def hooks_on():
+    """(the plugin's files, a hook) for each hook of the plugins the user turned them on for"""
+    return [(os.path.join(root(), p["id"], ".root"), r) for p in installed() if p.get("hooks_on") for r in hook_rows(p["id"])]
+
+
+def switch_hooks(pid, on):
+    if all(p["id"] != pid for p in installed()):
+        raise ValueError("no such plugin")
+    path = os.path.join(root(), pid, "plugin.json")
+    with open(path, encoding="utf-8") as f:
+        about = json.load(f)
+    about["hooks_on"] = bool(on)
+    with open(path + ".new", "w", encoding="utf-8") as f:
+        json.dump(about, f, ensure_ascii=False, indent=1)
+    os.replace(path + ".new", path)
+    return {}
+
+
+def agents(folder=""):
+    """{name: {"about", "text", "reads"}}: the kinds of worker of the project's folder, the user's, and the plugins'"""
+    out, parse = {}, tools.skills().parse
+    for d in ([os.path.join(folder, ".claude", "agents")] if folder else []) + [
+            os.path.join(os.path.expanduser("~"), ".claude", "agents")] + [
+            os.path.join(root(), p["id"], ".root", "agents") for p in installed()]:
+        try:
+            names = sorted(n for n in os.listdir(d) if n.endswith(".md"))
+        except OSError:
+            continue
+        for n in names[:MAX_SKILLS]:
+            try:
+                with open(os.path.join(d, n), encoding="utf-8", errors="replace") as f:
+                    meta, text = parse(f.read(AGENT_MAX))
+            except OSError:
+                continue
+            can = meta.get("tools")
+            out.setdefault(meta.get("name") or n[:-3], {
+                "about": meta.get("description", "")[:300], "text": text,
+                "reads": bool(can) and not re.search(r"\b(Write|Edit|MultiEdit|Bash)\b", can)})
+    return out
 
 
 def github_zip(repo, ref):
@@ -170,9 +223,29 @@ def take(z, files, picks=None):
                 meta, rest = parse(text)
                 out[found[1]] = {"SKILL.md": ("---\nname: %s\ndescription: %s\n---\n\n%s\n" % (
                     found[1], meta.get("description", ""), rest)).encode()}
-    left = [what for what, at in (("hooks", r"(?:.*/)?hooks/hooks\.json"), ("agents", r"(?:.*/)?agents/[^/]+\.md"),
-                                  ("MCP", r"(?:.*/)?\.mcp\.json")) if not picks and any(re.fullmatch(at, p) for p in files)]
-    return out, left
+    return out
+
+
+def whole(z, files):
+    """{file: bytes} of a plugin that has agents, hooks or MCP servers: a hook runs scripts from anywhere in it. Only one
+    whose own folder is at the top; a repository of many plugins is taken for its skills"""
+    if not any(p in ("hooks/hooks.json", ".mcp.json") or re.fullmatch(r"agents/[^/]+\.md", p) for p in files):
+        return {}
+    if len(files) > MAX_FILES or sum(i.file_size for i in files.values()) > MAX_BYTES:
+        raise ValueError("this plugin is too large")
+    return {p: z.read(i) for p, i in files.items()}
+
+
+def servers(pid, body):
+    """the plugin's MCP servers become connectors, turned off"""
+    try:
+        text = body[".mcp.json"].decode("utf-8")
+        inside = json.dumps(os.path.join(root(), pid, ".root"))[1:-1]
+        new = connectors.from_json(text.replace("${CLAUDE_PLUGIN_ROOT}", inside))
+    except (KeyError, ValueError):
+        return 0
+    connectors.keep(new, **{"from": pid})
+    return len(new)
 
 
 def digest(taken):
@@ -183,15 +256,16 @@ def digest(taken):
     return h.hexdigest()
 
 
-def write(pid, about, taken, legal):
+def write(pid, about, taken, legal, more=None):
     """the plugin's folder, whole or not at all; one with the same id is replaced"""
-    if not taken:
+    if not taken and not more:
         raise ValueError("no skills and no commands in it")
     home, new = root(), os.path.join(root(), ".new-" + pid)
     os.makedirs(home, exist_ok=True)
     shutil.rmtree(new, ignore_errors=True)
     try:
-        for path, data in [(s + "/" + p, d) for s, body in taken.items() for p, d in body.items()] + list(legal.items()):
+        for path, data in [(s + "/" + p, d) for s, body in taken.items() for p, d in body.items()] + list(legal.items()) + [
+                (".root/" + p, d) for p, d in (more or {}).items()]:
             to = os.path.join(new, *path.split("/"))
             os.makedirs(os.path.dirname(to), exist_ok=True)
             with open(to, "wb") as f:
@@ -210,6 +284,9 @@ def remove(pid, missing_ok=False):
         if missing_ok and not os.path.lexists(path):
             return
         raise ValueError("no such plugin")
+    for c in connectors.load():
+        if c.get("from") == pid:
+            connectors.remove(c["id"])
     shutil.rmtree(path)
 
 
@@ -219,7 +296,7 @@ def licences(z, files):
 
 def from_catalog(p):
     z, files = files_of(github_zip(p["repo"], p["commit"]))
-    return z, files, take(z, files, p["skills"])[0]
+    return z, files, take(z, files, p["skills"])
 
 
 def add(b):
@@ -232,7 +309,7 @@ def add(b):
         if digest(taken) != p["sha256"]:
             raise ValueError("what GitHub sent is not what was checked: not installed")
         write(p["id"], {k: p[k] for k in ("name", "about", "license", "repo", "commit")}, taken, licences(z, files))
-        return {"id": p["id"], "skills": sorted(taken), "left": []}
+        return {"id": p["id"], "skills": sorted(taken)}
     if b.get("url"):
         found = re.fullmatch(r"(?:https://)?github\.com/([\w-]+/[\w.-]+?)(?:\.git)?/?(?:/tree/([\w.-]+)(?:/([^?#]+?))?/?)?",
                              str(b["url"]).strip())
@@ -259,9 +336,10 @@ def add(b):
     pid = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:60] or "plugin"
     if any(p["id"] == pid for p in CATALOG):
         pid += "-own"
-    taken, left = take(z, files)
-    write(pid, dict(about, name=name[:80]), taken, licences(z, files))
-    return {"id": pid, "skills": sorted(taken), "left": left}
+    taken, more = take(z, files), whole(z, files)
+    write(pid, dict(about, name=name[:80]), taken, licences(z, files), more)
+    return {"id": pid, "skills": sorted(taken), "agents": sum(p.startswith("agents/") for p in more),
+            "hooks": len(hook_rows(pid)), "servers": servers(pid, more)}
 
 
 if __name__ == "__main__":

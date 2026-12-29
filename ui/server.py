@@ -28,7 +28,7 @@ import argparse, hmac, ipaddress, json, os, secrets, sys, threading, time, urlli
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import agents, brand, docs, office, projects, responses_shim, speech, web   # noqa: E402
+import agents, brand, connectors, docs, office, projects, responses_shim, schedule, speech, web   # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROXIED = ("/v1/", "/health", "/profile", "/experts", "/power")
@@ -611,7 +611,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.password:
             if path == "/login":
                 return self._login()
-            open_ = self.command == "GET" and path in ("/brand", "/brand/logo")
+            # the browser back from a connector's login brings no cookie (SameSite), but the login's own secret
+            open_ = self.command == "GET" and path in ("/brand", "/brand/logo", "/projects/login")
             # a program with the gateway's key: the gateway checks it. Without a key set there, nobody would
             keyed = path.startswith("/v1/") and self.headers.get("Authorization") and self._gateway_key()
             if not (open_ or keyed or self._logged_in()):
@@ -647,6 +648,15 @@ class Handler(BaseHTTPRequestHandler):
             self._models()
         elif path.startswith(APP):
             self._app()
+        elif path == "/projects/login" and self.command == "GET" and (self.password or self._api_host_ok()):
+            body = connectors.logged_in(dict(urllib.parse.parse_qsl(urllib.parse.urlparse(self.path).query))).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
         elif path.startswith(PROJECTS):
             self._projects(path)
         elif path.split("/")[1] in ("brand", "speech"):
@@ -791,7 +801,6 @@ def main():
                     help="exit when stdin closes (an older `coli web`; on Windows: when the parent ends)")
     a = ap.parse_args()
     if a.exit_with_parent or a.exit_with_stdin:
-        import threading
         if a.exit_with_parent or os.name == "nt":
             # No read of stdin: on Windows a read that waits on the pipe holds it, and what else
             # touches that pipe waits with it, a child process that inherits it among them.
@@ -851,6 +860,8 @@ def main():
             print("colibri UI: no launch control (%s: %s)" % (type(e).__name__, e), file=sys.stderr)
     projects.start(os.path.join(brand.home(), "projects"),
                    lambda: (Handler.backend, Handler._gateway_key(Handler)), Handler.models)
+    schedule.start(os.path.join(brand.home(), "schedule.json"), projects.do)
+    threading.Thread(target=schedule.loop, daemon=True).start()
 
     class UIServer(ThreadingHTTPServer):
         request_queue_size = 64

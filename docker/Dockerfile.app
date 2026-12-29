@@ -3,7 +3,7 @@
 FROM debian:stable-slim
 # git and python3 are for the threads' own commands; colibri carries its own Python
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends ca-certificates curl git libgomp1 python3 && \
+    apt-get install -y --no-install-recommends ca-certificates curl git libgomp1 python3 tzdata && \
     rm -rf /var/lib/apt/lists/*
 COPY . /src
 RUN COLIBRI_HOME=/opt/colibri COLIBRI_NO_LAUNCH=1 sh /src/install.sh && \

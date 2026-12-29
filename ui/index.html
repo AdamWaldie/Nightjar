@@ -247,6 +247,7 @@ code.inl{font-family:var(--mono);font-size:.86em;padding:2px 6px;border-radius:6
 .app:not([data-tab="code"]) .code-only,.app:not([data-kind="new"]) .draftbar,.app:is([data-kind="chat"],:not([data-kind])) #curMode{display:none!important}
 .draftbar{display:flex;align-items:center;gap:8px;max-width:930px;margin:0 auto 8px;font-size:13px;color:var(--ink-muted)}.draftbar .input{flex:1;min-width:0;height:34px}.draftbar label{display:flex;gap:6px;align-items:center;cursor:pointer;flex:none}
 @media(max-width:700px){.draftbar{flex-wrap:wrap}}
+.pane{display:flex;flex-direction:column;gap:14px}.pane[hidden],#mTasks [hidden],.draftbar [hidden]{display:none}.contool{display:flex;gap:8px;align-items:baseline;font-size:12.5px;padding:3px 0;cursor:pointer}.contool span{min-width:0;overflow-wrap:anywhere}.conneeds{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.conneeds .input{flex:1 1 180px;min-width:0}.hookcmds{white-space:pre-wrap;font:400 12px var(--mono);margin:4px 0}.linkbtn{border:0;background:none;padding:0;color:var(--accent-text);font:inherit;cursor:pointer;text-decoration:underline}.gitbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-bottom:10px}.gitbar b{font:500 12.5px var(--mono);overflow-wrap:anywhere}.gitpr{margin-bottom:10px;font-size:13.5px}.gitpr summary{cursor:pointer}.gitpr form{display:flex;flex-direction:column;gap:8px;padding:8px 0;align-items:flex-start}.gitpr .input,.gitpr .area{width:100%}
 .getlist{display:flex;flex-direction:column}.getrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line-soft)}.getrow__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:13.5px;overflow-wrap:anywhere}.getrow__t small{color:var(--ink-muted);font-size:12px}.getrow .sbtn{flex:none}.getrow a{color:var(--accent-text)}.getrow__t .getrow__bad{color:var(--danger,#e5604d)}.getvers{padding-left:16px;border-left:2px solid var(--line)}
 .ptabs{display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
 .ptab{flex:none;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 13px;border:0;border-radius:11px;background:transparent;color:var(--ink-muted);font-size:13px;font-weight:500;cursor:pointer}
@@ -851,6 +852,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
     <div class="nav__scroll">
       <button class="navitem" id="newChat"><svg class="ic"><use href="#i-plus"/></svg><span class="navitem__text" id="newText">Nuova chat</span></button>
       <button class="navitem code-only" id="newProj"><svg class="ic"><use href="#i-folder"/></svg><span class="navitem__text">Nuovo progetto</span></button>
+      <button class="navitem code-only" id="navTasks"><svg class="ic"><use href="#i-timer"/></svg><span class="navitem__text">In programma</span></button>
       <label class="navitem navsearch"><svg class="ic"><use href="#i-search"/></svg><input id="navSearch" placeholder="Cerca" aria-label="Cerca nelle conversazioni"></label>
       <div id="convList"></div>
     </div>
@@ -859,7 +861,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
         <button class="navitem" data-view="launch" data-app-only><svg class="ic"><use href="#i-play"/></svg><span class="navitem__text">Avvia un modello</span></button>
         <button class="navitem" data-view="share" data-app-only><svg class="ic"><use href="#i-share"/></svg><span class="navitem__text">Condividi e collega</span></button>
         <button class="navitem code-only" id="newSkill"><svg class="ic"><use href="#i-spark2"/></svg><span class="navitem__text">Crea una skill</span></button>
-        <button class="navitem" id="navPlug"><svg class="ic"><use href="#i-gridm"/></svg><span class="navitem__text">Plugin</span></button>
+        <button class="navitem" id="navPlug"><svg class="ic"><use href="#i-gridm"/></svg><span class="navitem__text">Plugin e connettori</span></button>
         <button class="navitem" data-view="models"><svg class="ic"><use href="#i-cube"/></svg><span class="navitem__text">Modelli</span></button>
         <details><summary class="navitem"><svg class="ic"><use href="#i-pulse"/></svg><span class="navitem__text">Motore</span><svg class="ic ic--sm chev"><use href="#i-chev"/></svg></summary>
           <button class="navitem" data-view="monitor"><span class="navitem__text">Monitor</span></button>
@@ -900,7 +902,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
     <div class="dock">
       <div class="notice lostnote" id="lostNote" role="status" hidden><svg class="ic ic--sm"><use href="#i-layers"/></svg><span class="lostnote__text"></span><button class="btn-icon" title="Chiudi"><svg class="ic ic--xs"><use href="#i-x"/></svg></button></div>
       <div class="projbar" id="projbar" role="group" aria-label="Thread del progetto" hidden></div>
-      <div class="draftbar" id="draftBar"><svg class="ic ic--sm"><use href="#i-folder"/></svg><input class="input" id="draftFolder" list="draftDirs" spellcheck="false" placeholder="Cartella di lavoro, facoltativa" aria-label="Cartella di lavoro, facoltativa"><datalist id="draftDirs"></datalist><button type="button" class="sbtn" id="draftPick" hidden>Scegli...</button><label><input type="checkbox" id="draftSoc"><span>Strumenti di sicurezza</span></label></div>
+      <div class="draftbar" id="draftBar"><svg class="ic ic--sm"><use href="#i-folder"/></svg><input class="input" id="draftFolder" list="draftDirs" spellcheck="false" placeholder="Cartella o repository GitHub, facoltativa" aria-label="Cartella o repository GitHub, facoltativa"><datalist id="draftDirs"></datalist><button type="button" class="sbtn" id="draftPick" hidden>Scegli...</button><label id="draftOwnF" title="Un ramo e una cartella solo per questa sessione: la tua copia non cambia" hidden><input type="checkbox" id="draftOwn"><span>Copia separata</span></label><label><input type="checkbox" id="draftSoc"><span>Strumenti di sicurezza</span></label></div>
       <div class="composer-chips" id="skchips"></div>
       <div class="composer-chips" id="cchips"></div>
       <div class="composer-wrap" id="cwrap">
@@ -1180,6 +1182,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
     <div class="field"><label for="projFolder">Cartella <small>dove i thread leggono, scrivono ed eseguono comandi; vuoto: niente file</small></label><div class="row"><input class="input" id="projFolder" spellcheck="false" style="flex:1"><button type="button" class="sbtn" id="projPick" hidden>Scegli...</button></div></div>
     <div class="field"><label for="projMode">Permessi <small>un comando gira con i tuoi permessi, anche fuori dalla cartella</small></label><select class="select" id="projMode"><option value="plan">Solo piano: legge e propone, non cambia niente</option><option value="ask">Chiedi per ogni modifica e ogni comando</option><option value="edits">Modifica i file senza chiedere, chiedi per i comandi</option><option value="all">Non chiedere mai</option></select></div>
     <label class="row" style="font-size:13.5px"><input type="checkbox" id="projSoc"><span>Strumenti di sicurezza</span><small class="muted">indicatori, decodifica, email, file, CVE</small></label>
+    <div class="field" id="projConF" hidden><label>Connettori</label><div id="projCon" data-noi18n></div></div>
     <div class="grid2" id="projModels" hidden><div class="field"><label for="projModel">Modello del coordinatore</label><select class="select" id="projModel"></select></div>
       <div class="field"><label for="projWorker">Modello dei thread</label><select class="select" id="projWorker"></select></div></div>
     <div class="field" id="projSlotsF" hidden><label for="projSlots">Risposte insieme <small>di più usano più memoria; cambiarlo riavvia il motore</small></label><select class="select" id="projSlots" data-noi18n></select></div>
@@ -1190,10 +1193,25 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
     <p class="sub" style="margin:0" id="getNote"></p><div class="getlist" id="getList"></div>
     <form class="row" id="getSearch"><input class="input" id="getQ" style="flex:1" placeholder="Cerca tra i GGUF di Hugging Face" aria-label="Cerca tra i GGUF di Hugging Face"><button class="sbtn">Cerca</button></form></div></div></div>
 <div class="modal" id="mPlug" role="dialog" aria-modal="true" aria-labelledby="mPlugTitle"><div class="sheet" style="width:min(720px,100%)">
-  <div class="sheet__head"><h2 id="mPlugTitle">Plugin</h2><button type="button" class="btn-icon" data-close title="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <div class="sheet__body"><p class="sub" style="margin:0">Un plugin aggiunge delle skill: i thread le usano da soli, in una chat si accendono con /nome.</p><div class="getlist" id="plugList" aria-live="polite"></div>
+  <div class="sheet__head"><h2 id="mPlugTitle">Plugin e connettori</h2><button type="button" class="btn-icon" data-close title="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="sheet__body"><div class="seg" id="plugTabs"><button data-pane="plug">Plugin</button><button data-pane="con">Connettori</button></div><div class="pane" id="plugPane"><p class="sub" style="margin:0">Un plugin aggiunge delle skill: i thread le usano da soli, in una chat si accendono con /nome.</p><div class="getlist" id="plugList" aria-live="polite"></div>
     <div class="field"><label for="plugUrl">Aggiungi il tuo <small>il link di un repository pubblico di GitHub, o uno zip</small></label><form class="row" id="plugForm"><input class="input" id="plugUrl" style="flex:1" spellcheck="false" placeholder="https://github.com/..."><button class="sbtn">Aggiungi</button><button type="button" class="sbtn" id="plugZip">Scegli uno zip</button><input type="file" id="plugFile" accept=".zip,.plugin,.skill" hidden></form></div>
-    <p class="sub" style="margin:0">Aggiungi solo ciò di cui ti fidi: una skill dice al modello cosa fare. I comandi seguono comunque i permessi del progetto. Uno zip resta su questo computer.</p></div></div></div>
+    <p class="sub" style="margin:0">Aggiungi solo ciò di cui ti fidi: una skill dice al modello cosa fare. I comandi seguono comunque i permessi del progetto. Uno zip resta su questo computer.</p></div>
+    <div class="pane" id="conPane" hidden><p class="sub" style="margin:0">Un connettore dà ai thread e alle chat gli strumenti di un altro programma o servizio (MCP). Prima di usarne uno ti viene chiesto.</p><div class="getlist" id="conList" aria-live="polite"></div>
+      <form class="field" id="conForm"><label for="conAt">Aggiungi il tuo <small>un indirizzo https, un comando, o il JSON mcpServers di un'altra app</small></label><textarea class="area" id="conAt" rows="2" spellcheck="false"></textarea><div class="row"><input class="input" id="conKey" type="password" autocomplete="off" style="flex:1" placeholder="Token di accesso, se serve" aria-label="Token di accesso, se serve"><button class="sbtn">Aggiungi</button></div></form>
+      <p class="sub" style="margin:0">Quello che uno strumento riceve arriva al suo servizio. Un comando è un programma che gira con i tuoi permessi.</p></div></div></div></div>
+<div class="modal" id="mTasks" role="dialog" aria-modal="true" aria-labelledby="mTasksTitle"><div class="sheet" style="width:min(680px,100%)">
+  <div class="sheet__head"><h2 id="mTasksTitle">In programma</h2><button type="button" class="btn-icon" data-close title="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="sheet__body"><p class="sub" style="margin:0">Un compito che parte da solo alla sua ora, finché questo server è acceso. Se era spento, parte una volta quando si riaccende.</p><div class="getlist" id="taskList"></div><div><button class="sbtn sbtn--primary" id="taskNew">Nuova attività</button></div>
+    <form id="taskForm" class="pane" hidden><div class="field"><label for="taskTitle">Nome</label><input class="input" id="taskTitle" maxlength="80" required></div>
+      <div class="field"><label for="taskPrompt">Cosa fare</label><textarea class="area" id="taskPrompt" rows="4" required></textarea></div>
+      <div class="grid2"><div class="field"><label for="taskEvery">Quando</label><select class="select" id="taskEvery" data-noi18n></select></div><div class="field" id="taskAtF"><label for="taskAt">Ora</label><input class="input" type="time" id="taskAt" required></div>
+        <div class="field" id="taskDayF"><label for="taskDay">Giorno</label><select class="select" id="taskDay" data-noi18n></select></div><div class="field" id="taskDateF"><label for="taskDate">Data</label><input class="input" type="date" id="taskDate"></div></div>
+      <div class="field"><label for="taskProj">Dove</label><select class="select" id="taskProj" data-noi18n></select></div>
+      <div id="taskFolderF" class="pane"><div class="field"><label for="taskFolder">Cartella o repository GitHub</label><input class="input" id="taskFolder" list="draftDirs" spellcheck="false"></div>
+        <div class="field"><label for="taskMode">Permessi</label><select class="select" id="taskMode"><option value="plan">Solo piano: legge e propone, non cambia niente</option><option value="ask">Chiedi per ogni modifica e ogni comando</option><option value="edits">Modifica i file senza chiedere, chiedi per i comandi</option><option value="all">Non chiedere mai</option></select></div>
+        <label class="row" style="font-size:13.5px"><input type="checkbox" id="taskSoc"><span>Strumenti di sicurezza</span></label></div>
+      <div class="row"><span class="spacer"></span><button type="button" class="sbtn" id="taskCancel">Annulla</button><button class="sbtn sbtn--primary">Salva</button></div></form></div></div></div>
 <div class="modal" id="gallery">
   <div class="sheet">
     <div class="sheet__head"><h2>Colibrì, la mascotte</h2><button class="btn-icon" id="galleryClose" title="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button></div>
@@ -2113,7 +2131,6 @@ Object.assign(I18N["ru"],{"Test di velocità":"Тест скорости","Misur
   ["Modifiche libere", "Edits allowed", "Modifications libres", "Änderungen erlaubt", "Edições livres", "Edit diizinkan", "允许编辑", "允許編輯", "Правки разрешены"],
   ["Non chiedere", "Don't ask", "Ne pas demander", "Nicht fragen", "Não perguntar", "Jangan tanya", "不询问", "不詢問", "Не спрашивать"],
   ["Modifica e riprova da qui", "Edit and try again from here", "Modifier et reprendre ici", "Bearbeiten und ab hier erneut versuchen", "Editar e tentar de novo daqui", "Ubah dan coba lagi dari sini", "编辑并从此处重试", "編輯並從此處重試", "Изменить и повторить отсюда"],
-  ["Riparto da questo messaggio? Quello che segue si cancella; i file già cambiati restano come sono.", "Start again from this message? What follows is deleted. Files already changed stay as they are.", "Reprendre à partir de ce message ? La suite est supprimée. Les fichiers déjà modifiés restent tels quels.", "Ab dieser Nachricht neu beginnen? Alles danach wird gelöscht. Bereits geänderte Dateien bleiben, wie sie sind.", "Recomeçar desta mensagem? O que vem depois é excluído. Arquivos já alterados ficam como estão.", "Mulai lagi dari pesan ini? Yang sesudahnya dihapus. File yang sudah diubah tetap seperti adanya.", "从这条消息重新开始?之后的内容会被删除,已更改的文件保持不变。", "從這則訊息重新開始?之後的內容會被刪除,已變更的檔案保持不變。", "Начать заново с этого сообщения? Всё после него удалится. Изменённые файлы останутся как есть."],
   ["Togli dalla coda", "Remove from the queue", "Retirer de la file", "Aus der Warteschlange entfernen", "Remover da fila", "Hapus dari antrean", "从队列移除", "從佇列移除", "Убрать из очереди"],
   ["Tu, nel frattempo", "You, meanwhile", "Vous, entre-temps", "Sie, zwischendurch", "Você, enquanto isso", "Anda, sementara itu", "你(期间)", "你(期間)", "Вы, тем временем"],
   ["Nome del thread", "Thread name", "Nom du fil", "Name des Threads", "Nome da thread", "Nama thread", "线程名称", "執行緒名稱", "Название потока"],
@@ -2148,6 +2165,78 @@ Object.assign(I18N["ru"],{"Test di velocità":"Тест скорости","Misur
   ["Cerca un modello", "Search for a model", "Chercher un modèle", "Modell suchen", "Buscar um modelo", "Cari model", "搜索模型", "搜尋模型", "Найти модель"],
   ["Copia risposta", "Copy answer", "Copier la réponse", "Antwort kopieren", "Copiar resposta", "Salin jawaban", "复制回答", "複製回答", "Копировать ответ"],
   ["Nessuna conversazione", "No conversations yet", "Aucune conversation", "Noch keine Unterhaltungen", "Nenhuma conversa ainda", "Belum ada percakapan", "还没有对话", "還沒有對話", "Пока нет бесед"],
+  ["In programma", "Scheduled", "Planifié", "Geplant", "Agendadas", "Terjadwal", "已计划", "已排程", "По расписанию"],
+  ["Plugin e connettori", "Plugins and connectors", "Plugins et connecteurs", "Plugins und Konnektoren", "Plugins e conectores", "Plugin dan konektor", "插件与连接器", "外掛程式與連接器", "Плагины и коннекторы"],
+  ["Connettori", "Connectors", "Connecteurs", "Konnektoren", "Conectores", "Konektor", "连接器", "連接器", "Коннекторы"],
+  ["Un connettore dà ai thread e alle chat gli strumenti di un altro programma o servizio (MCP). Prima di usarne uno ti viene chiesto.", "A connector gives threads and chats the tools of another program or service (MCP). You are asked before one is used.", "Un connecteur donne aux fils et aux chats les outils d'un autre programme ou service (MCP). On vous demande avant d'en utiliser un.", "Ein Konnektor gibt Threads und Chats die Werkzeuge eines anderen Programms oder Dienstes (MCP). Vor der Nutzung werden Sie gefragt.", "Um conector dá às threads e aos chats as ferramentas de outro programa ou serviço (MCP). Você é consultado antes do uso.", "Konektor memberi thread dan chat alat dari program atau layanan lain (MCP). Anda ditanya sebelum alat dipakai.", "连接器为线程和聊天提供其他程序或服务的工具（MCP）。使用前会先询问你。", "連接器為執行緒和聊天提供其他程式或服務的工具（MCP）。使用前會先詢問你。", "Коннектор даёт потокам и чатам инструменты другой программы или сервиса (MCP). Перед использованием вас спросят."],
+  ["un indirizzo https, un comando, o il JSON mcpServers di un'altra app", "an https address, a command, or another app's mcpServers JSON", "une adresse https, une commande ou le JSON mcpServers d'une autre app", "eine https-Adresse, ein Befehl oder das mcpServers-JSON einer anderen App", "um endereço https, um comando ou o JSON mcpServers de outro app", "alamat https, perintah, atau JSON mcpServers dari aplikasi lain", "https 地址、命令，或其他应用的 mcpServers JSON", "https 位址、命令，或其他應用程式的 mcpServers JSON", "адрес https, команда или JSON mcpServers другого приложения"],
+  ["Token di accesso", "Access token", "Jeton d'accès", "Zugriffstoken", "Token de acesso", "Token akses", "访问令牌", "存取權杖", "Токен доступа"],
+  ["Token di accesso, se serve", "Access token, if needed", "Jeton d'accès, si nécessaire", "Zugriffstoken, falls nötig", "Token de acesso, se necessário", "Token akses, jika perlu", "访问令牌（如需要）", "存取權杖（如需要）", "Токен доступа, если нужен"],
+  ["ID dell'applicazione", "Application (client) ID", "ID de l'application (client)", "Anwendungs-ID (Client)", "ID do aplicativo (cliente)", "ID aplikasi (klien)", "应用程序（客户端）ID", "應用程式（用戶端）ID", "ID приложения (клиента)"],
+  ["Quello che uno strumento riceve arriva al suo servizio. Un comando è un programma che gira con i tuoi permessi.", "What a tool is given goes to its service. A command is a program that runs with your permissions.", "Ce qu'un outil reçoit est envoyé à son service. Une commande est un programme qui tourne avec vos droits.", "Was ein Werkzeug erhält, geht an seinen Dienst. Ein Befehl ist ein Programm, das mit Ihren Rechten läuft.", "O que uma ferramenta recebe vai para o serviço dela. Um comando é um programa que roda com as suas permissões.", "Yang diterima alat dikirim ke layanannya. Perintah adalah program yang berjalan dengan izin Anda.", "工具收到的内容会发送到其服务。命令是以你的权限运行的程序。", "工具收到的內容會傳送到其服務。命令是以你的權限執行的程式。", "Всё, что получает инструмент, уходит в его сервис. Команда — это программа, работающая с вашими правами."],
+  ["Serve un accesso", "A login is needed", "Une connexion est nécessaire", "Anmeldung nötig", "É preciso entrar", "Perlu masuk", "需要登录", "需要登入", "Нужен вход"],
+  ["Un programma su questo computer: accendilo solo se ti fidi", "A program on this computer: turn it on only if you trust it", "Un programme sur cet ordinateur : ne l'activez que si vous lui faites confiance", "Ein Programm auf diesem Computer: nur einschalten, wenn Sie ihm vertrauen", "Um programa neste computador: ligue só se confiar nele", "Program di komputer ini: nyalakan hanya jika Anda percaya", "本机上的程序：仅在信任时启用", "本機上的程式：僅在信任時啟用", "Программа на этом компьютере: включайте, только если доверяете ей"],
+  ["Strumenti", "Tools", "Outils", "Werkzeuge", "Ferramentas", "Alat", "工具", "工具", "Инструменты"],
+  ["strumenti", "tools", "outils", "Werkzeuge", "ferramentas", "alat", "个工具", "個工具", "инструментов"],
+  ["Collego...", "Connecting...", "Connexion...", "Verbinde...", "Conectando...", "Menghubungkan...", "正在连接...", "正在連線...", "Подключение..."],
+  ["Collega", "Connect", "Connecter", "Verbinden", "Conectar", "Hubungkan", "连接", "連線", "Подключить"],
+  ["Collegato", "Connected", "Connecté", "Verbunden", "Conectado", "Terhubung", "已连接", "已連線", "Подключено"],
+  ["Accedi", "Log in", "Se connecter", "Anmelden", "Entrar", "Masuk", "登录", "登入", "Войти"],
+  ["Altri", "Others", "Autres", "Weitere", "Outros", "Lainnya", "其他", "其他", "Другие"],
+  ["Apri la pagina di accesso", "Open the login page", "Ouvrir la page de connexion", "Anmeldeseite öffnen", "Abrir a página de login", "Buka halaman masuk", "打开登录页面", "開啟登入頁面", "Открыть страницу входа"],
+  ["Tolgo questo connettore?", "Remove this connector?", "Retirer ce connecteur ?", "Diesen Konnektor entfernen?", "Remover este conector?", "Hapus konektor ini?", "移除此连接器？", "移除此連接器？", "Удалить этот коннектор?"],
+  ["Il modello vuole usare questo strumento. Consenti?", "The model wants to use this tool. Allow it?", "Le modèle veut utiliser cet outil. L'autoriser ?", "Das Modell möchte dieses Werkzeug nutzen. Erlauben?", "O modelo quer usar esta ferramenta. Permitir?", "Model ingin memakai alat ini. Izinkan?", "模型想使用此工具。允许吗？", "模型想使用此工具。允許嗎？", "Модель хочет использовать этот инструмент. Разрешить?"],
+  ["Usa uno strumento", "Using a tool", "Utilise un outil", "Nutzt ein Werkzeug", "Usando uma ferramenta", "Memakai alat", "正在使用工具", "正在使用工具", "Использует инструмент"],
+  ["Cerca uno strumento", "Looks for a tool", "Cherche un outil", "Sucht ein Werkzeug", "Procura uma ferramenta", "Mencari alat", "查找工具", "尋找工具", "Ищет инструмент"],
+  ["Sempre questo strumento", "Always allow this tool", "Toujours autoriser cet outil", "Dieses Werkzeug immer erlauben", "Sempre permitir esta ferramenta", "Selalu izinkan alat ini", "始终允许此工具", "一律允許此工具", "Всегда разрешать этот инструмент"],
+  ["Comandi che partono da soli", "Commands that run by themselves", "Commandes qui se lancent seules", "Befehle, die von selbst laufen", "Comandos que rodam sozinhos", "Perintah yang berjalan sendiri", "自动运行的命令", "自動執行的命令", "Команды, которые запускаются сами"],
+  ["Falli partire, con i miei permessi e senza chiedere", "Let them run, with my permissions and without asking", "Les laisser se lancer, avec mes droits et sans demander", "Ausführen lassen, mit meinen Rechten und ohne Rückfrage", "Deixar rodar, com as minhas permissões e sem perguntar", "Biarkan berjalan, dengan izin saya dan tanpa bertanya", "允许它们以我的权限运行，且不再询问", "允許它們以我的權限執行，且不再詢問", "Разрешить запуск с моими правами и без вопросов"],
+  ["agenti", "agents", "agents", "Agenten", "agentes", "agen", "代理", "代理", "агенты"],
+  ["connettori, spenti", "connectors, turned off", "connecteurs, désactivés", "Konnektoren, ausgeschaltet", "conectores, desligados", "konektor, nonaktif", "连接器（未启用）", "連接器（未啟用）", "коннекторы, выключены"],
+  ["comandi automatici, spenti", "automatic commands, turned off", "commandes automatiques, désactivées", "automatische Befehle, ausgeschaltet", "comandos automáticos, desligados", "perintah otomatis, nonaktif", "自动命令（未启用）", "自動命令（未啟用）", "автоматические команды, выключены"],
+  ["Un compito che parte da solo alla sua ora, finché questo server è acceso. Se era spento, parte una volta quando si riaccende.", "A task that starts by itself at its time, while this server is on. If it was off, it runs once when it is back.", "Une tâche qui démarre seule à son heure, tant que ce serveur est allumé. S'il était éteint, elle part une fois à son retour.", "Eine Aufgabe, die zu ihrer Zeit von selbst startet, solange dieser Server läuft. War er aus, läuft sie einmal nach dem Neustart.", "Uma tarefa que começa sozinha na hora, enquanto este servidor está ligado. Se estava desligado, roda uma vez quando volta.", "Tugas yang mulai sendiri pada waktunya selama server ini menyala. Jika mati, tugas berjalan sekali saat menyala lagi.", "到时间自动开始的任务，前提是此服务器正在运行。若当时已关闭，恢复后会运行一次。", "到時間自動開始的工作，前提是此伺服器正在執行。若當時已關閉，恢復後會執行一次。", "Задача запускается сама в своё время, пока сервер включён. Если он был выключен, она выполнится один раз после включения."],
+  ["Nuova attività", "New task", "Nouvelle tâche", "Neue Aufgabe", "Nova tarefa", "Tugas baru", "新建任务", "新增工作", "Новая задача"],
+  ["Ancora niente in programma.", "Nothing scheduled yet.", "Rien de planifié pour l'instant.", "Noch nichts geplant.", "Nada agendado ainda.", "Belum ada yang dijadwalkan.", "尚无计划任务。", "尚無排程工作。", "Пока ничего не запланировано."],
+  ["Prossima", "Next", "Prochaine", "Nächste", "Próxima", "Berikutnya", "下次", "下次", "Следующий запуск"],
+  ["Esegui ora", "Run now", "Lancer maintenant", "Jetzt ausführen", "Rodar agora", "Jalankan sekarang", "立即运行", "立即執行", "Запустить сейчас"],
+  ["Elimino questa attività?", "Delete this task?", "Supprimer cette tâche ?", "Diese Aufgabe löschen?", "Excluir esta tarefa?", "Hapus tugas ini?", "删除此任务？", "刪除此工作？", "Удалить эту задачу?"],
+  ["Cosa fare", "What to do", "Que faire", "Was zu tun ist", "O que fazer", "Apa yang dilakukan", "要做什么", "要做什麼", "Что сделать"],
+  ["Quando", "When", "Quand", "Wann", "Quando", "Kapan", "何时", "何時", "Когда"],
+  ["Ora", "Time", "Heure", "Uhrzeit", "Hora", "Jam", "时间", "時間", "Время"],
+  ["Giorno", "Day", "Jour", "Tag", "Dia", "Hari", "星期", "星期", "День"],
+  ["Data", "Date", "Date", "Datum", "Data", "Tanggal", "日期", "日期", "Дата"],
+  ["Dove", "Where", "Où", "Wo", "Onde", "Di mana", "位置", "位置", "Где"],
+  ["Solo a mano", "Only by hand", "À la main seulement", "Nur von Hand", "Só manualmente", "Hanya manual", "仅手动", "僅手動", "Только вручную"],
+  ["Una volta", "Once", "Une fois", "Einmal", "Uma vez", "Sekali", "一次", "一次", "Один раз"],
+  ["Ogni ora", "Every hour", "Toutes les heures", "Jede Stunde", "A cada hora", "Setiap jam", "每小时", "每小時", "Каждый час"],
+  ["Ogni giorno", "Every day", "Tous les jours", "Jeden Tag", "Todos os dias", "Setiap hari", "每天", "每天", "Каждый день"],
+  ["Nei giorni feriali", "On weekdays", "En semaine", "Werktags", "Nos dias úteis", "Pada hari kerja", "工作日", "工作日", "По будням"],
+  ["Ogni settimana", "Every week", "Toutes les semaines", "Jede Woche", "Toda semana", "Setiap minggu", "每周", "每週", "Каждую неделю"],
+  ["Una sessione nuova ogni volta", "A new session each time", "Une nouvelle session à chaque fois", "Jedes Mal eine neue Sitzung", "Uma sessão nova a cada vez", "Sesi baru setiap kali", "每次新建会话", "每次新增工作階段", "Каждый раз новая сессия"],
+  ["Cartella o repository GitHub", "Folder or GitHub repository", "Dossier ou dépôt GitHub", "Ordner oder GitHub-Repository", "Pasta ou repositório GitHub", "Folder atau repositori GitHub", "文件夹或 GitHub 仓库", "資料夾或 GitHub 儲存庫", "Папка или репозиторий GitHub"],
+  ["Cartella o repository GitHub, facoltativa", "Folder or GitHub repository, optional", "Dossier ou dépôt GitHub, facultatif", "Ordner oder GitHub-Repository, optional", "Pasta ou repositório GitHub, opcional", "Folder atau repositori GitHub, opsional", "文件夹或 GitHub 仓库（可选）", "資料夾或 GitHub 儲存庫（可選）", "Папка или репозиторий GitHub, необязательно"],
+  ["Copia separata", "Separate copy", "Copie séparée", "Eigene Kopie", "Cópia separada", "Salinan terpisah", "独立副本", "獨立副本", "Отдельная копия"],
+  ["Un ramo e una cartella solo per questa sessione: la tua copia non cambia", "A branch and a folder only for this session: your copy does not change", "Une branche et un dossier pour cette session seulement : votre copie ne change pas", "Ein Branch und ein Ordner nur für diese Sitzung: Ihre Kopie bleibt unverändert", "Um branch e uma pasta só para esta sessão: a sua cópia não muda", "Branch dan folder khusus untuk sesi ini: salinan Anda tidak berubah", "仅供此会话使用的分支和文件夹：你的副本不变", "僅供此工作階段使用的分支和資料夾：你的副本不變", "Ветка и папка только для этой сессии: ваша копия не меняется"],
+  ["Preparo la copia del repository...", "Preparing the copy of the repository...", "Préparation de la copie du dépôt...", "Kopie des Repositorys wird vorbereitet...", "Preparando a cópia do repositório...", "Menyiapkan salinan repositori...", "正在准备仓库副本...", "正在準備儲存庫副本...", "Готовится копия репозитория..."],
+  ["Riparto da questo messaggio? Quello che segue si cancella.", "Start again from this message? What follows is deleted.", "Repartir de ce message ? La suite est supprimée.", "Ab dieser Nachricht neu beginnen? Was folgt, wird gelöscht.", "Recomeçar desta mensagem? O que vem depois é apagado.", "Mulai lagi dari pesan ini? Yang sesudahnya dihapus.", "从这条消息重新开始？之后的内容会被删除。", "從這則訊息重新開始？之後的內容會被刪除。", "Начать заново с этого сообщения? Всё после него удалится."],
+  ["Rimetto anche questi file com'erano prima?", "Put these files back as they were too?", "Remettre aussi ces fichiers comme avant ?", "Auch diese Dateien zurücksetzen?", "Voltar também estes arquivos como estavam?", "Kembalikan juga berkas ini seperti semula?", "同时把这些文件恢复原样？", "同時把這些檔案還原？", "Вернуть и эти файлы в прежнее состояние?"],
+  ["Lasciati come sono, li ha cambiati qualcun altro", "Left as they are, somebody else changed them", "Laissés tels quels, quelqu'un d'autre les a modifiés", "Unverändert gelassen, jemand anderes hat sie geändert", "Deixados como estão, outra pessoa os mudou", "Dibiarkan, sudah diubah pihak lain", "保持不变，已被他人修改", "保持不變，已被他人修改", "Оставлены как есть: их изменил кто-то другой"],
+  ["La copia di lavoro resta, ha modifiche senza commit", "The working copy stays, it has changes without a commit", "La copie de travail reste, elle a des modifications sans commit", "Die Arbeitskopie bleibt, sie hat Änderungen ohne Commit", "A cópia de trabalho fica, tem mudanças sem commit", "Salinan kerja tetap ada, ada perubahan tanpa commit", "工作副本已保留，其中有未提交的更改", "工作副本已保留，其中有未提交的變更", "Рабочая копия остаётся: в ней есть изменения без коммита"],
+  ["Apri una pull request", "Open a pull request", "Ouvrir une pull request", "Pull Request öffnen", "Abrir um pull request", "Buka pull request", "创建拉取请求", "建立提取要求", "Открыть pull request"],
+  ["Titolo", "Title", "Titre", "Titel", "Título", "Judul", "标题", "標題", "Заголовок"],
+  ["Descrizione", "Description", "Description", "Beschreibung", "Descrição", "Deskripsi", "说明", "說明", "Описание"],
+  ["Bozza", "Draft", "Brouillon", "Entwurf", "Rascunho", "Draf", "草稿", "草稿", "Черновик"],
+  ["Salva le modifiche in un commit, le invia a GitHub e apre la pull request.", "Saves the changes in a commit, sends them to GitHub and opens the pull request.", "Enregistre les modifications dans un commit, les envoie sur GitHub et ouvre la pull request.", "Speichert die Änderungen in einem Commit, sendet sie an GitHub und öffnet den Pull Request.", "Salva as mudanças em um commit, envia ao GitHub e abre o pull request.", "Menyimpan perubahan dalam commit, mengirimnya ke GitHub, dan membuka pull request.", "将更改保存为提交，发送到 GitHub 并创建拉取请求。", "將變更儲存為提交，傳送到 GitHub 並建立提取要求。", "Сохраняет изменения в коммит, отправляет на GitHub и открывает pull request."],
+  ["Niente di cambiato.", "Nothing changed.", "Rien n'a changé.", "Nichts geändert.", "Nada mudou.", "Tidak ada perubahan.", "没有更改。", "沒有變更。", "Ничего не изменилось."],
+  ["Controlli", "Checks", "Vérifications", "Prüfungen", "Verificações", "Pemeriksaan", "检查", "檢查", "Проверки"],
+  ["Falli correggere", "Have them fixed", "Les faire corriger", "Beheben lassen", "Mandar corrigir", "Minta diperbaiki", "让它修复", "讓它修復", "Исправить"],
+  ["Messaggio del commit", "Commit message", "Message du commit", "Commit-Nachricht", "Mensagem do commit", "Pesan commit", "提交信息", "提交訊息", "Сообщение коммита"],
+  ["Inviato", "Sent", "Envoyé", "Gesendet", "Enviado", "Terkirim", "已发送", "已傳送", "Отправлено"],
+  ["Inviato: aprila su GitHub", "Sent: open it on GitHub", "Envoyé : ouvrez-la sur GitHub", "Gesendet: auf GitHub öffnen", "Enviado: abra no GitHub", "Terkirim: buka di GitHub", "已发送：在 GitHub 上打开", "已傳送：在 GitHub 上開啟", "Отправлено: откройте на GitHub"],
+  ["Pull request aperta", "Pull request opened", "Pull request ouverte", "Pull Request geöffnet", "Pull request aberto", "Pull request dibuka", "拉取请求已创建", "提取要求已建立", "Pull request открыт"],
+  ["Questi controlli della pull request non passano. Trova la causa con gh e correggila.", "These checks of the pull request fail. Find the cause with gh and fix it.", "Ces vérifications de la pull request échouent. Trouve la cause avec gh et corrige-la.", "Diese Prüfungen des Pull Requests schlagen fehl. Finde die Ursache mit gh und behebe sie.", "Estas verificações do pull request falham. Encontre a causa com gh e corrija.", "Pemeriksaan pull request ini gagal. Cari penyebabnya dengan gh dan perbaiki.", "此拉取请求的这些检查未通过。用 gh 找出原因并修复。", "此提取要求的這些檢查未通過。用 gh 找出原因並修復。", "Эти проверки pull request не проходят. Найди причину с помощью gh и исправь."],
+  ["Disegna il diagramma", "Draw the diagram", "Dessiner le diagramme", "Diagramm zeichnen", "Desenhar o diagrama", "Gambar diagram", "绘制图表", "繪製圖表", "Нарисовать диаграмму"],
+  ["Per disegnare i diagrammi scarico Mermaid, una volta sola (2,7 MB). Va bene?", "To draw diagrams, Mermaid is downloaded once (2.7 MB). Is that all right?", "Pour dessiner les diagrammes, Mermaid est téléchargé une seule fois (2,7 Mo). D'accord ?", "Zum Zeichnen von Diagrammen wird Mermaid einmalig geladen (2,7 MB). In Ordnung?", "Para desenhar diagramas, o Mermaid é baixado uma vez (2,7 MB). Tudo bem?", "Untuk menggambar diagram, Mermaid diunduh sekali (2,7 MB). Setuju?", "绘制图表需下载一次 Mermaid（2.7 MB）。可以吗？", "繪製圖表需下載一次 Mermaid（2.7 MB）。可以嗎？", "Для диаграмм один раз скачивается Mermaid (2,7 МБ). Хорошо?"],
   ["Scarica un modello", "Get a model", "Télécharger un modèle", "Modell herunterladen", "Baixar um modelo", "Unduh model", "下载模型", "下載模型", "Скачать модель"],
   ["Scarica altri modelli", "Get more models", "Télécharger d'autres modèles", "Weitere Modelle holen", "Baixar mais modelos", "Unduh model lain", "下载更多模型", "下載更多模型", "Скачать другие модели"],
   ["Sicurezza", "Security", "Sécurité", "Sicherheit", "Segurança", "Keamanan", "安全", "安全", "Безопасность"],
@@ -2175,7 +2264,6 @@ Object.assign(I18N["ru"],{"Test di velocità":"Тест скорости","Misur
   ["Scegli uno zip", "Choose a zip", "Choisir un zip", "Zip wählen", "Escolher um zip", "Pilih zip", "选择 zip", "選擇 zip", "Выбрать zip"],
   ["Aggiungi solo ciò di cui ti fidi: una skill dice al modello cosa fare. I comandi seguono comunque i permessi del progetto. Uno zip resta su questo computer.", "Add only what you trust: a skill tells the model what to do. Commands still follow the project's permissions. A zip stays on this computer.", "N'ajoutez que ce en quoi vous avez confiance : une skill dit au modèle quoi faire. Les commandes suivent les autorisations du projet. Un zip reste sur cet ordinateur.", "Nur hinzufügen, was du für vertrauenswürdig hältst: Ein Skill sagt dem Modell, was es tun soll. Befehle folgen den Projektberechtigungen. Ein Zip bleibt auf diesem Computer.", "Adicione só o que confia: uma skill diz ao modelo o que fazer. Os comandos seguem as permissões do projeto. Um zip fica neste computador.", "Tambahkan hanya yang Anda percaya: skill memberi tahu model apa yang dilakukan. Perintah tetap mengikuti izin proyek. Zip tetap di komputer ini.", "只添加你信任的内容：技能会告诉模型该做什么。命令仍遵循项目权限。zip 保留在这台电脑上。", "只新增你信任的內容：技能會告訴模型該做什麼。命令仍遵循專案權限。zip 保留在這台電腦上。", "Добавляйте только то, чему доверяете: навык говорит модели, что делать. Команды подчиняются разрешениям проекта. Zip остаётся на этом компьютере."],
   ["Skill aggiunte", "Skills added", "Skills ajoutées", "Skills hinzugefügt", "Skills adicionadas", "Skill ditambahkan", "已添加技能", "已新增技能", "Навыков добавлено"],
-  ["non usati", "not used", "non utilisés", "nicht verwendet", "não usados", "tidak dipakai", "未使用", "未使用", "не используются"],
   ["Tolgo questo plugin?", "Remove this plugin?", "Retirer ce plugin ?", "Dieses Plugin entfernen?", "Remover este plugin?", "Hapus plugin ini?", "移除此插件？", "移除此外掛程式？", "Удалить этот плагин?"],
   ["Togli", "Remove", "Retirer", "Entfernen", "Remover", "Hapus", "移除", "移除", "Удалить"],
   ["Scarico...", "Downloading...", "Téléchargement...", "Wird geladen...", "Baixando...", "Mengunduh...", "正在下载...", "正在下載...", "Загрузка..."],
@@ -2418,11 +2506,14 @@ function lostPic(){return `<div class="imglost"><svg class="ic ic--sm"><use href
 const lastOf={};
 function setTab(t){app.dataset.tab=t;$$('#tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===t)));$('#newText').textContent=t==='code'?'Nuova sessione':'Nuova chat';if(ST.tab!==t){ST.tab=t;saveST()}}
 $('#tabs').onclick=e=>{const t=e.target.closest('[data-tab]')?.dataset.tab;if(!t)return;if(t!==app.dataset.tab){setTab(t);const c=convById(lastOf[t]);if(c)openConv(c);else newConv();watchKick()}setView('chat')};
-function draftShow(){$('#curMode').value='ask';$('#draftSoc').checked=!!ST.projSoc;$('#draftPick').hidden=!appOn();$('#draftDirs').innerHTML=[...new Set([...PCONV.values()].map(p=>p.folder).filter(Boolean))].map(f=>`<option value="${esc(f)}">`).join('')}
+function draftShow(){ownShow();$('#curMode').value='ask';$('#draftSoc').checked=!!ST.projSoc;$('#draftPick').hidden=!appOn();$('#draftDirs').innerHTML=[...new Set([...PCONV.values()].map(p=>p.folder).filter(Boolean))].map(f=>`<option value="${esc(f)}">`).join('')}
 $('#draftPick').onclick=()=>lxPick('folder','#draftFolder','Cartella');
+const ownShow=()=>{$('#draftOwnF').hidden=!/^(~|[/\\]|[A-Za-z]:)/.test($('#draftFolder').value.trim())};
+$('#draftFolder').addEventListener('input',ownShow);
 let drafting=false;
 async function draftSend(d,words){if(drafting)return false;drafting=true;
-  try{const x=await pPost('create',{title:words.length>42?words.slice(0,40)+'...':words,folder:$('#draftFolder').value.trim(),mode:d.mode||'ask',soc:$('#draftSoc').checked,...(d.effort&&{effort:d.effort}),...(d.model&&{model:d.model})});
+  if(/github\.com|^[\w-]+\/[\w.-]+(#|$)|^git@/.test($('#draftFolder').value.trim()))say(tr('Preparo la copia del repository...'),20000);
+  try{const x=await pPost('create',{title:words.length>42?words.slice(0,40)+'...':words,folder:$('#draftFolder').value.trim(),own_copy:!$('#draftOwnF').hidden&&$('#draftOwn').checked,mode:d.mode||'ask',soc:$('#draftSoc').checked,...(d.effort&&{effort:d.effort}),...(d.model&&{model:d.model})});
     if(d.skills?.length)await pPost('update',{id:x.id,skills:d.skills});ST.projSoc=$('#draftSoc').checked;saveST();await projOpen(x.id);return cur.id===x.id}
   catch(e){say(e.message,6000);return false}finally{drafting=false}}
 function newConv(){cur={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:'Nuova chat',t:Date.now(),messages:[]};const code=app.dataset.tab==='code';if(code)Object.assign(cur,{draft:true,title:'Nuova sessione'});
@@ -2805,7 +2896,7 @@ function md(text,artifacts){let out='',i=0;const re=/```([\w+-]*)[^\n]*\n([\s\S]
   while((m=re.exec(text))){out+=mdBlock(text.slice(i,m.index));const lang=(m[1]||'').toLowerCase(),code=m[2];
     const isHtml=lang==='html'||/^\s*<!doctype html|^\s*<html/i.test(code);
     if((isHtml||/^\s*(<\?xml[^>]*>\s*)?<svg[\s>]/i.test(code))&&m[3]&&artifacts)artifacts.push(code);
-    out+=`<div class="codeblock"><div class="codehead"><span>${esc(lang||tr('codice'))}</span><button class="sbtn sbtn--xs" data-copycode>${esc(tr('Copia'))}</button></div><pre><code>${esc(code)}</code></pre></div>`;i=re.lastIndex;if(!m[3])break}
+    out+=`<div class="codeblock"><div class="codehead"><span>${esc(lang||tr('codice'))}</span>${lang==='mermaid'?`<button class="sbtn sbtn--xs" data-diagram>${esc(tr('Disegna il diagramma'))}</button>`:''}<button class="sbtn sbtn--xs" data-copycode>${esc(tr('Copia'))}</button></div><pre><code>${esc(code)}</code></pre></div>`;i=re.lastIndex;if(!m[3])break}
   if(i<text.length)out+=mdBlock(text.slice(i));return out}
 function mdSegs(text){const out=[];let i=0,m;const re=/```([\w+-]*)[^\n]*\n([\s\S]*?)(```|$)/g;
   while((m=re.exec(text))){if(m.index>i)out.push({t:'md',v:text.slice(i,m.index)});out.push({t:'code',lang:(m[1]||'').toLowerCase(),v:m[2]});i=re.lastIndex;if(!m[3])break}
@@ -2948,8 +3039,9 @@ function renderPlus(){const mode=pictureMode(),gen=MODELS.some(x=>(x.capabilitie
   fileIn.multiple=mode==='chat';fileIn.accept=mode==='edit'?'image/png,image/jpeg,image/webp':'image/*';
   if(pending.length&&pendingMode!==mode){pending=[];chips.innerHTML='';fit();say(mode?'Allega di nuovo l’immagine per questo modello.':'Questo modello non legge immagini: le ho tolte.')}
   g.disabled=!gen;g.querySelector('small')||g.insertAdjacentHTML('beforeend','<small></small>');g.querySelector('small').textContent=gen?'':'serve un modello di immagini';
+  const cn=$('#plusPop [data-k=con]');if(cn){cn.hidden=!!cur?.kind||!CON?.connectors.some(c=>c.on);$('#conText').textContent=ST.con?'Acceso':'Spento'}
   const w=$('#plusPop [data-k=web]');w.hidden=!WEBOK;$('#webText').textContent=ST.web?'Acceso':'Spento';$('#webChip').hidden=!(WEBOK&&ST.web)}
-$('#plusPop hr').insertAdjacentHTML('afterend','<button data-k="web"><svg class="ic ic--sm"><use href="#i-search"/></svg>Ricerca web<small id="webText">Spento</small></button>');
+$('#plusPop hr').insertAdjacentHTML('afterend','<button data-k="web"><svg class="ic ic--sm"><use href="#i-search"/></svg>Ricerca web<small id="webText">Spento</small></button><button data-k="con" hidden><svg class="ic ic--sm"><use href="#i-link"/></svg>Connettori<small id="conText">Spento</small></button>');
 /* under the box, left of the send hint: the composer's top edge is the mascot's */
 $('#hintText').insertAdjacentHTML('beforebegin','<button class="webchip" id="webChip" hidden title="La ricerca web è accesa: clic per spegnerla"><svg class="ic ic--xs"><use href="#i-search"/></svg>Ricerca web<svg class="ic ic--xs webchip__x"><use href="#i-x"/></svg></button><span class="spacer"></span>');
 $('#webChip').onclick=()=>{ST.web=false;saveST();renderPlus()};
@@ -3000,6 +3092,7 @@ $('#plusPop').addEventListener('click',e=>{const b=e.target.closest('button');if
   if(b.dataset.k==='attach'&&pictureMode())fileIn.click();
   if(b.dataset.k==='doc')docIn.click();
   if(b.dataset.k==='image'){const im=MODELS.find(x=>(x.capabilities||[]).includes('image_generation'));if(im){if(im.id!==model)chooseModel(im.id,true);say('Descrivi l\'immagine e invia.',2600);ta.focus()}}
+  if(b.dataset.k==='con'){ST.con=!ST.con;saveST();renderPlus()}
   if(b.dataset.k==='web'){ST.web=!ST.web;saveST();renderPlus()}});
 $('#modeOff').onclick=()=>{app.dataset.mode='text'};
 
@@ -3039,7 +3132,7 @@ ta.addEventListener('paste',e=>{const fs=[...(e.clipboardData?.files||[])],text=
 
 /* ================================================= streaming chat */
 /* a hidden box (another page is open when an answer ends) measures 0: it then keeps the CSS height, and is fitted again when the chat shows */
-function fit(){const queue=busy&&!!cur?.kind&&!!ta.value.trim(),halt=busy&&!queue;   /* a project's conversation takes a message while it works */
+function fit(){const queue=busy&&!!cur?.kind&&(!!ta.value.trim()||pending.length>0||pdocs.some(d=>d.ready)),halt=busy&&!queue;   /* a project's conversation takes a message while it works */
   send.classList.toggle('stop',halt);$('#sendIcon').setAttribute('href',halt?'#i-stop':'#i-up');send.title=halt?'Ferma':'Invia';
   send.classList.toggle('ready',queue||!busy&&(ta.value.trim().length>0||pending.length>0||pdocs.some(d=>d.ready)));
   if(!ta.getClientRects().length){ta.style.height='';return}
@@ -3157,7 +3250,9 @@ async function generate(cont,conv=cur){
      and the server would read it all again. Past WEB_ROUNDS a call gets "no more searches"
      as its result instead. Not on a continued turn. */
   const webOn=!!(ST.web&&WEBOK&&!cont),tail=langTail(),msgs=hist.map(m=>{const x=apiMsg(m);if(tail&&x.role==='user')x.content=Array.isArray(x.content)?[...x.content,{type:'text',text:tail}]:x.content+'\n\n'+tail;return x});
-  msgs.unshift({role:'system',content:langLine()+(webOn?'\n\n'+webSystem():'')});if(webOn){a.steps=[];a.sources=[]}
+  msgs.unshift({role:'system',content:langLine()+(webOn?'\n\n'+webSystem():'')});if(webOn||ST.con){a.steps=[];a.sources=[]}
+  let conTools=[];if(ST.con&&!cont)try{conTools=(await jget('/projects/connector_tools')).tools}catch(e){}
+  const useTools=[...(webOn?WEB_TOOLS:[]),...conTools],rounds=conTools.length?12:WEB_ROUNDS;
   const body={model,messages:msgs,temperature:ST.temp,...effortFields(conv),stream:true,stream_options:{include_usage:true}};
   if(ST.maxTok)body.max_completion_tokens=ST.maxTok;
   if(HEALTH&&HEALTH.kv_slots>1)body.cache_slot=ST.slot;
@@ -3165,7 +3260,7 @@ async function generate(cont,conv=cur){
   if(HEALTH&&HEALTH.context_compaction)body.context_compaction='auto';
   let outTot=0,sawUsage=false;
   try{for(let round=0;;round++){
-    if(webOn){body.tools=WEB_TOOLS;body.tool_choice='auto'}
+    if(useTools.length){body.tools=useTools;body.tool_choice='auto'}
     const calls=[];let roundText='',roundReason='';finish=null;usage=null;
     if(round&&a.reasoning&&!a.reasoning.endsWith('\n\n'))a.reasoning+='\n\n';
     const ask=()=>fetch(url('/v1/chat/completions'),{method:'POST',headers:H(),body:JSON.stringify(body),signal:ctl.signal});let r=await ask();
@@ -3195,11 +3290,11 @@ async function generate(cont,conv=cur){
     if(ended)rd.cancel().catch(()=>{});
     if(usage){sawUsage=true;outTot+=usage.completion_tokens||0}
     const live=calls.filter(c=>c&&c.name);
-    if(!(webOn&&live.length)||round>=WEB_ROUNDS+1)break;
+    if(!(useTools.length&&live.length)||round>=rounds+1)break;
     /* the round as the model wrote it (so the server's saved state still matches), then the results */
     msgs.push({role:'assistant',content:roundText,...(roundReason.trim()?{reasoning_content:roundReason}:{}),tool_calls:live.map((c,i)=>({id:c.id||`call_${round}_${i}`,type:'function',function:{name:c.name,arguments:c.args||'{}'}}))});
-    setPhase('tool','tool','Cerca sul web');if(M.token===t)setAnim('read');
-    for(const [i,c] of live.entries()){const res=round>=WEB_ROUNDS?'Search limit reached for this answer: answer now with what you found, citing the sources.':await runWebTool(c,a,ctl.signal);repaint();msgs.push({role:'tool',tool_call_id:c.id||`call_${round}_${i}`,name:c.name,content:res})}
+    setPhase('tool','tool',live.some(c=>/connector|^mcp__/.test(c.name))?'Usa uno strumento':'Cerca sul web');if(M.token===t)setAnim('read');
+    for(const [i,c] of live.entries()){const res=round>=rounds?'Search limit reached for this answer: answer now with what you found, citing the sources.':await (/connector|^mcp__/.test(c.name)?runConTool:runWebTool)(c,a,ctl.signal);repaint();msgs.push({role:'tool',tool_call_id:c.id||`call_${round}_${i}`,name:c.name,content:res})}
     if(a.content&&!a.content.endsWith('\n'))a.content+='\n\n';
     gotContent=gotReason=false;setPhase('reading','reading','Legge i risultati');repaint()}
     a.finish=finish||'incomplete';
@@ -3278,14 +3373,14 @@ const reportsHTML=m=>m.reports.map(postHTML).join('');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-all]');if(b)b.closest('.tpost').classList.add('is-all')});
 const STEPW={start_thread:'Avvia il thread',message_thread:'Scrive al thread',read_thread:'Legge il thread',stop_thread:'Ferma il thread',list_threads:'Elenca i thread',resolve_thread:'Chiude il thread',ask_user:'Ti chiede',update_tasks:'Aggiorna i passi',present_plan:'Presenta il piano',save_skill:'Salva la skill',translate_text:'Traduce',
   list_files:'Elenca i file',read_file:'Legge il file',search_files:'Cerca nei file',write_file:'Scrive il file',edit_file:'Modifica il file',run_command:'Esegue',use_skill:'Usa la skill',
-  extract_iocs:'Estrae gli indicatori',decode_text:'Decodifica',parse_email:'Analizza la mail',cve_lookup:'Cerca la CVE',file_facts:'Esamina il file'};
-const stepName=s=>esc(STEPW[s.name]?tr(STEPW[s.name]):s.name);
+  find_connector_tool:'Cerca uno strumento',extract_iocs:'Estrae gli indicatori',decode_text:'Decodifica',parse_email:'Analizza la mail',cve_lookup:'Cerca la CVE',file_facts:'Esamina il file'};
+const stepName=s=>esc(STEPW[s.name]?tr(STEPW[s.name]):/^mcp__|^use_connector/.test(s.name)?tr('Usa'):s.name);
 function threadStep(s){return `<div class="wstep is-${s.state}"><i class="tdot" ${s.id?`data-dot="${esc(s.id)}"`:''} data-s="${s.id?stateOf(convById(s.id)):'idle'}"></i><span>${stepName(s)} ${s.id?`<button data-open="${esc(s.id)}">${esc(s.title)}</button>`:''}</span><small>${s.err?esc(s.err):''}</small></div>`}
 const diffHTML=t=>t.split('\n').slice(2).map(l=>`<span class="${l[0]==='+'?'a':l[0]==='-'?'d':''}">${esc(l)}</span>`).join('\n');
-function stepBody(s){return (s.plan?`<div class="planmd md">${md(s.plan,[])}</div>`:'')+(s.command&&(s.ask||s.output||s.command.includes('\n'))?`<pre>${esc(s.command)}</pre>`:'')+(s.diff?`<pre>${diffHTML(s.diff)}</pre>`:'')+(s.output?`<pre>${esc(s.output)}</pre>`:'')}
+function stepBody(s){return (s.plan?`<div class="planmd md">${md(s.plan,[])}</div>`:'')+(s.command&&s.command!=='{}'&&(s.ask||s.output||s.command.includes('\n'))?`<pre>${esc(s.command)}</pre>`:'')+(s.diff?`<pre>${diffHTML(s.diff)}</pre>`:'')+(s.output?`<pre>${esc(s.output)}</pre>`:'')}
 function askHTML(s){if(s.risk==='plan')return `<div class="askrow" data-ask="${esc(s.ask)}"><button class="sbtn sbtn--primary" data-answer="allow">${tr('Approva il piano')}</button><button class="sbtn" data-answer="always">${tr('Approva, modifiche libere')}</button><button class="sbtn" data-answer="deny">${tr('Non ancora')}</button><input class="input" maxlength="2000" placeholder="${esc(tr('Cosa cambiare nel piano'))}" aria-label="${esc(tr('Cosa cambiare nel piano'))}"></div>`;
   if(s.risk==='question')return `<div class="askrow" data-ask="${esc(s.ask)}">${(s.options||[]).map(o=>`<button class="sbtn" data-answer="allow" data-say="${esc(o)}">${esc(o)}</button>`).join('')}<input class="input" maxlength="2000" placeholder="${esc(tr('La tua risposta'))}" aria-label="${esc(tr('La tua risposta'))}"><button class="sbtn sbtn--primary" data-answer="allow">${tr('Rispondi')}</button></div>`;
-  return `<div class="askrow" data-ask="${esc(s.ask)}"><button class="sbtn sbtn--primary" data-answer="allow">${tr('Consenti')}</button>${s.risk==='run'?`<button class="sbtn" data-answer="always">${tr('Sempre questo comando')}</button>`:s.risk==='edit'?`<button class="sbtn" data-answer="always">${tr('Sempre le modifiche')}</button>`:''}<button class="sbtn" data-answer="deny">${tr('Rifiuta')}</button><input class="input" maxlength="2000" placeholder="${esc(tr('Perché no, o cosa fare invece'))}" aria-label="${esc(tr('Perché no, o cosa fare invece'))}"></div>`}
+  return `<div class="askrow" data-ask="${esc(s.ask)}"><button class="sbtn sbtn--primary" data-answer="allow">${tr('Consenti')}</button>${s.risk==='connector'?`<button class="sbtn" data-answer="always">${tr('Sempre questo strumento')}</button>`:s.risk==='run'?`<button class="sbtn" data-answer="always">${tr('Sempre questo comando')}</button>`:s.risk==='edit'?`<button class="sbtn" data-answer="always">${tr('Sempre le modifiche')}</button>`:''}<button class="sbtn" data-answer="deny">${tr('Rifiuta')}</button><input class="input" maxlength="2000" placeholder="${esc(tr('Perché no, o cosa fare invece'))}" aria-label="${esc(tr('Perché no, o cosa fare invece'))}"></div>`}
 function toolStep(s){const body=stepBody(s);
   return `<div class="wstep wstep--tool is-${s.state}"><svg class="ic ic--sm"><use href="#${s.name==='run_command'?'i-term':/write|edit/.test(s.name)?'i-edit':/search|cve/.test(s.name)?'i-search':s.name==='use_skill'?'i-spark2':'i-file'}"/></svg><span>${stepName(s)} <b>${esc(s.label||'')}</b></span><small>${s.state==='run'?'<span class="dots"><i></i><i></i><i></i></span>':s.err?esc(s.err==='refused'?tr('rifiutato'):s.err==='stopped'?tr('fermato'):s.err):s.exit!=null?'exit '+s.exit:''}</small>${body?`<details class="wdet" ${s.ask||s.plan?'open':''}><summary>${tr('Dettagli')}</summary>${body}</details>`:''}${s.ask?askHTML(s):''}</div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-answer]');if(!b)return;const row=b.closest('[data-ask]');if(!b.dataset.say&&b.previousElementSibling?.matches('input')&&!b.previousElementSibling.value.trim()){b.previousElementSibling.focus();return}row.querySelectorAll('button').forEach(x=>x.disabled=true);
@@ -3300,7 +3395,9 @@ const modeOf=c=>c.mode||projOf(c)?.mode||'ask';
 function setMode(c,mode,sel){if(c.draft){if(mode==='all'&&!confirm(tr('I thread eseguiranno comandi con i tuoi permessi senza chiedere. Continuo?')))sel.value=c.mode||'ask';else c.mode=mode;return}if(mode==='all'&&!confirm(tr('I thread eseguiranno comandi con i tuoi permessi senza chiedere. Continuo?'))){sel.value=modeOf(c);return}pDo('update',{id:c.id,mode})}
 $('#curMode').onchange=e=>setMode(cur,e.target.value,e.target);$('#sideMode').onchange=e=>setMode(side,e.target.value,e.target);
 /* the files the threads saved, with what changed in them */
-async function renderChg(){const p=projOf(cur),el=$('#panelChg');if(!p)return;let d;try{d=await jget('/projects/changes?id='+p.id)}catch(e){putHTML(el,`<p class="sub">${esc(e.message)}</p>`);return}
+async function renderChg(){const p=projOf(cur),el=$('#panelChg');if(!p)return;let d,g;try{g=await jget('/projects/git?id='+p.id)}catch(e){}if(projOf(cur)!==p)return;
+  if(g?.repo){putHTML(el,gitHTML(p,g));gitChecks(p);return}
+  try{d=await jget('/projects/changes?id='+p.id)}catch(e){putHTML(el,`<p class="sub">${esc(e.message)}</p>`);return}
   const cnt=(c,x)=>c.diff.split('\n').slice(2).filter(l=>l[0]===x).length;
   putHTML(el,d.files.map(f=>{const add=f.changes.reduce((n,c)=>n+cnt(c,'+'),0),del=f.changes.reduce((n,c)=>n+cnt(c,'-'),0);
     return `<details class="chfile"><summary><b data-noi18n>${esc(f.path)}</b>${f.changes[f.changes.length-1].new?'<small class="muted">nuovo</small>':''}<span data-noi18n><span class="add">+${add}</span> <span class="del">-${del}</span></span><button class="sbtn" data-file="${esc(f.path)}">Apri</button></summary>${f.changes.map(c=>`<div class="wdet"><button class="tpost__by" data-open="${c.id}" data-noi18n>${esc(c.title)}</button><pre data-noi18n>${diffHTML(c.diff)}</pre></div>`).join('')}</details>`}).join('')||'<p class="sub">Nessun file modificato dai thread.</p>')}
@@ -3311,8 +3408,9 @@ document.addEventListener('click',async e=>{const f=e.target.closest('[data-file
       const t=(await jget('/projects/file?id='+p.id+'&path='+encodeURIComponent(name))).text;openPanel(/\.(html?|svg)$/i.test(name)?'preview':'code',t)}catch(err){say(err.message,5000)}return}
   const u=e.target.closest('[data-unqueue]');if(u){pDo('unqueue',{id:cur.id});return}
   const d=e.target.closest('[data-redo]');if(!d)return;const c=convById(d.closest('[data-conv]').dataset.conv),i=+d.dataset.redo,m=c?.messages[i];
-  if(!m||running(c)||i<c.messages.length-1&&!confirm(tr('Riparto da questo messaggio? Quello che segue si cancella; i file già cambiati restano come sono.')))return;
-  const words=m.content;if(c.kind){try{await pPost('rewind',{id:c.id,i})}catch(err){say(err.message,5000);return}}else{pending=[...(m.images||[])];pdocs=(m.docs||[]).map(x=>({...x,ready:true,images:[]}));c.messages.length=i;c.u=Date.now();saveConvs();renderThread()}
+  if(!m||running(c)||i<c.messages.length-1&&!confirm(tr('Riparto da questo messaggio? Quello che segue si cancella.')))return;
+  let files=false;if(c.kind)try{const u=(await jget('/projects/undo?id='+c.id+'&i='+i)).files;files=u.length>0&&confirm(tr('Rimetto anche questi file com\'erano prima?')+'\n\n'+u.slice(0,20).join('\n')+(u.length>20?'\n...':''))}catch(err){}
+  const words=m.content;if(c.kind){try{const d=await pPost('rewind',{id:c.id,i,files});if(d.left?.length)say(tr('Lasciati come sono, li ha cambiati qualcun altro')+': '+d.left.join(', '),9000)}catch(err){say(err.message,5000);return}}else{pending=[...(m.images||[])];pdocs=(m.docs||[]).map(x=>({...x,ready:true,images:[]}));c.messages.length=i;c.u=Date.now();saveConvs();renderThread()}
   const box=c===side?$('#sideText'):ta;box.value=words;box.focus();fit()});
 /* a new skill is a project of its own: its coordinator asks, writes, saves and tests it with threads */
 $('#newSkill').onclick=async()=>{try{const d=await pPost('create',{title:tr('Nuova skill'),mode:'ask'});await pPost('update',{id:d.id,skills:['skill-creator']});await projOpen(d.id);
@@ -3374,6 +3472,7 @@ let projEdit=null;
 async function projDialog(p){projEdit=p;$('#mProjTitle').textContent=p?'Modifica progetto':'Nuovo progetto';$('#projSave').textContent=p?'Salva':'Crea';$('#projDel').hidden=$('#projArch').hidden=!p;
   $('#projName').value=p?.title||'';$('#projInstr').value=p?.instructions||'';$('#projFolder').value=p?.folder||'';$('#projMode').value=p?.mode||'ask';
   $('#projSoc').checked=p?!!p.soc:!!ST.projSoc;$('#projPick').hidden=!appOn();$('#mProj').classList.add('open');$('#projName').focus();
+  await loadCon();const cons=CON.connectors.filter(c=>c.on);$('#projConF').hidden=!cons.length;$('#projCon').innerHTML=cons.map(c=>`<label class="contool"><input type="checkbox" value="${esc(c.id)}" ${!p?.connectors||p.connectors.includes(c.id)?'checked':''}><span>${esc(c.name)}</span></label>`).join('');
   $('#projModels').hidden=$('#projSlotsF').hidden=true;await loadLocal();if(!LOCAL?.can_switch||!LOCAL.models.length)return;
   const opts=v=>`<option value="">${esc(tr('quello in uso'))}</option>`+LOCAL.models.map(m=>`<option data-noi18n value="${esc(m.path)}" ${m.path===v?'selected':''}>${esc(m.name)}</option>`).join('');
   $('#projModel').innerHTML=opts(p?.model);$('#projWorker').innerHTML=opts(p?.worker_model);$('#projModels').hidden=false;
@@ -3382,12 +3481,13 @@ async function projDialog(p){projEdit=p;$('#mProjTitle').textContent=p?'Modifica
 $('#newProj').onclick=()=>projDialog(null);$('#mProjX').onclick=()=>$('#mProj').classList.remove('open');
 $('#projPick').onclick=()=>lxPick('folder','#projFolder','Cartella');
 $('#projForm').onsubmit=async e=>{e.preventDefault();const p=projEdit,b={title:$('#projName').value.trim(),instructions:$('#projInstr').value,folder:$('#projFolder').value,mode:$('#projMode').value,soc:$('#projSoc').checked};
+  if(!$('#projConF').hidden)b.connectors=[...$('#projCon').querySelectorAll(':checked')].map(x=>x.value);
   if(!$('#projModels').hidden)Object.assign(b,{model:$('#projModel').value,worker_model:$('#projWorker').value});
   if(b.mode==='all'&&p?.mode!=='all'&&!confirm(tr('I thread eseguiranno comandi con i tuoi permessi senza chiedere. Continuo?')))return;
   try{const id=p?p.id:null,d=await pPost(p?'update':'create',p?{id,...b}:b);ST.projSoc=b.soc;saveST();$('#mProj').classList.remove('open');
     const n=+$('#projSlots').value;if(!$('#projSlotsF').hidden&&n!==LOCAL.slots)useModel({path:LOCAL.in_use,slots:n},LOCAL.models.find(m=>m.path===LOCAL.in_use).name);
     if(!p)await projOpen(d.id)}catch(err){say(err.message,6000)}};
-function dropProj(p){if(!confirm(tr('Elimino il progetto con tutti i suoi thread?')))return;$('#mProj').classList.remove('open');pDo('delete',{id:p.id})}
+function dropProj(p){if(!confirm(tr('Elimino il progetto con tutti i suoi thread?')))return;$('#mProj').classList.remove('open');pDo('delete',{id:p.id}).then(d=>{if(d?.kept)say(tr('La copia di lavoro resta, ha modifiche senza commit')+': '+d.kept,12000)})}
 $('#projDel').onclick=()=>dropProj(projEdit);$('#projArch').onclick=()=>{$('#mProj').classList.remove('open');pDo('update',{id:projEdit.id,archived:!projEdit.archived})};
 
 /* ================================================= the name and the tagline (ui/brand.py) */
@@ -3439,20 +3539,104 @@ $('#getList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   if(d.starthere){$('#mGet').classList.remove('open');LX.choice={model_path:d.starthere};setView('launch');lxShow('settings');return}
   b.disabled=true;try{if(d.stopjob)await mPost(`/models/jobs/${d.stopjob}/cancel`,{});else await mPost('/models/download',{repo:d.repo,stem:d.get});await pollJobs()}catch(err){b.disabled=false;say(err.message,5000)}};
 document.addEventListener('click',e=>{const g=e.target.closest('[data-getmodels]');if(g){e.preventDefault();getOpen()}
-  const m=e.target.closest('#mGet,#mPlug');if(m&&(e.target===m||e.target.closest('[data-close]')))m.classList.remove('open')});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('#mGet.open,#mPlug.open').forEach(m=>m.classList.remove('open'))});
+  const m=e.target.closest('#mGet,#mPlug,#mTasks');if(m&&(e.target===m||e.target.closest('[data-close]')))m.classList.remove('open')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('#mGet.open,#mPlug.open,#mTasks.open').forEach(m=>m.classList.remove('open'))});
 
 let PLUG=null,plugBusy='';
 async function loadPlug(){try{PLUG=await jget('/projects/plugins')}catch(e){say(e.message,5000)}renderPlug()}
 function renderPlug(){if(!PLUG)return;const has=new Map(PLUG.installed.map(p=>[p.id,p]));
-  const row=(p,on)=>`<div class="getrow"><div class="getrow__t"><b data-noi18n>${esc(p.name)}</b><small data-noi18n>${esc(p.about||'')}</small><small data-noi18n>${on?.skills?on.skills.map(s=>'/'+esc(s)).join(' '):p.skills+' skills'}${p.repo?` · <a href="https://github.com/${esc(p.repo)}" target="_blank" rel="noopener">${esc(p.repo)}</a>`:''}${p.license?' · '+esc(p.license):''}</small></div>${plugBusy===p.id?'<span class="muted">Scarico...</span>':on?`<button class="sbtn" data-unplug="${esc(p.id)}">Togli</button>`:`<button class="sbtn" data-plug="${esc(p.id)}" ${plugBusy?'disabled':''}>Installa</button>`}</div>`;
+  const row=(p,on)=>`<div class="getrow"><div class="getrow__t"><b data-noi18n>${esc(p.name)}</b><small data-noi18n>${esc(p.about||'')}</small><small data-noi18n>${on?.skills?on.skills.map(s=>'/'+esc(s)).join(' '):p.skills+' skills'}${p.repo?` · <a href="https://github.com/${esc(p.repo)}" target="_blank" rel="noopener">${esc(p.repo)}</a>`:''}${p.license?' · '+esc(p.license):''}</small>${on?.hooks?.length?`<details><summary><small>${tr('Comandi che partono da soli')} · ${on.hooks.length}</small></summary><pre class="hookcmds" data-noi18n>${on.hooks.map(h=>esc(h[0]+(h[1]?' ('+h[1]+')':'')+': '+h[2])).join('\n')}</pre><label class="contool"><input type="checkbox" data-hooks="${esc(p.id)}" ${on.hooks_on?'checked':''}><span>Falli partire, con i miei permessi e senza chiedere</span></label></details>`:''}</div>${plugBusy===p.id?'<span class="muted">Scarico...</span>':on?`<button class="sbtn" data-unplug="${esc(p.id)}">Togli</button>`:`<button class="sbtn" data-plug="${esc(p.id)}" ${plugBusy?'disabled':''}>Installa</button>`}</div>`;
   putHTML($('#plugList'),PLUG.catalog.map(p=>row(p,has.get(p.id))).join('')+PLUG.installed.filter(p=>!PLUG.catalog.some(c=>c.id===p.id)).map(p=>row(p,p)).join(''))}
-async function plugDo(op,b,id){if(plugBusy)return;plugBusy=id;renderPlug();try{const d=await pPost(op,b);if(d.skills)say(tr('Skill aggiunte')+': '+d.skills.length+(d.left?.length?' · '+tr('non usati')+': '+d.left.join(', '):''),6000);loadSkills();$('#plugUrl').value=''}catch(e){say(e.message,7000)}plugBusy='';loadPlug()}
-$('#navPlug').onclick=()=>{$('#mPlug').classList.add('open');$('#mPlug [data-close]').focus();loadPlug()};
+async function plugDo(op,b,id){if(plugBusy)return;plugBusy=id;renderPlug();try{const d=await pPost(op,b);if(d.skills)say(tr('Skill aggiunte')+': '+d.skills.length+(d.agents?' · '+tr('agenti')+': '+d.agents:'')+(d.servers?' · '+tr('connettori, spenti')+': '+d.servers:'')+(d.hooks?' · '+tr('comandi automatici, spenti')+': '+d.hooks:''),8000);loadSkills();$('#plugUrl').value=''}catch(e){say(e.message,7000)}plugBusy='';loadPlug()}
+$('#navPlug').onclick=()=>{$('#mPlug').classList.add('open');$('#mPlug [data-close]').focus();plugTab($('#conPane').hidden?'plug':'con')};
 $('#plugList').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.plug)plugDo('plugin_add',{id:b.dataset.plug},b.dataset.plug);else if(confirm(tr('Tolgo questo plugin?')))plugDo('plugin_remove',{id:b.dataset.unplug},b.dataset.unplug)};
+$('#plugList').addEventListener('change',e=>{const id=e.target.dataset.hooks;if(id)pDo('plugin_hooks',{id,on:e.target.checked}).then(loadPlug)});
 $('#plugForm').onsubmit=e=>{e.preventDefault();const v=$('#plugUrl').value.trim();if(v)plugDo('plugin_add',{url:v},'-')};
 $('#plugZip').onclick=()=>$('#plugFile').click();
 $('#plugFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>23e6)return say(tr('Lo zip è troppo grande: 23 MB al massimo'),5000);plugDo('plugin_add',{name:f.name,zip:(await readPicture(f)).split(',')[1]||''},'-')};
+
+/* ================================================= connectors (connectors.py): tools of other programs, over MCP */
+let CON=null,conBusy='',conAsk='',conTimer=0;
+async function loadCon(){try{CON=await jget('/projects/connectors')}catch(e){CON=CON||{list:[],connectors:[]}}renderCon();if(typeof renderPlus==='function')renderPlus();
+  clearTimeout(conTimer);if($('#mPlug').classList.contains('open')&&CON.connectors.some(c=>c.login))conTimer=setTimeout(loadCon,3000)}   /* a login ends in another tab */
+function renderCon(){if(!CON)return;const open=new Set($$('#conList details[open]').map(d=>d.dataset.of));
+  const mine=c=>`<div class="getrow"><div class="getrow__t"><b data-noi18n>${esc(c.name)}</b><small data-noi18n>${esc(Array.isArray(c.at)?c.at.join(' '):c.at)}</small>
+    ${c.login?'<small class="getrow__bad">Serve un accesso</small>':c.error?`<small class="getrow__bad">${esc(c.error)}</small>`:!c.ready?`<small>${c.local?'Un programma su questo computer: accendilo solo se ti fidi':'Spento'}</small>`:''}
+    ${c.tools.length?`<details data-of="${esc(c.id)}" ${open.has(c.id)?'open':''}><summary><small><span>Strumenti</span> · ${c.tools.filter(t=>t.on).length}/${c.tools.length}</small></summary>${c.tools.map(t=>`<label class="contool"><input type="checkbox" data-tool="${esc(t.name)}" ${t.on?'checked':''}><span data-noi18n><b>${esc(t.name)}</b> ${esc(t.about.slice(0,160))}</span></label>`).join('')}</details>`:''}</div>
+    ${conBusy===c.id?'<span class="muted">Collego...</span>':`${c.login?`<button class="sbtn sbtn--primary" data-conlogin="${esc(c.id)}">Accedi</button>`:`<button class="toggle" role="switch" aria-checked="${c.on}" aria-label="${esc(c.name)}" data-con="${esc(c.id)}"></button>`}<button class="btn-icon" data-uncon="${esc(c.id)}" title="Togli"><svg class="ic ic--sm"><use href="#i-x"/></svg></button>`}</div>`;
+  const offer=p=>`<div class="getrow"><div class="getrow__t"><b data-noi18n>${esc(p.name)}</b><small data-noi18n>${esc(p.about)}</small><small data-noi18n>${esc(p.url||p.command)}</small>
+    ${conAsk===p.id?`<form class="conneeds" data-needs="${esc(p.id)}">${p.needs.map(n=>`<input class="input" name="${esc(n)}" type="${/token|secret|key/i.test(n)?'password':'text'}" autocomplete="off" required placeholder="${esc({token:tr('Token di accesso'),client_id:tr('ID dell\'applicazione')}[n]||n)}" aria-label="${esc({token:tr('Token di accesso'),client_id:tr('ID dell\'applicazione')}[n]||n)}">`).join('')}<button class="sbtn sbtn--primary">Collega</button></form>`:''}</div>
+    ${conBusy===p.id?'<span class="muted">Collego...</span>':conAsk===p.id?'':`<button class="sbtn" data-addcon="${esc(p.id)}" ${conBusy?'disabled':''}>Collega</button>`}</div>`;
+  putHTML($('#conList'),CON.connectors.map(mine).join('')+(CON.connectors.length?'<div class="sectlabel">Altri</div>':'')+CON.list.map(offer).join(''))}
+async function conDo(op,b,id){if(conBusy)return;conBusy=id;renderCon();let d=null;try{d=await pPost(op,b);if(d.error)say(d.error,8000);else if(d.tools)say(tr('Collegato')+' · '+d.tools+' '+tr('strumenti'),4000);conAsk=''}catch(e){say(e.message,7000)}conBusy='';await loadCon();return d}
+$('#conList').onclick=async e=>{const b=e.target.closest('button');if(!b||b.closest('form'))return;const d=b.dataset;
+  if(d.addcon){const p=CON.list.find(x=>x.id===d.addcon);if(p.needs){conAsk=p.id;renderCon();$('#conList form input')?.focus()}else conDo('connector_add',{id:p.id},p.id)}
+  else if(d.con)conDo('connector_update',{id:d.con,on:b.getAttribute('aria-checked')!=='true'},d.con);
+  else if(d.uncon){if(confirm(tr('Tolgo questo connettore?')))conDo('connector_remove',{id:d.uncon},d.uncon)}
+  else if(d.conlogin){const w=window.open('','_blank');if(w)w.opener=null;   /* opened by the click itself, or the browser refuses it */
+    try{const to=(await pPost('connector_login',{id:d.conlogin,origin:location.origin})).url;if(w)w.location=to;else{const a=document.createElement('a');a.href=to;a.target='_blank';a.rel='noopener';a.className='sbtn';a.textContent=tr('Apri la pagina di accesso');b.replaceWith(a)}}catch(err){w?.close();say(err.message,8000)}}};
+$('#conList').addEventListener('submit',e=>{e.preventDefault();const f=e.target;conDo('connector_add',{id:f.dataset.needs,values:Object.fromEntries(new FormData(f))},f.dataset.needs)});
+$('#conList').addEventListener('change',e=>{const c=e.target.closest('[data-of]');if(!c||!e.target.dataset.tool)return;pDo('connector_update',{id:c.dataset.of,off:[...c.querySelectorAll('[data-tool]:not(:checked)')].map(x=>x.dataset.tool)}).then(loadCon)});
+$('#conForm').onsubmit=async e=>{e.preventDefault();const at=$('#conAt').value.trim();if(!at)return;const d=await conDo('connector_add',at.startsWith('{')?{json:at}:{at,token:$('#conKey').value.trim()},'-');if(d)$('#conAt').value=$('#conKey').value=''};
+function plugTab(t){$$('#plugTabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pane===t)));$('#plugPane').hidden=t!=='plug';$('#conPane').hidden=t!=='con';t==='con'?loadCon():loadPlug()}
+$('#plugTabs').onclick=e=>{const b=e.target.closest('[data-pane]');if(b)plugTab(b.dataset.pane)};
+
+/* a chat uses them too: the page asks, the server calls */
+let conAlways=new Set();
+async function runConTool(c,a,signal){let args={};try{args=JSON.parse(c.args||'{}')}catch(e){}
+  const real=c.name==='use_connector_tool'?String(args.tool||''):c.name,step={kind:'tool',name:c.name,label:c.name==='find_connector_tool'?String(args.query||''):real.replace(/^mcp__/,'').replace('__',' · '),state:'run',command:JSON.stringify(args,null,1)};a.steps.push(step);
+  try{if(c.name!=='find_connector_tool'&&!conAlways.has(real)){if(!confirm(tr('Il modello vuole usare questo strumento. Consenti?')+'\n\n'+step.label+'\n'+step.command.slice(0,1500))){step.state='err';step.err='refused';return 'The user refused this.'}conAlways.add(real)}
+    const r=await fetch(url('/projects/connector_call'),{method:'POST',headers:MH(),body:JSON.stringify({name:c.name,args}),signal});const d=await r.json();if(!r.ok)throw new Error(d.error||r.status);step.state='ok';step.output=d.text.slice(0,8000);return d.text}
+  catch(e){if(signal.aborted)throw e;step.state='err';step.err=String(e.message||e);return `Error: ${step.err}`}}
+
+/* ================================================= scheduled tasks (schedule.py) */
+let TASKS=null,taskEdit=null;
+const EVERYW={manual:'Solo a mano',once:'Una volta',hourly:'Ogni ora',daily:'Ogni giorno',weekdays:'Nei giorni feriali',weekly:'Ogni settimana'};
+const dayName=n=>new Date(2024,0,1+n).toLocaleDateString(LANG,{weekday:'long'});   /* 1 January 2024 is a Monday */
+const whenText=t=>t.every==='manual'?tr(EVERYW.manual):t.every==='hourly'?`${tr(EVERYW.hourly)} · :${t.at.slice(3)}`:`${t.every==='weekly'?dayName(t.day):t.every==='once'?new Date(t.date+'T12:00').toLocaleDateString(LANG):tr(EVERYW[t.every])} · ${t.at}`;
+async function loadTasks(){try{TASKS=(await jget('/projects/tasks')).tasks}catch(e){say(e.message,5000);TASKS=TASKS||[]}renderTasks()}
+function renderTasks(){putHTML($('#taskList'),TASKS.map(t=>`<div class="getrow"><div class="getrow__t"><b data-noi18n>${esc(t.title)}</b><small data-noi18n>${esc(whenText(t))}${t.project&&PCONV.get(t.project)?' · '+esc(PCONV.get(t.project).title):''}</small>
+    ${t.next?`<small><span>Prossima</span> <span data-noi18n>${esc(new Date(t.next).toLocaleString(LANG,{dateStyle:'medium',timeStyle:'short'}))}</span></small>`:''}
+    ${t.runs.slice(0,3).map(r=>`<small>${r.error?`<span class="getrow__bad" data-noi18n>${esc(r.error)}</span>`:PCONV.has(r.id)?`<button class="linkbtn" data-open="${esc(r.id)}" data-noi18n>${esc(new Date(r.t).toLocaleString(LANG,{dateStyle:'medium',timeStyle:'short'}))}</button>`:''}</small>`).join('')}</div>
+    <button class="sbtn" data-taskrun="${t.id}">Esegui ora</button><button class="btn-icon" data-taskedit="${t.id}" title="Modifica"><svg class="ic ic--sm"><use href="#i-edit"/></svg></button><button class="btn-icon" data-taskdel="${t.id}" title="Elimina"><svg class="ic ic--sm"><use href="#i-x"/></svg></button><button class="toggle" role="switch" aria-checked="${t.on}" aria-label="${esc(t.title)}" data-taskon="${t.id}"></button></div>`).join('')||'<p class="sub">Ancora niente in programma.</p>')}
+function taskWhen(){const v=$('#taskEvery').value;$('#taskAtF').hidden=v==='manual';$('#taskDayF').hidden=v!=='weekly';$('#taskDateF').hidden=v!=='once';$('#taskFolderF').hidden=!!$('#taskProj').value}
+function taskForm(t){taskEdit=t;$('#taskForm').hidden=!t;$('#taskNew').hidden=!!t;if(!t)return;
+  $('#taskEvery').innerHTML=Object.entries(EVERYW).map(([k,v])=>`<option value="${k}">${esc(tr(v))}</option>`).join('');$('#taskDay').innerHTML=[0,1,2,3,4,5,6].map(n=>`<option value="${n}">${esc(dayName(n))}</option>`).join('');
+  $('#taskProj').innerHTML=`<option value="">${esc(tr('Una sessione nuova ogni volta'))}</option>`+[...PCONV.values()].filter(p=>p.kind==='project'&&!p.archived).map(p=>`<option value="${p.id}">${esc(p.title)}</option>`).join('');
+  $('#taskTitle').value=t.title||'';$('#taskPrompt').value=t.prompt||'';$('#taskEvery').value=t.every||'weekdays';$('#taskAt').value=t.at||'09:00';$('#taskDay').value=t.day||0;$('#taskDate').value=t.date||new Date(Date.now()+864e5).toLocaleDateString('sv');
+  $('#taskProj').value=t.project||'';$('#taskFolder').value=t.folder||'';$('#taskMode').value=t.mode||'ask';$('#taskSoc').checked=!!t.soc;taskWhen();$('#taskTitle').focus()}
+$('#navTasks').onclick=()=>{$('#mTasks').classList.add('open');$('#mTasks [data-close]').focus();taskForm(null);loadTasks()};
+$('#taskNew').onclick=()=>taskForm({});$('#taskCancel').onclick=()=>taskForm(null);$('#taskEvery').onchange=$('#taskProj').onchange=taskWhen;
+$('#taskForm').onsubmit=async e=>{e.preventDefault();if($('#taskMode').value==='all'&&taskEdit.mode!=='all'&&!confirm(tr('I thread eseguiranno comandi con i tuoi permessi senza chiedere. Continuo?')))return;
+  try{await pPost('task_save',{id:taskEdit.id,title:$('#taskTitle').value,prompt:$('#taskPrompt').value,every:$('#taskEvery').value,at:$('#taskAt').value,day:+$('#taskDay').value,date:$('#taskDate').value,project:$('#taskProj').value,folder:$('#taskFolder').value,mode:$('#taskMode').value,soc:$('#taskSoc').checked,on:taskEdit.on,model:taskEdit.model,effort:taskEdit.effort,opts:projOpts()});taskForm(null);loadTasks()}catch(err){say(err.message,6000)}};
+$('#taskList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.open)return $('#mTasks').classList.remove('open');if(d.taskedit)return taskForm(TASKS.find(t=>t.id===d.taskedit));
+  if(d.taskdel&&!confirm(tr('Elimino questa attività?')))return;b.disabled=true;
+  try{if(d.taskrun){const r=await pPost('task_run',{id:d.taskrun});$('#mTasks').classList.remove('open');await projOpen(r.id);return}await pPost(d.taskdel?'task_delete':'task_on',{id:d.taskdel||d.taskon,on:b.getAttribute('aria-checked')!=='true'})}catch(err){say(err.message,6000)}loadTasks()};
+
+/* ================================================= git in the Changes panel (gitwork.py) */
+function gitHTML(p,g){const n=g.files.length+(g.more||0),said=[...p.messages].reverse().find(m=>m.role==='assistant'&&m.content)?.content||'';
+  return `<div class="gitbar"><b data-noi18n>${esc(g.branch||'HEAD')}</b><small data-noi18n>${g.base&&g.base!=='HEAD'?'← '+esc(g.base):''}</small><span class="spacer"></span>${g.dirty?'<button class="sbtn" data-git="commit">Commit</button>':''}${g.remote&&g.branch&&(g.ahead||!g.pushed)?`<button class="sbtn" data-git="push"><span>Push</span>${g.ahead?` <span data-noi18n>${g.ahead}</span>`:''}</button>`:''}</div><div id="gitChecks"></div>
+    ${g.github&&g.branch&&g.own?`<details class="gitpr"><summary>Apri una pull request</summary><form id="prForm"><input class="input" id="prTitle" maxlength="250" required value="${esc(p.title)}" aria-label="Titolo"><textarea class="area" id="prBody" rows="5" aria-label="Descrizione">${esc(said.slice(0,8000))}</textarea><label class="row"><input type="checkbox" id="prDraft" checked><span>Bozza</span></label><small class="muted">Salva le modifiche in un commit, le invia a GitHub e apre la pull request.</small><button class="sbtn sbtn--primary">Apri</button></form></details>`:''}
+    ${g.files.map(f=>`<details class="chfile" data-diff="${esc(f.path)}"><summary><b data-noi18n>${esc(f.path)}</b>${f.new?'<small class="muted">nuovo</small>':`<span data-noi18n>${f.add==null?'bin':`<span class="add">+${f.add}</span> <span class="del">-${f.del}</span>`}</span>`}<button class="sbtn" data-file="${esc(f.path)}">Apri</button></summary><div class="wdet"><pre data-noi18n>...</pre></div></details>`).join('')||'<p class="sub">Niente di cambiato.</p>'}${g.more?`<p class="sub" data-noi18n>+${g.more}</p>`:''}`}
+async function gitChecks(p){let d;try{d=await jget('/projects/checks?id='+p.id)}catch(e){return}const el=$('#gitChecks');if(!d.url||!el||projOf(cur)!==p)return;
+  putHTML(el,`<p class="sub"><a href="${esc(webUrl(d.url))}" target="_blank" rel="noopener" data-noi18n>#${+d.number} ${esc(d.state)}</a> · <span>Controlli</span> <span data-noi18n>✓ ${d.good} · ✗ ${d.bad.length} · … ${d.waiting}</span> ${d.bad.length?'<button class="sbtn" data-git="fix">Falli correggere</button>':''}</p>`);el._bad=d}
+$('#panelChg').addEventListener('toggle',async e=>{const d=e.target;if(!d.open||!d.dataset.diff||d._read)return;d._read=true;
+  try{d.querySelector('pre').innerHTML=diffHTML((await jget('/projects/gitdiff?id='+projOf(cur).id+'&path='+encodeURIComponent(d.dataset.diff))).diff)}catch(err){d.querySelector('pre').textContent=err.message}},true);
+async function gitDo(op,b){const p=projOf(cur);try{return await pPost(op,{id:p.id,...b})}catch(e){say(e.message,9000)}finally{renderChg()}}
+$('#panelChg').addEventListener('click',async e=>{const b=e.target.closest('[data-git]');if(!b)return;const p=projOf(cur);
+  if(b.dataset.git==='commit'){const m=prompt(tr('Messaggio del commit'),p.title)?.trim();if(m){b.disabled=true;await gitDo('git_commit',{message:m})}}
+  else if(b.dataset.git==='push'){b.disabled=true;if(await gitDo('git_push'))say(tr('Inviato'),2500)}
+  else{const d=$('#gitChecks')._bad;b.disabled=true;try{await pPost('send',{id:p.id,message:{content:tr('Questi controlli della pull request non passano. Trova la causa con gh e correggila.')+'\n'+d.url+'\n'+d.bad.join('\n')},opts:projOpts()})}catch(err){say(err.message,5000)}}});
+$('#panelChg').addEventListener('submit',async e=>{e.preventDefault();const p=projOf(cur),title=$('#prTitle').value.trim(),body=$('#prBody').value,draft=$('#prDraft').checked;e.target.querySelector('button').disabled=true;
+  if((await jget('/projects/git?id='+p.id)).dirty&&!await gitDo('git_commit',{message:title}))return;
+  const d=await gitDo('git_pr',{title,body,draft});if(!d)return;const a=document.createElement('p');a.className='sub';a.innerHTML=`<a href="${esc(webUrl(d.url))}" target="_blank" rel="noopener">${esc(tr(d.open?'Inviato: aprila su GitHub':'Pull request aperta'))}</a>`;$('#panelChg').prepend(a)});
+
+/* a Mermaid diagram, drawn in the panel's sandbox by a program this computer downloads once (projects.py, DIAGRAM) */
+let diagramJS='';
+async function diagram(code){try{if(!diagramJS){let d=await pPost('diagram_lib',{});if(!d.js){if(!confirm(tr('Per disegnare i diagrammi scarico Mermaid, una volta sola (2,7 MB). Va bene?')))return;d=await pPost('diagram_lib',{get:true})}diagramJS=d.js}
+    openPanel('preview',code);const dark=document.documentElement.dataset.theme!=='light';
+    panelHTML=`<!doctype html><meta charset="utf-8"><body style="margin:16px;font-family:sans-serif;background:${dark?'#1b1b1b;color:#eee':'#fff'}"><pre id="d"></pre><script>${diagramJS.replace(/<\/script/gi,'<\\/script')}<\/script><script>const t=${JSON.stringify(code).replace(/</g,'\\u003c')},d=document.getElementById('d');mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:'${dark?'dark':'default'}'});mermaid.render('g',t).then(r=>{d.innerHTML=r.svg},e=>{d.textContent=String(e.message||e)})<\/script>`;frame.srcdoc=panelHTML}catch(e){say(e.message,6000)}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-diagram]');if(b)diagram(b.closest('.codeblock').querySelector('code').textContent)});
 
 /* ================================================= Agent Skills (GET /v1/skills): "/name" turns one on for the conversation */
 let SKILLS=null;

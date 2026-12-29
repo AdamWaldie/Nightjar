@@ -5,10 +5,13 @@ The browser tests need Playwright and Chromium; run from c/:
   COLI_TEST_BROWSER=1 python3 -m unittest discover -s tests -p test_ui_projects.py
 """
 import base64
+import hashlib
 import io
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -17,17 +20,21 @@ import unittest
 import urllib.error
 import urllib.request
 import zipfile
+from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlparse
 
 PAGE = Path(__file__).resolve().parents[2] / "ui" / "index.html"
 sys.path.insert(0, str(PAGE.parent))
 try:
     import brand
+    import connectors
+    import gitwork
     import plugins
     import projects
+    import schedule
     import speech
     import tools
     from server import Handler
@@ -111,8 +118,9 @@ class Backend(BaseHTTPRequestHandler):
     def answer(self, messages):
         system = text_of(messages[0]) if messages[0]["role"] == "system" else ""
         last = messages[-1]
-        if system.startswith("You are worker thread") and text_of(last).startswith("tool "):
-            _, name, args = text_of(last).split(" ", 2)
+        asks_tool = re.search(r"(?m)^tool .*", text_of(last)) if last["role"] == "user" else None
+        if asks_tool and "You are the coordinator" not in system:
+            _, name, args = asks_tool[0].split(" ", 2)
             self.chunk({"tool_calls": [{"index": 0, "id": "w", "type": "function", "function": {"name": name, "arguments": args}}]})
             return self.chunk({}, "tool_calls")
         elif system.startswith("You are worker thread") and last["role"] == "tool":
@@ -332,6 +340,41 @@ class EngineTest(Served):
         self.ok("rewind", id=self.tid, i=0)
         self.assertEqual((t["messages"], t["state"]), ([], "idle"))
 
+    def test_a_rewind_puts_the_files_back(self):
+        work = self.home / "work"
+        work.mkdir()
+        (work / "a.txt").write_text("before")
+        self.worker('tool write_file {"path": "a.txt", "content": "one"}', mode="edits")
+        self.rest(self.tid)
+        for path in ("a.txt", "b.txt", "c.txt"):
+            self.ok("send", id=self.tid, message={"content": 'tool write_file {"path": "%s", "content": "two"}' % path})
+            self.rest(self.tid)
+        (work / "c.txt").write_text("mine")      # changed by somebody else since: left alone
+        self.assertEqual(self.call(f"/projects/undo?id={self.tid}&i=2")[1]["files"], ["a.txt", "b.txt", "c.txt"])
+        self.assertEqual(self.ok("rewind", id=self.tid, i=2, files=True), {"restored": ["a.txt", "b.txt"], "left": ["c.txt"]})
+        self.assertEqual(((work / "a.txt").read_text(), (work / "b.txt").exists(), (work / "c.txt").read_text()), ("one", False, "mine"))
+        self.ok("rewind", id=self.tid, i=0, files=True)
+        self.assertEqual((work / "a.txt").read_text(), "before")
+
+    def test_files_sent_to_a_thread_at_work(self):
+        t = self.worker("write")
+        self.until(lambda: Backend.now == 1)
+        self.ok("send", id=self.tid, message={"content": "use this", "docs": [{"name": "n.txt", "text": "the note"}]})
+        self.assertEqual(projects.summary(t)["queue"], ["use this"])
+        Backend.gate.set()
+        self.until(lambda: len(t["messages"]) == 4)
+        self.rest(self.tid)
+        self.assertIn("the note", text_of(Backend.requests[-1]["messages"][-1]))
+
+    def test_the_folder_s_own_instructions(self):
+        (self.home / "work" / ".claude" / "skills" / "own").mkdir(parents=True)
+        (self.home / "work" / ".claude" / "skills" / "own" / "SKILL.md").write_text("---\nname: own\ndescription: x\n---\nDo it so.")
+        (self.home / "work" / "AGENTS.md").write_text("Use tabs.")
+        t = self.worker('tool use_skill {"name": "own"}')
+        self.rest(self.tid)
+        self.assertIn("Use tabs.", text_of(Backend.requests[0]["messages"][0]))
+        self.assertIn("Do it so.", projects.last_answer(t))
+
     def test_a_skill_is_saved_after_a_yes(self):
         call = json.dumps({"name": "log-notes", "description": "Notes: on logs", "instructions": "# Notes\nBe brief."})
         t = self.worker("tool save_skill " + call, mode="all")
@@ -499,7 +542,7 @@ class ToolsTest(unittest.TestCase):
     def test_windows_line_ends_are_kept(self):
         with tempfile.TemporaryDirectory() as a:
             Path(a, "f").write_bytes(b"one\r\ntwo\r\n")
-            tools.prepare("edit_file", {"path": "f", "old_text": "one\ntwo", "new_text": "1\n2"}, a, False, True).go(None)
+            tools.prepare("edit_file", {"path": "f", "old_text": "one\ntwo", "new_text": "1\n2"}, a, False, True).go(mock.Mock())
             self.assertEqual(Path(a, "f").read_bytes(), b"1\r\n2\r\n")
 
     def test_security_tools(self):
@@ -606,6 +649,7 @@ class SpeechTest(Served):
 
 
 class PluginTest(Served):
+    HOOKS = {"hooks": {"PreToolUse": [{"matcher": "Write|Edit", "hooks": [{"type": "command", "command": 'sh "$CLAUDE_PLUGIN_ROOT/block.sh"'}]}]}}
     SKILL = "---\nname: %s\ndescription: Look at logs\n---\n\nRead them."
 
     def zip(self, files):
@@ -625,16 +669,45 @@ class PluginTest(Served):
             "top/.claude-plugin/plugin.json": '{"name": "Log Kit", "description": "For logs"}', "top/LICENSE": "MIT",
             "top/skills/logs/SKILL.md": self.SKILL % "logs", "top/skills/logs/ref/a.md": "more", "top/skills/logs/../../../out.md": "x",
             link: "/etc/passwd", "top/commands/triage.md": "---\ndescription: Sort them\n---\nSort $ARGUMENTS",
-            "top/hooks/hooks.json": "{}", "top/.mcp.json": "{}"}))
-        self.assertEqual((code, d), (200, {"id": "log-kit", "skills": ["logs", "triage"], "left": ["hooks", "MCP"]}))
+            "top/agents/reader.md": "---\nname: reader\ndescription: Reads logs\ntools: Read, Grep\n---\nYou only read.",
+            "top/hooks/hooks.json": json.dumps(self.HOOKS), "top/block.sh": "echo not today >&2; exit 2",
+            "top/.mcp.json": json.dumps({"mcpServers": {"kit": {"command": "${CLAUDE_PLUGIN_ROOT}/run", "args": ["x"]}}})}))
+        self.assertEqual((code, d), (200, {"id": "log-kit", "skills": ["logs", "triage"], "agents": 1, "hooks": 1, "servers": 1}))
         home = self.home / "home" / "plugins"
-        self.assertEqual(sorted(p.relative_to(home).as_posix() for p in home.rglob("*") if p.is_file()),
+        self.assertEqual(sorted(p.relative_to(home).as_posix() for p in home.rglob("*") if p.is_file() and ".root" not in p.parts),
                          ["log-kit/LICENSE", "log-kit/logs/SKILL.md", "log-kit/logs/ref/a.md", "log-kit/plugin.json", "log-kit/triage/SKILL.md"])
         self.assertIn("triage", tools.skills().discover())      # a thread and the / of a chat have them
-        self.assertEqual(self.call("/projects/plugins")[1]["installed"][0]["about"], "For logs")
+        own = self.call("/projects/plugins")[1]["installed"][0]
+        self.assertEqual((own["about"], own["hooks"]), ("For logs", [["PreToolUse", "Write|Edit", 'sh "$CLAUDE_PLUGIN_ROOT/block.sh"']]))
+        kit = connectors.load()[0]      # its server is there, turned off, with the plugin's own folder in its command
+        self.assertEqual((kit["on"], kit["command"][0]), (False, str(home / "log-kit" / ".root") + "/run"))
+        self.assertTrue(plugins.agents()["reader"]["reads"])
+        self.assertEqual(plugins.hooks_on(), [])      # nothing runs before the user says so
         self.assertEqual(self.call("/projects/plugin_remove", {"id": "../projects"})[0], 400)
         self.assertEqual(self.call("/projects/plugin_remove", {"id": "log-kit"})[0], 200)
         self.assertNotIn("triage", tools.skills().discover())
+        self.assertEqual(connectors.load(), [])
+
+    @unittest.skipIf(os.name == "nt", "a shell script")
+    def test_a_hook_refuses_and_an_agent_only_reads(self):
+        self.add(self.zip({"skills/logs/SKILL.md": self.SKILL % "logs", "hooks/hooks.json": json.dumps(self.HOOKS), "block.sh": "echo not today >&2; exit 2",
+                           "agents/reader.md": "---\nname: reader\ndescription: Reads\ntools: Read\n---\nYou only read."}), "guard.zip")
+        write = {"content": 'tool write_file {"path": "a.txt", "content": "one"}'}
+        pid = self.call("/projects/create", {"title": "P", "folder": str(self.home / "w"), "mode": "all"})[1]["id"]
+
+        def told(**more):
+            tid = self.call("/projects/thread", {"id": pid})[1]["id"]
+            projects.CONVS[tid].update(more)
+            self.call("/projects/send", {"id": tid, "message": write})
+            self.until(lambda: tid not in projects.RUNS)
+            return projects.last_answer(projects.CONVS[tid])
+        self.assertIn("there is no tool write_file", told(agent="reader"))
+        self.assertIn("You only read.", text_of(Backend.requests[-1]["messages"][0]))
+        self.assertEqual(self.call("/projects/plugin_hooks", {"id": "guard", "on": True})[0], 200)
+        self.assertIn("not today", told())
+        self.assertFalse((self.home / "w" / "a.txt").exists())
+        self.call("/projects/plugin_hooks", {"id": "guard", "on": False})
+        self.assertIn("Saved", told())
 
     def test_what_is_refused(self):
         self.assertEqual(self.add(b"not a zip")[0], 400)
@@ -656,13 +729,236 @@ class PluginTest(Served):
         self.assertEqual(hub.call_args[0], (p["repo"], p["commit"]))
 
 
+MCP = r"""
+import json, sys
+for line in sys.stdin:
+    m = json.loads(line)
+    if "id" not in m:
+        continue
+    if m["method"] == "initialize":
+        r = {"protocolVersion": "2025-06-18", "capabilities": {}, "serverInfo": {}}
+    elif m["method"] == "tools/list":
+        r = {"tools": [{"name": "look.up", "description": "Look a host up", "annotations": {"readOnlyHint": True},
+                        "inputSchema": {"type": "object", "properties": {"host": {"type": "string"}}}},
+                       {"name": "isolate", "description": "Cut a host off", "inputSchema": {"type": "object", "properties": {}}}]}
+    else:
+        r = {"content": [{"type": "text", "text": "%s %s" % (m["params"]["name"], m["params"]["arguments"].get("host"))}]}
+    print(json.dumps({"jsonrpc": "2.0", "id": m["id"], "result": r}), flush=True)
+"""
+
+
+class Service(BaseHTTPRequestHandler):
+    """an MCP server on the web that wants a login, and the login service beside it"""
+    good = "key-1"
+
+    def log_message(self, *a):
+        pass
+
+    def reply(self, code, d, **headers):
+        body = json.dumps(d).encode()
+        self.send_response(code)
+        for k, v in dict({"Content-Type": "application/json", "Content-Length": len(body)}, **headers).items():
+            self.send_header(k.replace("_", "-"), str(v))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        top = "http://127.0.0.1:%d" % self.server.server_port
+        if self.path == "/.well-known/oauth-protected-resource/mcp":
+            return self.reply(200, {"authorization_servers": [top], "scopes_supported": ["read"]})
+        if self.path == "/.well-known/oauth-authorization-server":
+            return self.reply(200, {"authorization_endpoint": top + "/authorize", "token_endpoint": top + "/token", "registration_endpoint": top + "/register"})
+        self.reply(404, {})
+
+    def do_POST(self):
+        raw = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode()
+        if self.path == "/register":
+            return self.reply(201, {"client_id": "me"})
+        if self.path == "/token":
+            f = dict(parse_qsl(raw))
+            Service.asked = f
+            if f["grant_type"] == "refresh_token":
+                Service.good = "key-2"
+            return self.reply(200, {"access_token": Service.good, "refresh_token": "again", "expires_in": 3600})
+        if self.headers.get("Authorization") != "Bearer " + Service.good:
+            return self.reply(401, {}, WWW_Authenticate="Bearer")
+        m = json.loads(raw)
+        if "id" not in m:
+            return self.reply(202, {})
+        body = ("event: message\ndata: " + json.dumps({"jsonrpc": "2.0", "id": m["id"], "result": {"tools": [{"name": "ping"}]}}) + "\n\n").encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+class ConnectorTest(Served):
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(connectors.shutdown)
+
+    def kit(self):
+        (self.home / "kit.py").write_text(MCP)
+        code, d = self.call("/projects/connector_add", {"json": json.dumps({"mcpServers": {"Kit": {
+            "command": sys.executable, "args": [str(self.home / "kit.py")], "env": {"KIT_KEY": "hush"}}}})})
+        self.assertEqual((code, d), (200, {"ids": ["kit"], "id": "kit", "tools": 2}))
+
+    def test_a_thread_uses_a_connector_after_a_yes(self):
+        self.kit()
+        seen = self.call("/projects/connectors")[1]
+        self.assertNotIn("hush", json.dumps(seen))
+        self.assertEqual((seen["connectors"][0]["env"], seen["connectors"][0]["on"]), (["KIT_KEY"], True))
+        pid = self.call("/projects/create", {"title": "P"})[1]["id"]
+        tid = self.call("/projects/thread", {"id": pid})[1]["id"]
+        t = projects.CONVS[tid]
+        self.call("/projects/send", {"id": tid, "message": {"content": 'tool mcp__kit__look_up {"host": "ws1"}'}})
+        self.until(lambda: t["state"] == "ask")
+        step = t["messages"][-1]["steps"][-1]
+        self.assertEqual((step["risk"], step["label"]), ("connector", "Kit \u00b7 look.up"))
+        self.call("/projects/answer", {"id": tid, "ask": step["ask"], "answer": "always"})
+        self.until(lambda: tid not in projects.RUNS)
+        self.assertEqual(projects.last_answer(t), "It said: look.up ws1")
+        offered = {x["function"]["name"] for x in Backend.requests[-1]["tools"]}
+        self.assertLessEqual({"mcp__kit__look_up", "mcp__kit__isolate"}, offered)
+        self.call("/projects/update", {"id": pid, "connectors": []})      # not for this project
+        self.assertEqual(connectors.offered([]), {})
+        self.assertEqual(list(connectors.offered(reading=True)), ["mcp__kit__look_up"])      # a plan
+        self.assertEqual([x["function"]["name"] for x in connectors.schemas(context=100)], ["find_connector_tool", "use_connector_tool"])
+        self.assertIn("mcp__kit__isolate", connectors.search("cut host off"))
+        call = connectors.prepare("use_connector_tool", {"tool": "mcp__kit__isolate", "arguments": {}})
+        self.assertEqual((call.risk, call.go(mock.Mock())), ("connector", "isolate None"))
+        self.call("/projects/connector_update", {"id": "kit", "off": ["isolate"]})
+        self.assertEqual(list(connectors.offered()), ["mcp__kit__look_up"])
+
+    def test_a_login(self):
+        Service.good = "key-1"
+        web = ThreadingHTTPServer(("127.0.0.1", 0), Service)
+        threading.Thread(target=web.serve_forever, daemon=True).start()
+        self.addCleanup(web.server_close)
+        self.addCleanup(web.shutdown)
+        d = self.call("/projects/connector_add", {"at": "http://127.0.0.1:%d/mcp" % web.server_port, "name": "Web"})[1]
+        self.assertTrue(d["login"])
+        origin = "http://127.0.0.1:%d" % self.port
+        url = self.call("/projects/connector_login", {"id": "web", "origin": origin})[1]["url"]
+        q = dict(parse_qsl(urlparse(url).query))
+        self.assertEqual((q["redirect_uri"], q["code_challenge_method"], q["client_id"]), (origin + "/projects/login", "S256", "me"))
+        self.assertIn("too old", self.call("/projects/login?code=x&state=guess")[1])
+        self.assertIn("Connected", self.call("/projects/login?code=x&state=" + q["state"])[1])
+        self.assertIn("too old", self.call("/projects/login?code=x&state=" + q["state"])[1])      # good once
+        self.assertEqual(hashlib.sha256(Service.asked["code_verifier"].encode()).digest(), base64.urlsafe_b64decode(q["code_challenge"] + "="))
+        self.assertEqual(list(connectors.offered()), ["mcp__web__ping"])
+        Service.good = "expired"      # the key it has is refused: it gets another by itself
+        self.assertEqual(self.call("/projects/connector_test", {"id": "web"})[1]["tools"], 1)
+        self.assertEqual(Service.asked["refresh_token"], "again")
+        self.assertNotIn("key-2", json.dumps(self.call("/projects/connectors")[1]))
+
+    def test_what_is_refused(self):
+        for b in ({"at": "http://example.com/mcp"}, {"json": "{}"}, {"json": "no"}, {"id": "github"}, {}):
+            self.assertEqual(self.call("/projects/connector_add", b)[0], 400, b)
+        self.assertIn("not installed", self.call("/projects/connector_add", {"at": "no-such-program-here"})[1]["error"])
+
+
+class ScheduleTest(Served):
+    def test_when_it_is_due(self):
+        def due(now, **t):
+            d = schedule.following(dict({"at": "09:30"}, **t), datetime.fromisoformat(now))
+            return d and d.isoformat(timespec="minutes")
+        self.assertEqual(due("2026-12-25T09:30", every="weekdays"), "2026-12-28T09:30")      # a Friday
+        self.assertEqual(due("2026-12-25T09:29", every="daily"), "2026-12-25T09:30")
+        self.assertEqual(due("2026-12-25T09:30", every="weekly", day=4), "2027-01-01T09:30")
+        self.assertEqual(due("2026-12-31T23:40", every="hourly"), "2027-01-01T00:30")
+        self.assertEqual(due("2026-12-25T10:00", every="once", date="2026-12-25"), None)
+        self.assertEqual(due("2026-12-25T10:00", every="manual"), None)
+
+    def test_a_task_starts_a_session(self):
+        file = str(self.home / "schedule.json")
+        schedule.start(file, projects.do)
+        self.addCleanup(schedule.TASKS.clear)
+        code, d = self.call("/projects/task_save", {"title": "Morning", "prompt": "Look at the news", "every": "daily", "at": "08:00"})
+        self.assertEqual(code, 200, d)
+        soon = datetime.fromisoformat(self.call("/projects/tasks")[1]["tasks"][0]["next"])
+        schedule.due_now(soon - timedelta(minutes=1))
+        self.assertEqual(projects.CONVS, {})
+        schedule.start(file, projects.do)      # a restart: what passed meanwhile runs once
+        schedule.due_now(soon + timedelta(days=2))
+        schedule.due_now(soon + timedelta(days=2))
+        (p,) = projects.CONVS.values()
+        self.until(lambda: p["id"] not in projects.RUNS)
+        self.assertEqual(projects.last_answer(p), "Plain: Look at the news")
+        t = self.call("/projects/tasks")[1]["tasks"][0]
+        self.assertEqual((t["runs"][0]["id"], len(t["runs"])), (p["id"], 1))
+        schedule.due_now(soon + timedelta(days=30))      # too old
+        self.assertEqual(len(projects.CONVS), 1)
+        self.assertEqual(self.call("/projects/task_save", {"title": "a", "prompt": "b", "every": "daily", "at": "25:00"})[0], 400)
+        self.assertEqual(self.call("/projects/task_delete", {"id": t["id"]})[0], 200)
+
+
+@unittest.skipUnless(shutil.which("git"), "needs git")
+class GitTest(Served):
+    def git(self, *words, at=None):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *words], cwd=at or self.repo, check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+    def setUp(self):
+        super().setUp()
+        self.repository()
+
+    def repository(self):
+        self.git = getattr(self, "git", None) or (lambda *w, at=None: GitTest.git(self, *w, at=at))
+        for k in ("GIT_AUTHOR", "GIT_COMMITTER"):
+            for a, b in (("NAME", "t"), ("EMAIL", "t@example.com")):
+                env = mock.patch.dict(os.environ, {k + "_" + a: b})
+                env.start()
+                self.addCleanup(env.stop)
+        self.repo, self.origin = self.home / "repo", self.home / "origin.git"
+        self.repo.mkdir()
+        self.git("init", "-q", "-b", "main")
+        (self.repo / "a.txt").write_text("one\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "first")
+        self.git("init", "-q", "--bare", str(self.origin))
+        self.git("remote", "add", "origin", str(self.origin))
+
+    def test_a_session_on_a_copy_of_its_own(self):
+        code, d = self.call("/projects/create", {"title": "Fix it", "folder": str(self.repo), "own_copy": True})
+        self.assertEqual(code, 200, d)
+        p = projects.CONVS[d["id"]]
+        work = Path(p["folder"])
+        (work / "a.txt").write_text("two\n")
+        (work / "new file.txt").write_text("x")
+        s = self.call("/projects/git?id=" + p["id"])[1]
+        self.assertEqual((s["branch"], s["base"], s["dirty"]), ("nightjar/fix-it-" + p["id"][:4], "main", True))
+        self.assertEqual({f["path"] for f in s["files"]}, {"a.txt", "new file.txt"})
+        self.assertIn("+two", self.call("/projects/gitdiff?id=%s&path=a.txt" % p["id"])[1]["diff"])
+        self.assertIn("+x", self.call("/projects/gitdiff?id=%s&path=new%%20file.txt" % p["id"])[1]["diff"])
+        self.assertEqual((self.repo / "a.txt").read_text(), "one\n")      # the user's own copy is not touched
+        self.assertEqual(self.call("/projects/git_commit", {"id": p["id"], "message": ""})[0], 400)
+        self.assertEqual(self.call("/projects/git_commit", {"id": p["id"], "message": "second"})[0], 200)
+        self.assertEqual(self.call("/projects/git_push", {"id": p["id"]})[1], {"branch": s["branch"]})
+        self.assertEqual(self.git("log", "-1", "--format=%s", s["branch"], at=self.origin), "second")
+        s = self.call("/projects/git?id=" + p["id"])[1]
+        self.assertEqual((s["dirty"], s["ahead"], s["pushed"], len(s["files"])), (False, 0, True, 2))
+        (work / "more.txt").write_text("not committed")
+        self.assertEqual(self.call("/projects/delete", {"id": p["id"]})[1], {"kept": str(work)})
+        self.assertTrue((work / "more.txt").exists())
+
+    def test_what_is_a_repository(self):
+        of = gitwork.repo_of
+        self.assertEqual(of("https://github.com/a/b/tree/dev/x"), ("https://github.com/a/b.git", "a-b", "dev/x"))
+        self.assertEqual(of("a/b#dev"), ("https://github.com/a/b.git", "a-b", "dev"))
+        self.assertEqual(of("git@gitlab.com:a/b.git")[:2], ("git@gitlab.com:a/b.git", "git-gitlab.com-a-b"))
+        for folder in ("/home/me/x", "~/x", "C:\\x", "", "ext::sh -c id"):
+            self.assertIsNone(of(folder), folder)
+
+
 class OfficeTest(Served):
     def test_a_thread_writes_office_files(self):
         folder = self.home / "w"
         folder.mkdir()
 
         def call(name, **args):
-            return tools.prepare(name, args, str(folder), False, True).go(None)
+            return tools.prepare(name, args, str(folder), False, True).go(mock.Mock())
         md = "# Report\n\nTwo **hosts** & a <tag>.\n\n- one\n\n| Host | N |\n|---|---|\n| WS\\|1 | 2 |\n\n## Next\n\nPatch."
         for name in ("a.docx", "a.pptx"):
             call("write_file", path=name, content=md)
@@ -716,7 +1012,7 @@ class PageTest(Served):
         p.set_default_timeout(10000)
         self.errors = []
         p.on("pageerror", lambda e: self.errors.append(str(e)))
-        p.on("dialog", lambda d: d.accept())
+        p.on("dialog", lambda d: d.accept(d.default_value))
         p.goto(f"http://127.0.0.1:{self.port}/?lang=en")
         p.locator("#pickerText").filter(has_text="Fake").wait_for()
         self.addCleanup(lambda: self.assertEqual(self.errors, []))
@@ -976,6 +1272,82 @@ class PageTest(Served):
         state["jobs"][0]["state"], state["models"] = "done", [{"path": "/m/A", "name": "Model A", "max_slots": 1}]
         p.locator("#getList [data-usehere]").click()
         self.until(lambda: p.locator("#chipModelName").text_content() == "Model A")
+
+    def test_a_connector_in_a_thread_and_a_chat(self):
+        p = self.page
+        self.addCleanup(connectors.shutdown)
+        (self.home / "kit.py").write_text(MCP)
+        p.locator("#navPlug").click()
+        p.locator('[data-pane="con"]').click()
+        p.locator('[data-addcon="falcon"]').click()      # asks for what it needs
+        p.locator('[data-needs="falcon"] input').nth(2).wait_for()
+        p.locator("#conAt").fill(json.dumps({"mcpServers": {"Kit": {"command": sys.executable, "args": [str(self.home / "kit.py")]}}}))
+        p.locator("#conForm button").click()
+        p.locator('[data-con="kit"][aria-checked="true"]').wait_for()
+        p.locator('details[data-of="kit"] summary').click()
+        self.shot("connectors")
+        p.locator('[data-tool="isolate"]').uncheck()
+        self.until(lambda: list(connectors.offered()) == ["mcp__kit__look_up"])
+        p.keyboard.press("Escape")
+        self.send("before")
+        self.says("Plain: before")
+        p.locator("#plusBtn").click()
+        p.locator('[data-k="con"]').click()
+        self.send('tool mcp__kit__look_up {"host": "ws9"}')      # the question to the user is a dialog, which setUp accepts
+        self.says("Three threads started.")
+        self.assertTrue(any(m["role"] == "tool" and "look.up ws9" in text_of(m) for m in Backend.requests[-1]["messages"]))
+        self.project()
+        p.locator("#addThread").click()
+        p.locator("#sideTitle").filter(has_text="New thread").wait_for()
+        p.locator("#sideText").fill('tool mcp__kit__look_up {"host": "ws1"}')
+        p.locator("#sideText").press("Enter")
+        p.locator("#sideThread [data-answer=always]").wait_for()
+        self.shot("connector-ask")
+        p.locator("#sideThread [data-answer=always]").click()
+        self.says("It said: look.up ws1", "#sideThread")
+
+    def test_a_scheduled_task(self):
+        p = self.page
+        schedule.start(str(self.home / "schedule.json"), projects.do)
+        self.addCleanup(schedule.TASKS.clear)
+        p.locator('[data-tab="code"]').click()
+        p.locator("#navTasks").click()
+        p.locator("#taskNew").click()
+        p.locator("#taskTitle").fill("Morning news")
+        p.locator("#taskPrompt").fill("Look at the news")
+        p.locator("#taskEvery").select_option("weekly")
+        p.locator("#taskDay").select_option("2")
+        p.locator("#taskAt").fill("08:10")
+        self.shot("task")
+        p.locator("#taskForm .sbtn--primary").click()
+        p.locator("[data-taskrun]").wait_for()
+        self.shot("tasks")
+        self.assertEqual((schedule.TASKS[0]["day"], schedule.TASKS[0]["at"]), (2, "08:10"))
+        p.locator("[data-taskrun]").click()
+        self.says("Plain: Look at the news")
+
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_a_session_on_its_own_branch(self):
+        p = self.page
+        GitTest.repository(self)
+        p.locator('[data-tab="code"]').click()
+        p.locator("#draftFolder").fill(str(self.repo))
+        p.locator("#draftOwn").check()
+        self.shot("draft-git")
+        self.send("hello")
+        self.says("Plain: hello")
+        (c,) = projects.CONVS.values()
+        Path(c["folder"], "a.txt").write_text("two\n")
+        p.locator('[data-ptab="changes"]').click()
+        p.locator('[data-diff="a.txt"] summary').click()
+        p.locator("#panelChg pre .a").filter(has_text="+two").wait_for()
+        self.shot("git")
+        self.assertEqual(p.locator("#prForm").count(), 0)      # its origin is not GitHub
+        p.locator('[data-git="commit"]').click()
+        p.locator('[data-git="commit"]').wait_for(state="detached")
+        p.locator('[data-git="push"]').click()
+        p.locator('[data-git="push"]').wait_for(state="detached")
+        self.assertIn("nightjar/hello", self.git("branch", at=self.origin))
 
     def test_files_in_and_out(self):
         p = self.page

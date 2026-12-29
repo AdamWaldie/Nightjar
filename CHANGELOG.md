@@ -15,6 +15,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - **Chat and Code tabs.** Code holds the projects and the sessions; a session starts with its first message.
 - **Plugins.** Four sets of security and code skills installed with one click, pinned to a commit and a hash; others
   from a GitHub link or a zip.
+  A plugin's agents, connectors and hooks work too; the last two only once turned on.
+- **Connectors (MCP)** in threads and chats: eleven listed, others by address, command or JSON; each use is asked for.
+- **Scheduled tasks**: a session that starts by itself at its time.
+- **Sessions on a repository**: cloned from GitHub or beside a local one, each on its own branch; commit, push, pull
+  request and checks from the changes panel.
+- **Files go back with an edited message**, if wanted; attachments for a thread at work; the folder's `CLAUDE.md` or
+  `AGENTS.md` and skills; Mermaid diagrams.
 - **Get a model**, from any model menu: security, abliterated and general models or a Hugging Face search.
 - **More in and out.** Text read from pictures and scanned PDFs (installed on request), dictation, reading aloud,
   pasted files and long texts as attachments; answers and thread files as Word, PowerPoint, Excel, Markdown, JSON.

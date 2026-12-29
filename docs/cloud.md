@@ -27,6 +27,7 @@ conversations would travel in clear.
 | `COLIBRI_MODEL` | any name `colibri launch` takes; default `RedSage-Qwen3-8B`, a 5 GB security model |
 | `COLIBRI_PARALLEL` | how many threads the engine answers at once (default 2) |
 | `COLIBRI_CONTEXT` | `auto`, `32k`, `64k`, ... |
+| `TZ` | the time zone of scheduled tasks, such as `Europe/London` (default `UTC`) |
 | `COLIBRI_BIND` | the address the port opens on (default `127.0.0.1`) |
 
 For an NVIDIA card, install the NVIDIA Container Toolkit and remove the `#` before `gpus: all`. Models, projects and
@@ -38,6 +39,8 @@ settings are in the `colibri-data` volume: back it up.
   identity-aware proxy in front.
 - **Threads run commands as the container's user.** They can reach the files in `/data` and the network. Mount only
   the folders a project needs, and keep "ask first" on for anything that matters.
+- **Connectors are shared too**: everyone with the password uses the accounts connected on the page.
+- For private repositories and pushes, give the container's `git` a login. `gh` and `uvx` (CrowdStrike Falcon) are not in the image.
 - The log holds the API key made at the first start.
 - A change of model on the page lasts until the container restarts; `COLIBRI_MODEL` is the lasting one.
 - Without Docker, on a machine several people log in to, set `COLI_UI_PASSWORD` as well: any local user can reach

@@ -16,6 +16,7 @@ services:
       COLIBRI_MODEL: "${COLIBRI_MODEL:-RedSage-Qwen3-8B}"
       COLIBRI_PARALLEL: "${COLIBRI_PARALLEL:-2}"
       COLIBRI_CONTEXT: "${COLIBRI_CONTEXT:-auto}"
+      TZ: "${TZ:-UTC}"
     # an NVIDIA card (with the NVIDIA Container Toolkit): remove the # below
     # gpus: all
     security_opt: ["no-new-privileges:true"]
