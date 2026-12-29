@@ -28,7 +28,7 @@ import argparse, hmac, ipaddress, json, os, secrets, sys, threading, time, urlli
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import agents, brand, docs, projects, responses_shim, speech, web   # noqa: E402
+import agents, brand, docs, office, projects, responses_shim, speech, web   # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROXIED = ("/v1/", "/health", "/profile", "/experts", "/power")
@@ -572,7 +572,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(400, {"error": str(e)[:400]})
 
     def _doc(self):
-        """a document's text for the chat (docs.py): only this page, which sends X-Colibri-UI (a
+        """/doc/extract: a document's text for the chat (docs.py); /doc/make: the Word, Excel or PowerPoint file, by the
+        name's ending, of the text sent (office.py). Only this page, which sends X-Colibri-UI (a
         page elsewhere cannot without a CORS preflight this server never grants)"""
         if not self._local_ok(False) or self.headers.get("X-Colibri-UI") != "1":
             # a small body is read before the refusal, as _bench does: a connection closed with bytes unread is
@@ -594,6 +595,13 @@ class Handler(BaseHTTPRequestHandler):
         data = self.rfile.read(n)
         name = urllib.parse.unquote(self.headers.get("X-File-Name") or "documento")
         try:
+            if urllib.parse.urlparse(self.path).path == "/doc/make":
+                body = office.MAKE[os.path.splitext(name)[1]](data.decode("utf-8"))
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                return self.wfile.write(body)
             return self._json(200, docs.extract(name, data))
         except Exception as e:   # noqa: BLE001 - a file it cannot read, said to the page
             return self._json(400, {"error": str(e) or type(e).__name__})
@@ -623,7 +631,7 @@ class Handler(BaseHTTPRequestHandler):
         if ((path.startswith(PROXIED) or path == "/v1/responses") and self.command not in ("GET", "HEAD")
                 and not self._origin_ok()):
             return self._origin_refused()
-        if path == "/doc/extract" and self.command == "POST":
+        if path in ("/doc/extract", "/doc/make") and self.command == "POST":
             self._doc()
         elif path == "/bench" and self.command == "POST":
             self._bench()

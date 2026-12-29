@@ -62,6 +62,15 @@ class Folders(unittest.TestCase):
                                 os.path.join("/h", ".codex", "skills"), os.path.join("/h", ".agents", "skills"),
                                 os.path.join(os.path.dirname(os.path.abspath(skills.__file__)), "skills.d")])
 
+    def test_a_plugin_s_skills_come_after_the_user_s(self):
+        with tempfile.TemporaryDirectory() as home:
+            for d in ("one", ".new-two", "loose"):
+                os.makedirs(os.path.join(home, "plugins", d))
+                if d != "loose":
+                    open(os.path.join(home, "plugins", d, "plugin.json"), "w").close()
+            dirs = skills.skill_dirs(env={"COLI_SETUP_HOME": home}, home="/h")
+        self.assertEqual(dirs[3:-1], [os.path.join(home, "plugins", "one")])
+
     def test_a_request_turns_skills_on(self):
         body = {"messages": [{"role": "system", "content": "Be brief."}, {"role": "user", "content": "hi"}],
                 "skills": ["code-review", "plain", "code-review"]}

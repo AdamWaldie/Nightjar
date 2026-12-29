@@ -18,11 +18,13 @@ A thread can have a mode of its own.
     GET  /projects/changes|files|file?id=ID    what the threads saved; the folder's names (q); one file's text (path)
     POST /projects/<op>                        create, update, delete, thread, send, stop, regen, rewind, unqueue,
                                                results, answer, seen
+    GET  /projects/plugins; POST /projects/plugin_add, /plugin_remove     sets of skills (plugins.py)
     POST /projects/engine, /release            a chat of the page holds the engine, on the model it wants
 
 One JSON file a project in <colibri's home>/projects, readable by this user only. Standard library only.
 shortcut: a restart of this server stops the runs (they show as stopped and a message goes on from there);
 resuming them alone needs the tool calls made repeatable."""
+import base64
 import json
 import os
 import re
@@ -31,6 +33,7 @@ import threading
 import time
 import uuid
 
+import plugins
 import responses_shim
 import tools
 import web
@@ -1173,7 +1176,11 @@ def handle(method, path, query, body, key=""):
                 return 200, {"files": []}
             if path == "/projects/files":
                 return 200, {"files": folder_files(p, query.get("q", ""))}
+            if query.get("raw"):
+                return 200, {"b64": base64.b64encode(tools.load(tools.inside(p["folder"], query.get("path", "")))).decode()}
             return 200, {"text": tools.cut(tools.text_of(tools.inside(p["folder"], query.get("path", ""))), 400000)}
+        if method == "GET" and path == "/projects/plugins":
+            return 200, plugins.listing()
         if method == "GET" and path == "/projects/skills":
             return 200, {"data": [{"name": s["name"], "description": s["description"]}
                                   for s in tools.skills().discover().values()]}
@@ -1184,6 +1191,8 @@ def handle(method, path, query, body, key=""):
             op = path[len("/projects/"):]
             if op in ("engine", "release"):
                 return 200, chat_model(b, key) if op == "engine" else release(b)
+            if op in ("plugin_add", "plugin_remove"):
+                return 200, plugins.add(b) if op == "plugin_add" else {"ok": plugins.remove(b.get("id") or "") is None}
             return 200, post(op, b, key)
         return 404, {"error": "no such route"}
     except KeyError as e:

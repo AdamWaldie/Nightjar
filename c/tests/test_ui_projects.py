@@ -4,6 +4,8 @@ commands and the user's yes; the login (COLI_UI_PASSWORD) and the name (ui/brand
 The browser tests need Playwright and Chromium; run from c/:
   COLI_TEST_BROWSER=1 python3 -m unittest discover -s tests -p test_ui_projects.py
 """
+import base64
+import io
 import json
 import os
 import re
@@ -14,6 +16,7 @@ import time
 import unittest
 import urllib.error
 import urllib.request
+import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
@@ -23,6 +26,7 @@ PAGE = Path(__file__).resolve().parents[2] / "ui" / "index.html"
 sys.path.insert(0, str(PAGE.parent))
 try:
     import brand
+    import plugins
     import projects
     import speech
     import tools
@@ -579,6 +583,117 @@ class SpeechTest(Served):
         self.assertEqual((d["ready"], d["installing"], d["error"]), (False, False, "no network"))
 
 
+    def test_a_picture_and_a_scan_become_text(self):
+        photo = {"X-File-Name": "note.PNG", "Content-Type": "application/octet-stream"}
+        code, d = self.call("/doc/extract", b"png", photo)
+        self.assertEqual((code, "not installed" in d["error"]), (400, True))
+        lib = self.home / "home" / "speech" / "ocr"
+        lib.mkdir(parents=True)
+        (lib / "installed.txt").write_text(speech.wanted("read"), encoding="utf-8")
+        self.assertTrue(self.call("/speech")[1]["read"]["ready"])
+        with mock.patch.object(speech, "work", return_value={"pages": {"1": "Host WS-01"}}) as work:
+            self.assertEqual(self.call("/doc/extract", b"png", photo)[1]["text"], "Host WS-01")
+            self.assertEqual(work.call_args[0][0]["do"], "read")
+            (self.home / "w").mkdir()
+            (self.home / "w" / "note.png").write_bytes(b"png")      # and for a thread
+            call = tools.prepare("read_file", {"path": "note.png"}, str(self.home / "w"), False, True)
+            self.assertIn("Host WS-01", call.go(None))
+            work.return_value = {"pages": {"2": "Host WS-01"}}
+            with mock.patch.dict(sys.modules, pymupdf=None, fitz=None), mock.patch("documents.pdf_text", return_value=["Typed text, long enough", ""]):
+                d = self.call("/doc/extract", b"%PDF-1.4", dict(photo, **{"X-File-Name": "scan.pdf"}))[1]
+            self.assertEqual((d["pages"], work.call_args[0][0]["pages"]), (2, [2]))      # only the page without text
+            self.assertEqual(d["text"], "[Pagina 1]\nTyped text, long enough\n\n[Pagina 2, letta da una scansione]\nHost WS-01")
+
+
+class PluginTest(Served):
+    SKILL = "---\nname: %s\ndescription: Look at logs\n---\n\nRead them."
+
+    def zip(self, files):
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w") as z:
+            for name, body in files.items():
+                z.writestr(name, body)
+        return out.getvalue()
+
+    def add(self, data, name="mine.zip"):
+        return self.call("/projects/plugin_add", {"zip": base64.b64encode(data).decode(), "name": name})
+
+    def test_a_zip_of_the_user_s(self):
+        link = zipfile.ZipInfo("top/skills/logs/link")
+        link.external_attr = 0o120777 << 16
+        code, d = self.add(self.zip({
+            "top/.claude-plugin/plugin.json": '{"name": "Log Kit", "description": "For logs"}', "top/LICENSE": "MIT",
+            "top/skills/logs/SKILL.md": self.SKILL % "logs", "top/skills/logs/ref/a.md": "more", "top/skills/logs/../../../out.md": "x",
+            link: "/etc/passwd", "top/commands/triage.md": "---\ndescription: Sort them\n---\nSort $ARGUMENTS",
+            "top/hooks/hooks.json": "{}", "top/.mcp.json": "{}"}))
+        self.assertEqual((code, d), (200, {"id": "log-kit", "skills": ["logs", "triage"], "left": ["hooks", "MCP"]}))
+        home = self.home / "home" / "plugins"
+        self.assertEqual(sorted(p.relative_to(home).as_posix() for p in home.rglob("*") if p.is_file()),
+                         ["log-kit/LICENSE", "log-kit/logs/SKILL.md", "log-kit/logs/ref/a.md", "log-kit/plugin.json", "log-kit/triage/SKILL.md"])
+        self.assertIn("triage", tools.skills().discover())      # a thread and the / of a chat have them
+        self.assertEqual(self.call("/projects/plugins")[1]["installed"][0]["about"], "For logs")
+        self.assertEqual(self.call("/projects/plugin_remove", {"id": "../projects"})[0], 400)
+        self.assertEqual(self.call("/projects/plugin_remove", {"id": "log-kit"})[0], 200)
+        self.assertNotIn("triage", tools.skills().discover())
+
+    def test_what_is_refused(self):
+        self.assertEqual(self.add(b"not a zip")[0], 400)
+        self.assertIn("no skills", self.add(self.zip({"a/readme.md": "x"}))[1]["error"])
+        many = {"s%d/SKILL.md" % i: self.SKILL % ("s%d" % i) for i in range(plugins.MAX_SKILLS + 1)}
+        self.assertIn("too many", self.add(self.zip(many))[1]["error"])
+        self.assertEqual(self.call("/projects/plugin_add", {"url": "https://evil.example/github.com/a/b"})[0], 400)
+
+    def test_the_list_is_pinned(self):
+        p = plugins.CATALOG[0]
+        files = {"repo-1/%s/SKILL.md" % s: self.SKILL % s.rpartition("/")[2] for s in p["skills"]}
+        with mock.patch.object(plugins, "github_zip", return_value=self.zip(files)) as hub:
+            code, d = self.call("/projects/plugin_add", {"id": p["id"]})
+            self.assertEqual((code, "not what was checked" in d["error"]), (400, True))
+            self.assertEqual(self.call("/projects/plugins")[1]["installed"], [])
+            _, _, taken = plugins.from_catalog(p)
+            with mock.patch.dict(p, sha256=plugins.digest(taken)):
+                self.assertEqual(len(self.call("/projects/plugin_add", {"id": p["id"]})[1]["skills"]), len(p["skills"]))
+        self.assertEqual(hub.call_args[0], (p["repo"], p["commit"]))
+
+
+class OfficeTest(Served):
+    def test_a_thread_writes_office_files(self):
+        folder = self.home / "w"
+        folder.mkdir()
+
+        def call(name, **args):
+            return tools.prepare(name, args, str(folder), False, True).go(None)
+        md = "# Report\n\nTwo **hosts** & a <tag>.\n\n- one\n\n| Host | N |\n|---|---|\n| WS\\|1 | 2 |\n\n## Next\n\nPatch."
+        for name in ("a.docx", "a.pptx"):
+            call("write_file", path=name, content=md)
+            text = call("read_file", path=name)
+            for words in ("Report", "Two hosts & a <tag>.", "WS|1", "Patch."):
+                self.assertIn(words, text)
+        call("write_file", path="a.docx", content="Again")      # a file already there is replaced
+        self.assertNotIn("Report", call("read_file", path="a.docx"))
+        call("write_file", path="a.xlsx", content='Host,N,Id\n"=cmd()",2,007\n')
+        with zipfile.ZipFile(folder / "a.xlsx") as z:
+            sheet = z.read("xl/worksheets/sheet1.xml").decode()
+        self.assertIn('t="inlineStr"><is><t xml:space="preserve">=cmd()', sheet)      # text, never a formula
+        self.assertIn("<v>2</v>", sheet)
+        self.assertIn(">007<", sheet)
+
+    def test_the_page_downloads_an_answer(self):
+        head = {"X-File-Name": "a.docx", "Content-Type": "application/octet-stream", "X-Colibri-UI": "1"}
+        for name, ui, status in (("a.docx", "1", 200), ("a.exe", "1", 400), ("a.docx", "0", 403)):
+            req = urllib.request.Request("http://127.0.0.1:%d/doc/make" % self.port, data="# Ciao".encode(),
+                                         headers=dict(head, **{"X-File-Name": name, "X-Colibri-UI": ui}))
+            try:
+                with urllib.request.urlopen(req) as r:
+                    got, body = r.status, r.read()
+            except urllib.error.HTTPError as e:
+                got, body = e.code, b""
+                e.close()
+            self.assertEqual((name, got), (name, status))
+            if got == 200:
+                self.assertIn(b"Ciao", zipfile.ZipFile(io.BytesIO(body)).read("word/document.xml"))
+
+
 class BrandTest(Served):
     def test_a_name_typed_in_settings(self):
         self.assertEqual(self.call("/brand", {"name": " Ours\n", "tagline": 3})[1], {"name": "Ours", "tagline": brand.TAGLINE})
@@ -619,6 +734,7 @@ class PageTest(Served):
 
     def project(self, folder=""):
         p = self.page
+        p.locator('[data-tab="code"]').click()
         p.locator("#newProj").click()
         p.locator("#projName").fill("Book")
         p.locator("#projInstr").fill("Write in plain words.")
@@ -704,14 +820,17 @@ class PageTest(Served):
         p.locator(".navproj").hover()
         p.locator(".navproj [data-pin]").click()
         p.locator(".navlabel").filter(has_text="Pinned").wait_for()
-        p.locator("#newChat").click()
+        p.locator('[data-tab="chat"]').click()                                   # the chats are on their own side
         self.assertTrue(p.locator("#projbar").is_hidden())
+        self.assertEqual(p.locator(".navproj").count(), 0)
         p.locator("#curEffort").select_option("low")
         Backend.refuses = "reasoning_effort"
         self.send("Hello")
         self.says("Plain: Hello")
         self.assertEqual((Backend.requests[-1]["thinking_budget"], "reasoning_effort" in Backend.requests[-1]), (512, False))
         self.assertNotIn("start_thread", json.dumps(Backend.requests[-1]))
+        p.locator('[data-tab="code"]').click()                                   # and Code opens where it was left
+        self.assertEqual(p.locator("#topTitle").inner_text(), "Book")
         p.locator(".navproj").hover()
         p.locator(".navproj [data-del]").click()
         p.locator(".navproj").wait_for(state="detached")
@@ -786,10 +905,11 @@ class PageTest(Served):
             d.textContent="acceso da un'altra installazione di colibri: /srv/colibri/c";document.body.append(d)}""")
         self.until(lambda: "Acme SOC" in p.locator("#own").text_content())
         self.assertIn("/srv/colibri/c", p.locator("#own").text_content())
+        p.locator('[data-tab="code"]').click()
         p.locator("#newSkill").click()                      # a project whose coordinator makes the skill
         self.until(lambda: any("# Skill creator" in text_of(r["messages"][0]) for r in Backend.requests))
         self.says("Plain: Help me create a skill.")
-        p.locator("#newChat").click()
+        p.locator('[data-tab="chat"]').click()
 
         def offered():
             p.locator("#prompt").fill("/house")
@@ -799,6 +919,83 @@ class PageTest(Served):
         self.send("Hello")
         self.says("Plain: Hello")
         self.assertEqual(Backend.requests[-1]["skills"], ["house-style"])
+
+    def test_a_session_starts_with_its_first_message(self):
+        p = self.page
+        self.assertTrue(p.locator("#curMode").is_hidden())
+        p.locator('[data-tab="code"]').click()
+        p.locator("#draftFolder").fill(str(self.home / "no" / "where"))
+        self.shot("session")
+        p.locator("#curMode").select_option("plan")
+        self.send("Hello")
+        p.locator("#bubble.show").wait_for()                       # refused: what was written is still there
+        self.assertEqual((p.locator("#prompt").input_value(), projects.CONVS), ("Hello", {}))
+        (self.home / "w").mkdir()
+        p.locator("#draftFolder").fill(str(self.home / "w"))
+        p.locator("#prompt").press("Enter")
+        self.says("Plain: Hello")
+        made, = projects.CONVS.values()
+        self.assertEqual((made["title"], made["mode"], made["folder"]), ("Hello", "plan", str(self.home / "w")))
+        self.assertEqual(p.locator("#topTitle").inner_text(), "Hello")
+        p.reload()
+        p.locator('[data-tab="code"][aria-pressed="true"]').wait_for()
+        self.says("Plain: Hello")
+
+    def test_plugins_and_models_windows(self):
+        p = self.page
+        kit = PluginTest.zip(self, {"SKILL.md": PluginTest.SKILL % "logs"})
+        p.locator("#navPlug").click()
+        p.locator("#mPlug .getrow").nth(3).wait_for()
+        p.locator("#plugFile").set_input_files({"name": "Kit.zip", "mimeType": "application/zip", "buffer": kit})
+        p.locator('[data-unplug="kit"]').wait_for()
+        self.shot("plugins")
+        p.locator('[data-unplug="kit"]').click()
+        p.locator('[data-unplug="kit"]').wait_for(state="detached")
+        p.keyboard.press("Escape")
+        model = {"repo": "o/A-GGUF", "name": "Model A", "summary": "For logs", "quant": "Q4_K_M", "stem": "A-Q4_K_M", "bytes": 5e9, "dest": "/m/A"}
+        state = {"jobs": [], "models": []}
+        posts = []
+
+        def answer(route):
+            path = route.request.url.split("/models/")[1].partition("?")[0]
+            if route.request.method == "POST":
+                posts.append((path, route.request.post_data_json))
+                state["jobs"] = [{"id": "1", "kind": "download", "title": "A", "dest": "/m/A", "state": "downloading", "done": 1, "total": 4, "started": 1}]
+            route.fulfill(json={
+                "picks": {"picks": [dict(model, fits=True), dict(model, name="Model B", dest="/m/B", fits=False)]},
+                "jobs": {"jobs": state["jobs"]}, "local": {"models": state["models"], "can_switch": True, "default": ""}}.get(path, {}))
+        p.route(re.compile("/models/(picks|jobs|local|download)"), answer)
+        p.locator("#pickerBtn").click()
+        p.locator("#menu [data-getmodels]").click()
+        p.locator("#getList .getrow").nth(1).wait_for()
+        self.assertTrue(p.locator("#getList .getrow").nth(1).locator("button").is_disabled())
+        p.locator("#getList [data-get]").click()
+        p.locator("#getList .progress").wait_for()
+        self.shot("models")
+        self.assertEqual(posts, [("download", {"repo": "o/A-GGUF", "stem": "A-Q4_K_M"})])
+        state["jobs"][0]["state"], state["models"] = "done", [{"path": "/m/A", "name": "Model A", "max_slots": 1}]
+        p.locator("#getList [data-usehere]").click()
+        self.until(lambda: p.locator("#chipModelName").text_content() == "Model A")
+
+    def test_files_in_and_out(self):
+        p = self.page
+        (self.home / "home" / "speech" / "ocr").mkdir(parents=True)
+        (self.home / "home" / "speech" / "ocr" / "installed.txt").write_text(speech.wanted("read"), encoding="utf-8")
+        p.reload()
+        p.locator("#pickerText").filter(has_text="Fake").wait_for()
+        p.locator("#speechRows [data-ok]").wait_for(state="attached")
+        with mock.patch.object(speech, "work", return_value={"pages": {"1": "Host WS-01"}}):
+            p.evaluate("""()=>{const d=new DataTransfer();d.items.add(new File(['x'],'shot.png',{type:'image/png'}));
+                document.querySelector('#prompt').dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))}""")
+            p.locator("#dchips .cchip").filter(has_text="token").wait_for()
+        self.send("Which host?")
+        self.says("Plain:")
+        self.assertIn("Host WS-01", text_of(Backend.requests[-1]["messages"][-1]))
+        with p.expect_download() as got:
+            p.locator('[data-act="word"]').first.click()
+        with zipfile.ZipFile(got.value.path()) as z:
+            self.assertIn(b"Plain:", z.read("word/document.xml"))
+        self.shot("files")
 
 
 if __name__ == "__main__":

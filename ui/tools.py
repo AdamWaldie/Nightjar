@@ -19,6 +19,7 @@ import tempfile
 import time
 
 import docs
+import office
 import soctools
 
 READ_MAX = 20 << 20
@@ -51,12 +52,13 @@ SKILL = [schema("use_skill", "Read a skill's instructions, or one of the files i
                 instructions="the skill's text, in markdown")]
 READING = [
     schema("list_files", "List the files below a folder of the project.", path="optional: the folder, default the project's"),
-    schema("read_file", "Read a text file or a document (PDF, Word, Excel, PowerPoint, ...), with line numbers.",
+    schema("read_file", "Read a text file, a document (PDF, Word, Excel, PowerPoint, ...) or the text in a picture, with line numbers.",
            path="the file", offset="optional: the first line, default 1", limit="optional: how many lines, default 400"),
     schema("search_files", "Find lines that contain a text (not a regular expression, any case) in the project's files.",
            text="what to look for; several alternatives are separated by |", path="optional: a folder or file to look in")]
 WRITING = [
-    schema("write_file", "Create a file, or replace all of it.", path="the file", content="its whole content"),
+    schema("write_file", "Create a file, or replace all of it. A path ending in .docx or .pptx makes a Word or PowerPoint file from "
+           "Markdown (a slide for each # or ## heading), one ending in .xlsx an Excel file from CSV.", path="the file", content="its whole content"),
     schema("edit_file", "Replace a piece of a file.", path="the file",
            old_text="the exact text to replace, with enough around it to occur once", new_text="what to put there",
            replace_all="optional: true replaces every occurrence"),
@@ -209,7 +211,7 @@ def load(path):
 
 def text_of(path):
     data = load(path)
-    if path.lower().endswith(DOCUMENTS + docs.SOUNDS):
+    if path.lower().endswith(DOCUMENTS + docs.SOUNDS + docs.PICTURES):
         return docs.extract(os.path.basename(path), data)["text"]
     if b"\0" in data[:4096] and data[:2] not in (b"\xff\xfe", b"\xfe\xff"):
         raise ValueError("a binary file")
@@ -260,8 +262,8 @@ def search_files(args, folder):
 
 
 # ---------------------------------------------------------------- changing
-def change(args, folder, new):
-    """a call that gives a file the content new(the old one, None for a new file)"""
+def change(args, folder, new, make=None):
+    """a call that gives a file the content new(the old one, None for a new file); `make`: its bytes, for an Office file"""
     path = inside(folder, string(args, "path"))
     if os.path.isdir(path):
         raise ValueError("that is a folder")
@@ -270,13 +272,15 @@ def change(args, folder, new):
     def read():
         if not os.path.exists(path):
             return None
+        if make:
+            return load(path)
         try:
             return load(path).decode("utf-8")
         except UnicodeDecodeError:
             raise ValueError("not a UTF-8 text file: change it with a command")
     before = read()
     after = new(before)
-    diff = "\n".join(difflib.unified_diff((before or "").splitlines(), after.splitlines(), rel, rel, lineterm=""))
+    diff = "\n".join(difflib.unified_diff((before if before and not make else "").splitlines(), after.splitlines(), rel, rel, lineterm=""))
 
     def go(R):
         if inside(folder, args["path"]) != path or read() != before:
@@ -284,8 +288,8 @@ def change(args, folder, new):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".coli-")
         try:
-            with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
-                f.write(after)
+            with os.fdopen(fd, "wb") as f:
+                f.write(make(after) if make else after.encode("utf-8"))
             if before is not None:
                 shutil.copymode(path, tmp)
             else:
@@ -303,7 +307,7 @@ def change(args, folder, new):
 
 def write_file(args, folder):
     content = string(args, "content")
-    return change(args, folder, lambda old: content)
+    return change(args, folder, lambda old: content, office.MAKE.get(os.path.splitext(string(args, "path"))[1].lower()))
 
 
 def edit_file(args, folder):

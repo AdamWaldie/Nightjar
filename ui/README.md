@@ -42,6 +42,8 @@ who can reach the proxy may use the key.
   A turn stopped while it was still reasoning continues inside its open block (Qwen3.6 and
   Qwen3.8). HTML code blocks open as a page in the right panel. LaTeX math (`$...$`, `$$...$$`,
   `\(...\)`, `\[...\]`) is drawn as MathML by the browser itself, no library needed.
+- **Chat and Code**: two tabs at the top of the list. Chat holds the conversations; Code the projects and the
+  sessions, and "New session" starts one with its first message (a working folder is optional).
 - **Projects**: "New project" opens a conversation with a coordinator, which splits the work and
   starts worker threads (tools `start_thread`, `message_thread`, `read_thread`, `stop_thread`,
   `list_threads`, `resolve_thread`). Each thread has its own context and gets the project's instructions.
@@ -71,9 +73,23 @@ who can reach the proxy may use the key.
   holds one at a time, so it is restarted between them. It needs a model that calls tools well.
 - **A password**: `COLI_UI_PASSWORD` (12 characters or more) puts a login before everything. Projects answer
   only this machine or a login, whatever `--allow-remote-ui` says.
-- **Speech and translation** (`speech.py`, Settings): Whisper large-v3 turns an attached recording into text and
+- **Plugins** (`plugins.py`): sets of Agent Skills, installed with one click. The four of the list (SOC and hunting;
+  Microsoft 365, Entra and Azure; incident response and forensics; code review) come from one commit of two public
+  repositories, and are refused if the files are not the ones whose hash is in `plugins.py`. A public GitHub link or
+  a zip can be imported too: nobody has checked those. Only skills are taken: a plugin's hooks, agents and MCP
+  servers are left out. They are kept in `~/.agents/plugins`.
+- **Get a model** (in every model menu): security, abliterated (the refusals removed) and general models, or a
+  search of Hugging Face, each installed and then used in that chat. No model's answers have been evaluated here.
+- **Dictation and reading aloud**: the microphone writes with Whisper on this machine; an answer is read
+  only by a voice installed on the computer, never by an online one.
+- **Files out**: an answer or a conversation is saved as Word, Markdown, JSON or, by printing, PDF. A thread that
+  writes a `.docx`, `.pptx` or `.xlsx` gets a real file (`office.py`: text, lists and tables, no pictures, templates
+  or formulas).
+- **Speech, pictures and translation** (`speech.py`, Settings): Whisper large-v3 turns an attached recording into text and
   NLLB-200 gives a project's threads `translate_text`. Neither is installed until asked for: the library's exact
-  versions are in `speech-requirements.txt`, the models go to the Hugging Face cache, or are used from it. Both run
+  versions are in `speech-requirements.txt`, the models go to the Hugging Face cache, or are used from it. "Text from
+  pictures and scans" (PP-OCRv6, `ocr-requirements.txt`, about 0.4 GB) reads a photo or a scanned PDF (its first 100
+  pages) for a model that cannot see. Nothing is sent anywhere. All run
   on the CPU. NLLB's licence (CC BY-NC 4.0) does not allow commercial use.
 - **Its look**: the name and the tagline are in `brand.py` and can be changed in Settings, the logo is
   `logo.png`, the colours are the `--accent` values at the top of `index.html`.

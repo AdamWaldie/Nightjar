@@ -28,6 +28,44 @@ def listen(j):
     return {"text": "\n".join(lines), "language": info.language, "seconds": info.duration}
 
 
+def read(j):
+    import logging
+    from PIL import Image, ImageOps, ImageSequence
+    from rapidocr import RapidOCR
+    import numpy
+    logging.disable(logging.INFO)
+    with open(j["file"], "rb") as f:
+        pdf = f.read(5) == b"%PDF-"
+
+    def pictures():
+        if pdf:
+            import pypdfium2
+            doc = pypdfium2.PdfDocument(j["file"])
+            for n in (j["pages"] or range(1, len(doc) + 1))[:j["most"]]:
+                page = doc[n - 1]
+                yield n, page.render(scale=min(200 / 72, 2600 / max(page.get_size()))).to_pil()
+        else:
+            for n, frame in enumerate(ImageSequence.Iterator(Image.open(j["file"])), 1):
+                if n > j["most"]:
+                    return
+                yield n, ImageOps.exif_transpose(frame)
+    engine, out = RapidOCR(), {}
+    for n, im in pictures():
+        im = im.convert("RGBA")
+        sheet = Image.new("RGB", im.size, "white")        # a transparent picture is read on white
+        sheet.paste(im, mask=im.getchannel("A"))
+        got = engine(numpy.asarray(sheet)[:, :, ::-1])
+        rows = []           # the boxes of one line, left to right: a table's row stays a row
+        for box, text in sorted(zip(got.boxes if got.boxes is not None else [], got.txts or []), key=lambda b: b[0][:, 1].mean()):
+            y, h, x = float(box[:, 1].mean()), float(box[:, 1].max() - box[:, 1].min()), float(box[:, 0].min())
+            if rows and abs(rows[-1][0] - y) < h / 2:
+                rows[-1][1].append((x, text))
+            else:
+                rows.append((y, [(x, text)]))
+        out[n] = "\n".join("  ".join(t for _, t in sorted(r)) for _, r in rows)
+    return {"pages": out}
+
+
 def translate(j):
     import ctranslate2
     from tokenizers import Tokenizer
@@ -52,7 +90,7 @@ def translate(j):
 if __name__ == "__main__":
     job = json.load(sys.stdin)
     try:
-        result = {"fetch": fetch, "listen": listen, "translate": translate}[job["do"]](job)
+        result = {"fetch": fetch, "listen": listen, "read": read, "translate": translate}[job["do"]](job)
     except Exception as e:   # noqa: BLE001 - said to the page
         result = {"error": "%s: %s" % (type(e).__name__, str(e)[:400])}
     print("\n" + json.dumps(result))

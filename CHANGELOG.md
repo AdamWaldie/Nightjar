@@ -12,6 +12,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   a thread beside its coordinator, an archive (`ui/README.md`). Each result is posted in the coordinator's conversation
   as it arrives; threads can plan first, ask a question and show their steps; the panel lists threads and changes.
 - **Model and effort per conversation.** Every chat, project and thread can use its own model and effort, or the default.
+- **Chat and Code tabs.** Code holds the projects and the sessions; a session starts with its first message.
+- **Plugins.** Four sets of security and code skills installed with one click, pinned to a commit and a hash; others
+  from a GitHub link or a zip.
+- **Get a model**, from any model menu: security, abliterated and general models or a Hugging Face search.
+- **More in and out.** Text read from pictures and scanned PDFs (installed on request), dictation, reading aloud,
+  pasted files and long texts as attachments; answers and thread files as Word, PowerPoint, Excel, Markdown, JSON.
 - **Create a skill** in the app: a guided project that writes, tries and saves an Agent Skill.
 - **Security work.** Tools for indicators, encoded text, emails, CVEs and files; eleven skills for SOC and code work
   that come with colibri (`c/skills.d`); five security models on the Models page and in `colibri launch`.
@@ -27,6 +33,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - **The user's language.** The model is told it: the page's, or an answer language chosen in Settings.
 - **Skills and more documents in the chat page.** `/name` turns an Agent Skill on for the conversation, and Excel,
   OpenDocument sheets and slides, EPUB and RTF files can be attached.
+
+### Changed
+
+- **The page, after three interface reviews.** The conversations come first in the side list, tools and settings below;
+  an empty chat puts the message box in the middle; controls have names and work from the keyboard; the phone
+  layout reaches everything and nothing overflows on a tablet.
 
 ## [2.5.0] - 2026-12-28
 

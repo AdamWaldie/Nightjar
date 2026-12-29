@@ -102,14 +102,14 @@ summary .chev{transition:transform var(--dur)}details:not([open])>summary .chev{
 .tpost.is-long:not(.is-all) .md{max-height:360px;overflow:hidden;mask-image:linear-gradient(#000 75%,transparent)}.tpost.is-all .tmore{display:none}.tpost .tmore{margin:0;align-self:flex-start}
 .ctxrow{padding:10px 4px;border-bottom:1px solid var(--line-soft);font-size:13.5px}.ctxrow small{display:block;margin-bottom:3px;color:var(--ink-muted);font-size:12px}.ctxrow div{white-space:pre-wrap;overflow-wrap:anywhere}
 .chip--s{height:28px;max-width:190px;font-size:12px;padding:0 9px}.chip--s span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mode{height:28px;max-width:170px;padding:0 6px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink-soft);font-size:12px}
+.mode{font-family:inherit;height:28px;max-width:170px;padding:0 6px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink-soft);font:500 12px var(--font)}
 .todos{max-width:930px;width:100%;font-size:13px}.todos summary{cursor:pointer;color:var(--ink-muted)}.todos li{list-style:none;padding:2px 0;color:var(--ink-soft)}.todos ul{margin:4px 0 0;padding:0 0 0 4px}.todos .is-done{color:var(--ink-muted);text-decoration:line-through}.todos .is-now{color:var(--ink);font-weight:600}
 .chfile{border-bottom:1px solid var(--line-soft);padding:8px 2px;font-size:13px}.chfile summary{display:flex;gap:8px;align-items:center;cursor:pointer;list-style:none}.chfile summary b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font:500 12.5px var(--mono)}.chfile .add{color:var(--add)}.chfile .del{color:var(--del)}
 .filechips{display:flex;gap:6px;flex-wrap:wrap}.filechips button{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink-soft);font:12px var(--mono);cursor:pointer;overflow-wrap:anywhere}.filechips button:hover{background:var(--surface-2)}
 .msg-user{position:relative}.msg-user .redo{position:absolute;right:calc(100% + 4px);top:50%;transform:translateY(-50%);opacity:0}.msg-user:hover .redo,.msg-user .redo:focus-visible{opacity:1}@media (hover:none){.msg-user .redo{opacity:.7}}
 .planmd{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-size:14px;max-height:50vh;overflow:auto;white-space:normal}
 .navviews{display:flex;flex-direction:column}.navviews summary{list-style:none}.navviews details .navitem:not(summary){padding-left:41px}
-.navproj .chev{border:0;background:transparent;padding:4px;margin:-4px;color:inherit;cursor:pointer;display:grid}.navproj .chev .ic{transition:transform var(--dur)}.navproj .chev[aria-expanded="false"] .ic{transform:rotate(-90deg)}.navsession .pin{right:58px;font-size:12px}
+.navproj .chev{border:0;background:transparent;padding:4px;margin:-4px;color:inherit;cursor:pointer;display:grid;min-width:24px;min-height:24px;place-items:center}.navproj .chev .ic{transition:transform var(--dur)}.navproj .chev[aria-expanded="false"] .ic{transform:rotate(-90deg)}.navsession .pin{right:58px;font-size:12px}
 .mrow2{display:flex;align-items:center}.mrow2 .menu__item{flex:1;min-width:0}.menu__title{padding:8px 12px 4px;color:var(--ink-muted);font-size:12px}
 
 .nav{display:flex;flex-direction:column;min-width:0;overflow:hidden;background:var(--surface);border-right:1px solid var(--line)}
@@ -121,8 +121,9 @@ summary .chev{transition:transform var(--dur)}details:not([open])>summary .chev{
 .navsession{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:10px;font-size:13.5px;color:var(--ink-soft);cursor:pointer;white-space:nowrap}
 .navsession:hover{background:var(--surface-2)}
 .navsession.is-current{background:var(--surface-2);color:var(--ink);font-weight:600}
+.app:not([data-view="chat"]) .navsession.is-current{background:none;font-weight:400}
 .navsession small{color:var(--ink-muted);font-size:11.5px}
-.nav__foot{flex:none;padding:10px 12px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:2px;min-width:var(--nav-w)}
+.nav__foot{flex:none;max-height:60%;overflow-y:auto;padding:8px 10px 10px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:2px;min-width:var(--nav-w)}
 .navitem{display:flex;align-items:center;gap:11px;width:100%;height:34px;flex:none;padding:0 10px;border:0;border-radius:9px;background:transparent;color:var(--ink-soft);font-weight:500;font-size:13.5px;cursor:pointer;text-align:left;text-decoration:none;white-space:nowrap}
 .navitem:hover{background:var(--surface-2);color:var(--ink)}
 .navitem .ic{color:var(--icon)}
@@ -133,7 +134,7 @@ summary .chev{transition:transform var(--dur)}details:not([open])>summary .chev{
 .top{display:flex;align-items:center;gap:12px;height:60px;flex:none;padding:0 18px}
 .top__brand{font-size:16px;font-weight:600;line-height:1}
 .top__sep{width:1px;height:20px;background:var(--line)}
-.top__title{color:var(--ink-muted);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.top__title{border:0;padding:0;background:none;font-family:inherit;text-align:left;color:var(--ink-muted);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .top__spacer{flex:1}
 .chip{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 10px 0 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink-soft);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
 .chip:hover{background:var(--surface-2)}
@@ -151,7 +152,8 @@ summary .chev{transition:transform var(--dur)}details:not([open])>summary .chev{
 .empty{position:absolute;inset:0;display:grid;place-items:center;padding-bottom:90px}
 .app[data-chat="on"] .empty{display:none}
 .picker{position:relative}
-.picker__btn{display:flex;align-items:center;gap:14px;width:404px;max-width:calc(100vw - 40px);height:56px;padding:0 18px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-size:16px;cursor:pointer;transition:border-color var(--dur),box-shadow var(--dur)}
+.app[data-chat="off"] #view-chat{justify-content:center}.app[data-chat="off"] .stage{flex:none;overflow:visible}.app[data-chat="off"] .empty{position:static;display:block;padding:0 24px 12px}.app[data-chat="off"] .picker{max-width:930px;margin:0 auto}
+.picker__btn{display:flex;align-items:center;gap:10px;max-width:100%;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:14px;cursor:pointer;transition:border-color var(--dur),box-shadow var(--dur)}
 .picker__btn:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
 .picker__btn span{flex:1;text-align:left}
 .picker__btn.nudge{animation:nudge .9s var(--ease) 2}
@@ -161,7 +163,7 @@ summary .chev{transition:transform var(--dur)}details:not([open])>summary .chev{
 @keyframes pop{from{opacity:0;transform:translate(-50%,-4px)}}
 .menu__item{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-radius:11px;background:transparent;text-align:left;cursor:pointer}
 .menu__item:hover{background:var(--surface-2)}
-.menu__icon{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);font-weight:900;font-size:12px;color:var(--ink-soft);flex:none}
+.menu__icon{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);font-weight:700;font-size:12px;color:var(--ink-soft);flex:none}
 .menu__text{flex:1;min-width:0}
 .menu__text b{display:block;font-size:14px;font-weight:700;color:var(--ink)}
 .menu__text small{display:block;font-size:12px;color:var(--ink-muted)}
@@ -209,7 +211,7 @@ code.inl{font-family:var(--mono);font-size:.86em;padding:2px 6px;border-radius:6
 .composer{position:relative;z-index:4;display:flex;align-items:flex-end;gap:10px;min-height:58px;padding:10px 10px 10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--sh-bar);transition:border-color var(--dur)}
 .composer:focus-within{border-color:color-mix(in srgb,var(--ink) 28%,var(--line))}
 .composer textarea{flex:1;border:0;outline:0;resize:none;background:transparent;color:var(--ink);font:400 16px/1.5 var(--font);padding:6px 4px;max-height:200px;min-height:24px}
-.composer textarea::placeholder{color:var(--ink-muted)}
+.composer textarea::placeholder{color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .composer .btn-icon{color:var(--ink-soft)}
 .send{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;background:var(--surface-3);color:var(--ink-muted);cursor:pointer;transition:background var(--dur),color var(--dur)}
 .send.ready{background:var(--ink);color:var(--bg)}
@@ -236,6 +238,16 @@ code.inl{font-family:var(--mono);font-size:.86em;padding:2px 6px;border-radius:6
 .artifact-panel{min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--surface);border-left:1px solid var(--line);overflow:hidden}
 .app:not([data-preview="open"]) .artifact-panel{border-left:0}
 .artifact-panel__head{display:flex;align-items:center;gap:6px;height:60px;flex:none;padding:0 12px;border-bottom:1px solid var(--line);min-width:420px}
+.mic.is-on{background:var(--del);color:#fff}
+@media print{.nav,.rail,.top,.dock,.artifact-panel,.msg-actions,.msg-stats,.empty{display:none!important}html,body,.app,.main,.view,.stage{display:block!important;position:static!important;height:auto!important;overflow:visible!important;background:#fff!important;color:#000!important}.thread{max-width:none!important}}
+@media(max-width:1100px){.app[data-chat="on"][data-view="chat"] .top__meta{display:none!important}}
+#speechRows{display:flex;flex-direction:column;gap:10px}#speechRows .row{flex-wrap:nowrap;font-size:14px}
+.sectlabel:has(+.mlist:empty),.mlist:empty,.sectlabel:has(+#mBest:empty){display:none}
+.seg.navtabs{display:flex;width:auto;margin:0 12px 8px;flex:none}.navtabs button{flex:1}.navtabs .count{margin-left:6px}
+.app:not([data-tab="code"]) .code-only,.app:not([data-kind="new"]) .draftbar,.app:is([data-kind="chat"],:not([data-kind])) #curMode{display:none!important}
+.draftbar{display:flex;align-items:center;gap:8px;max-width:930px;margin:0 auto 8px;font-size:13px;color:var(--ink-muted)}.draftbar .input{flex:1;min-width:0;height:34px}.draftbar label{display:flex;gap:6px;align-items:center;cursor:pointer;flex:none}
+@media(max-width:700px){.draftbar{flex-wrap:wrap}}
+.getlist{display:flex;flex-direction:column}.getrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line-soft)}.getrow__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:13.5px;overflow-wrap:anywhere}.getrow__t small{color:var(--ink-muted);font-size:12px}.getrow .sbtn{flex:none}.getrow a{color:var(--accent-text)}.getrow__t .getrow__bad{color:var(--danger,#e5604d)}.getvers{padding-left:16px;border-left:2px solid var(--line)}
 .ptabs{display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
 .ptab{flex:none;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 13px;border:0;border-radius:11px;background:transparent;color:var(--ink-muted);font-size:13px;font-weight:500;cursor:pointer}
 .ptab[aria-selected="true"]{background:var(--surface-2);color:var(--ink);font-weight:600}
@@ -262,6 +274,7 @@ code.inl{font-family:var(--mono);font-size:.86em;padding:2px 6px;border-radius:6
 .legend{font-size:13px;color:var(--ink-muted);margin:0;line-height:1.6}
 
 .toggle{position:relative;width:36px;height:21px;border-radius:999px;border:0;background:var(--line);cursor:pointer;transition:background var(--dur);flex:none}
+.toggle::before{content:"";position:absolute;inset:-6px}
 .toggle::after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:#fff;transition:transform var(--dur) var(--ease)}
 .toggle[aria-checked="true"]{background:var(--accent)}
 .toggle[aria-checked="true"]::after{transform:translateX(15px)}
@@ -296,7 +309,7 @@ code.inl{font-family:var(--mono);font-size:.86em;padding:2px 6px;border-radius:6
 .composer-chips{display:flex;gap:8px;flex-wrap:wrap;max-width:930px;margin:0 auto 8px}
 .composer-chips:empty{display:none}
 .cchip{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 6px 0 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:13px;color:var(--ink-soft)}
-.cchip .thumb{width:22px;height:22px;border-radius:5px;background:linear-gradient(135deg,#d43fce,#00a8be)}
+.cchip .thumb{width:22px;height:22px;border-radius:5px;background:var(--surface-3)}
 .cchip button{display:grid;place-items:center;width:22px;height:22px;border:0;border-radius:6px;background:transparent;color:var(--ink-muted);cursor:pointer}
 .imgopts{display:none;align-items:center;gap:8px;flex-wrap:wrap;max-width:930px;margin:8px auto 0;font-size:12.5px;color:var(--ink-muted)}
 .app[data-mode="image"] .imgopts{display:flex}
@@ -402,6 +415,7 @@ a.sbtn{text-decoration:none}
 /* models */
 .hfbox{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface)}
 .hfbox input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:14.5px}
+@media(max-width:700px){.hfbox:has(.sbtn+.sbtn){flex-wrap:wrap}.hfbox:has(.sbtn+.sbtn) input{flex:1 0 calc(100% - 40px)}}
 .running{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 .running__icon{display:grid;place-items:center;width:56px;height:56px;border-radius:16px;border:1px solid var(--line);background:var(--surface-2);flex:none}
 .running__text{flex:1;min-width:220px;display:flex;flex-direction:column;gap:6px}
@@ -416,7 +430,7 @@ a.sbtn{text-decoration:none}
 .mrow__icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);font-weight:900;font-size:13px;color:var(--ink-soft)}
 .mrow__name{font-weight:700}.mrow__sub{font-size:12px;color:var(--ink-muted)}
 .mrow__tags{display:flex;flex-wrap:wrap;gap:6px}.mrow__size{text-align:right;font-size:13px;color:var(--ink-soft);font-variant-numeric:tabular-nums}.mrow__act{display:flex;justify-content:flex-end}
-.sectlabel{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-muted);margin:6px 0 -6px 2px}
+.sectlabel{font-size:13px;font-weight:600;color:var(--ink-muted);margin:6px 0 -6px 2px}
 /* settings + system one */
 .form{display:grid;gap:18px}
 .field{display:grid;gap:7px}
@@ -495,7 +509,7 @@ math{font-family:math,'Cambria Math','STIX Two Math','Latin Modern Math',serif;f
 .convdel{display:none;position:absolute;right:6px;top:50%;transform:translateY(-50%);width:22px;height:22px;border:0;border-radius:6px;background:var(--surface-3);color:var(--ink-muted);cursor:pointer;font-size:15px;line-height:1}
 .navsession:hover .convdel,.navsession:focus-within .convdel{display:block}.navsession:hover small,.navsession:focus-within small{visibility:hidden}
 /* projects: the list, the strip of threads over the composer, the reports in the coordinator's thread */
-.navsession .ic{flex:none}.navsession .navname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.navsession .ic{flex:none}.navsession .navname{border:0;padding:0;height:100%;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .navthread{margin-left:18px;height:32px;font-size:13px}.navsession.is-new .navname{font-weight:700;color:var(--ink)}
 .tdot{flex:none;display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ink-muted);opacity:.55}
 .tdot[data-s="run"]{background:var(--accent);opacity:1;box-shadow:0 0 0 3px var(--accent-tint);animation:pulse 1.4s infinite}
@@ -576,7 +590,7 @@ math{font-family:math,'Cambria Math','STIX Two Math','Latin Modern Math',serif;f
 .mbest{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .mbest__c{display:flex;flex-direction:column;gap:8px;min-width:0}
 .mbest__c.is-empty{opacity:.7}
-.mbest__tier{font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--accent-text)}
+.mbest__tier{font-size:12.5px;font-weight:700;color:var(--accent-text)}
 .mbest__name{font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .mbest__why{margin:0;font-size:12.5px;color:var(--ink-muted);line-height:1.5}
 .mspeed{display:inline-flex;align-items:baseline;gap:7px;cursor:help}
@@ -635,7 +649,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
 /* agents in Settings */
 .agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
 .agent{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2);color:var(--ink);cursor:pointer;font:inherit;transition:transform .12s,border-color .12s,box-shadow .12s}
-.agent:hover{border-color:var(--accent);transform:translateY(-1px)}
+.agent:hover{border-color:var(--accent)}
 .agent__logo{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:var(--surface);color:var(--ink);border:1px solid var(--line-soft)}
 .agent__logo svg{width:28px;height:28px;display:block}
 .agent b{font-size:13.5px;font-weight:700}
@@ -727,7 +741,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
 .app[data-panel="project"][data-preview="open"],.app[data-nav="open"][data-panel="project"][data-preview="open"],.app,.app[data-nav="open"],.app[data-preview="open"],.app[data-nav="open"][data-preview="open"]{grid-template-columns:var(--rail) minmax(0,1fr)}
 .nav{position:fixed;top:0;bottom:0;left:var(--rail);width:min(var(--nav-w),calc(100vw - var(--rail)));z-index:40;box-shadow:var(--sh-pop)}
 .nav__scroll,.nav__foot{min-width:0}
-.navviews{display:none}
+.navviews>:not(#navPlug):not(#newSkill){display:none}
 .app:not([data-nav="open"]) .nav{display:none}
 .artifact-panel{position:fixed;inset:0;z-index:45;border-left:0}
 .artifact-panel__head,.artifact-content{min-width:0}
@@ -739,7 +753,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
 .top .chip{max-width:100%}
 #chipModelName{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .app:not([data-preview="open"]) .artifact-panel{display:none}
-.picker__btn{width:calc(100vw - var(--rail) - 32px);max-width:none}
+.app[data-chat="off"] .empty{padding:0 16px 10px}
 .menu{width:calc(100vw - var(--rail) - 16px);max-width:none}
 .menu--top{position:fixed;top:62px!important;left:calc(var(--rail) + 8px);right:8px;width:auto}
 .row2,.charts,.grid2,.s1,.settings-layout{grid-template-columns:minmax(0,1fr)}
@@ -760,9 +774,8 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
 .rail>.rail__spacer{flex:1}
 .rail__logo{margin-bottom:2px}
 .top{height:46px}
-.empty{padding-bottom:0}
 .dock{padding:0 16px 8px}
-.composer{min-height:50px;padding-top:6px;padding-bottom:6px}
+.composer{min-height:50px;padding:6px;gap:2px}
 .composer textarea{max-height:28dvh}
 #hintText{display:none}
 .hint{margin-top:4px}
@@ -788,6 +801,8 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A7.5 7.5 0 1 1 9.5 4.5a6 6 0 0 0 10 10z"/></symbol>
   <symbol id="i-chatb" viewBox="0 0 24 24"><path d="M5 18.5V6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7a2.5 2.5 0 0 1-2.5 2.5H8.5z"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="m3.5 6.5 1.2 1.2 2-2.2M3.5 12l1.2 1.2 2-2.2M3.5 17.5l1.2 1.2 2-2.2"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-gridm" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
@@ -820,26 +835,31 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
 <div class="app" id="app" data-nav="closed" data-chat="off" data-preview="closed" data-view="chat" data-mode="text">
   <nav class="rail" aria-label="Sezioni">
     <a class="rail__logo" href="#chat" title="Colibrì"><img src="/brand/logo" alt=""></a>
-    <button class="railbtn" data-view="chat" data-tip="Chat"><svg class="ic"><use href="#i-chatb"/></svg></button>
-    <button class="railbtn" data-view="launch" data-tip="Avvia un modello" data-app-only><svg class="ic"><use href="#i-play"/></svg></button>
-    <button class="railbtn" data-view="share" data-tip="Condividi e collega" data-app-only><svg class="ic"><use href="#i-share"/></svg></button>
-    <button class="railbtn" data-view="sysone" data-tip="System One"><svg class="ic"><use href="#i-list"/></svg></button>
-    <button class="railbtn" data-view="monitor" data-tip="Monitor"><svg class="ic"><use href="#i-pulse"/></svg></button>
-    <button class="railbtn" data-view="map" data-tip="Mappa esperti"><svg class="ic"><use href="#i-gridm"/></svg></button>
-    <button class="railbtn" data-view="models" data-tip="Modelli"><svg class="ic"><use href="#i-cube"/></svg></button>
+    <button class="railbtn" data-view="chat" data-tip="Chat" aria-label="Chat"><svg class="ic"><use href="#i-chatb"/></svg></button>
+    <button class="railbtn" data-view="launch" data-tip="Avvia un modello" aria-label="Avvia un modello" data-app-only><svg class="ic"><use href="#i-play"/></svg></button>
+    <button class="railbtn" data-view="share" data-tip="Condividi e collega" aria-label="Condividi e collega" data-app-only><svg class="ic"><use href="#i-share"/></svg></button>
+    <button class="railbtn" data-view="sysone" data-tip="System One" aria-label="System One"><svg class="ic"><use href="#i-list"/></svg></button>
+    <button class="railbtn" data-view="monitor" data-tip="Monitor" aria-label="Monitor"><svg class="ic"><use href="#i-pulse"/></svg></button>
+    <button class="railbtn" data-view="map" data-tip="Mappa esperti" aria-label="Mappa esperti"><svg class="ic"><use href="#i-gridm"/></svg></button>
+    <button class="railbtn" data-view="models" data-tip="Modelli" aria-label="Modelli"><svg class="ic"><use href="#i-cube"/></svg></button>
     <span class="rail__spacer"></span>
-    <button class="railbtn" data-view="settings" data-tip="Impostazioni"><svg class="ic"><use href="#i-gear"/></svg></button>
+    <button class="railbtn" data-view="settings" data-tip="Impostazioni" aria-label="Impostazioni"><svg class="ic"><use href="#i-gear"/></svg></button>
   </nav>
   <aside class="nav" aria-label="Menu">
     <div class="nav__top"><img class="nav__logo" src="/brand/logo" alt=""><span class="nav__names" data-noi18n><span class="nav__brand">Nightjar</span><small id="tagline"></small></span><button class="btn-icon" id="navClose" title="Chiudi"><svg class="ic"><use href="#i-panel"/></svg></button></div>
+    <div class="seg navtabs" id="tabs" role="group" aria-label="Modalità"><button data-tab="chat">Chat</button><button data-tab="code"><span data-noi18n>Code</span><b class="count" id="askCount" hidden></b></button></div>
     <div class="nav__scroll">
-      <button class="navitem" id="newChat"><svg class="ic"><use href="#i-plus"/></svg><span class="navitem__text">Nuova chat</span></button>
-      <button class="navitem" id="newProj"><svg class="ic"><use href="#i-folder"/></svg><span class="navitem__text">Nuovo progetto</span></button>
+      <button class="navitem" id="newChat"><svg class="ic"><use href="#i-plus"/></svg><span class="navitem__text" id="newText">Nuova chat</span></button>
+      <button class="navitem code-only" id="newProj"><svg class="ic"><use href="#i-folder"/></svg><span class="navitem__text">Nuovo progetto</span></button>
       <label class="navitem navsearch"><svg class="ic"><use href="#i-search"/></svg><input id="navSearch" placeholder="Cerca" aria-label="Cerca nelle conversazioni"></label>
+      <div id="convList"></div>
+    </div>
+    <div class="nav__foot">
       <div class="navviews">
         <button class="navitem" data-view="launch" data-app-only><svg class="ic"><use href="#i-play"/></svg><span class="navitem__text">Avvia un modello</span></button>
         <button class="navitem" data-view="share" data-app-only><svg class="ic"><use href="#i-share"/></svg><span class="navitem__text">Condividi e collega</span></button>
-        <button class="navitem" id="newSkill"><svg class="ic"><use href="#i-spark2"/></svg><span class="navitem__text">Crea una skill</span></button>
+        <button class="navitem code-only" id="newSkill"><svg class="ic"><use href="#i-spark2"/></svg><span class="navitem__text">Crea una skill</span></button>
+        <button class="navitem" id="navPlug"><svg class="ic"><use href="#i-gridm"/></svg><span class="navitem__text">Plugin</span></button>
         <button class="navitem" data-view="models"><svg class="ic"><use href="#i-cube"/></svg><span class="navitem__text">Modelli</span></button>
         <details><summary class="navitem"><svg class="ic"><use href="#i-pulse"/></svg><span class="navitem__text">Motore</span><svg class="ic ic--sm chev"><use href="#i-chev"/></svg></summary>
           <button class="navitem" data-view="monitor"><span class="navitem__text">Monitor</span></button>
@@ -847,9 +867,6 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
           <button class="navitem" data-view="map"><span class="navitem__text">Mappa esperti</span></button></details>
         <button class="navitem" data-view="settings"><svg class="ic"><use href="#i-gear"/></svg><span class="navitem__text">Impostazioni</span></button>
       </div>
-      <div id="convList"></div>
-    </div>
-    <div class="nav__foot">
       <button class="navitem" id="themeBtn"><svg class="ic"><use id="themeIcon" href="#i-sun"/></svg><span class="navitem__text" id="themeText">Tema chiaro</span></button>
     </div>
   </aside>
@@ -857,7 +874,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
   <main class="main">
     <header class="top">
       <button class="btn-icon" id="navToggle" title="Menu"><svg class="ic"><use href="#i-panel"/></svg></button>
-      <span class="top__brand" data-noi18n>Nightjar</span><span class="top__sep"></span><button class="btn-icon proj-only" id="projUp" title="Torna al coordinatore"><svg class="ic"><use href="#i-back"/></svg></button><span class="top__title" id="topTitle">Nuova chat</span>
+      <span class="top__brand" data-noi18n>Nightjar</span><span class="top__sep"></span><button class="btn-icon proj-only" id="projUp" title="Torna al coordinatore"><svg class="ic"><use href="#i-back"/></svg></button><button class="top__title" id="topTitle">Nuova chat</button>
       <span class="projhead proj-only" id="projHead"></span>
       <span class="top__spacer"></span>
       <span style="position:relative"><button class="chip" id="chipModel"><svg class="ic ic--sm"><use href="#i-chip"/></svg><span id="chipModelName">Qwen3.8-Flash-Next</span><svg class="ic ic--sm muted"><use href="#i-chev"/></svg></button></span>
@@ -865,7 +882,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
       <span class="top__meta chat-only" id="topMeta"></span>
       <button class="btn-icon chat-only" id="mapBtn" title="Esperti dal vivo mentre scrive"><svg class="ic"><use href="#i-gridm"/></svg></button>
       <span class="popwrap chat-only"><button class="btn-icon" id="exportBtn" title="Esporta conversazione"><svg class="ic"><use href="#i-download"/></svg></button>
-        <div class="pop" id="exportPop"><button data-export="md"><svg class="ic ic--sm"><use href="#i-file"/></svg>Markdown (.md)</button><button data-export="json"><svg class="ic ic--sm"><use href="#i-file"/></svg>JSON (.json)</button></div></span>
+        <div class="pop" id="exportPop"><button data-export="md"><svg class="ic ic--sm"><use href="#i-file"/></svg>Markdown (.md)</button><button data-export="json"><svg class="ic ic--sm"><use href="#i-file"/></svg>JSON (.json)</button><button data-export="docx"><svg class="ic ic--sm"><use href="#i-file"/></svg>Word (.docx)</button><button data-export="pdf"><svg class="ic ic--sm"><use href="#i-file"/></svg>Stampa o salva in PDF</button></div></span>
       <button class="btn-icon proj-only" id="threadsBtn" title="Thread del progetto"><svg class="ic"><use href="#i-panel-r"/></svg></button>
     </header>
 
@@ -883,6 +900,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
     <div class="dock">
       <div class="notice lostnote" id="lostNote" role="status" hidden><svg class="ic ic--sm"><use href="#i-layers"/></svg><span class="lostnote__text"></span><button class="btn-icon" title="Chiudi"><svg class="ic ic--xs"><use href="#i-x"/></svg></button></div>
       <div class="projbar" id="projbar" role="group" aria-label="Thread del progetto" hidden></div>
+      <div class="draftbar" id="draftBar"><svg class="ic ic--sm"><use href="#i-folder"/></svg><input class="input" id="draftFolder" list="draftDirs" spellcheck="false" placeholder="Cartella di lavoro, facoltativa" aria-label="Cartella di lavoro, facoltativa"><datalist id="draftDirs"></datalist><button type="button" class="sbtn" id="draftPick" hidden>Scegli...</button><label><input type="checkbox" id="draftSoc"><span>Strumenti di sicurezza</span></label></div>
       <div class="composer-chips" id="skchips"></div>
       <div class="composer-chips" id="cchips"></div>
       <div class="composer-wrap" id="cwrap">
@@ -895,11 +913,12 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
             <div class="pop pop--up" id="plusPop"><button data-k="attach"><svg class="ic ic--sm"><use href="#i-image"/></svg>Allega un'immagine</button><button data-k="image" disabled><svg class="ic ic--sm"><use href="#i-spark2"/></svg>Genera un'immagine</button><hr></div></span>
           <span class="modetag">Immagine<button id="modeOff" title="Torna al testo"><svg class="ic ic--xs"><use href="#i-x"/></svg></button></span>
           <div class="pop pop--up slashpop" id="slashPop" data-noi18n></div>
-          <textarea id="prompt" rows="1" placeholder="Scrivi un messaggio..."></textarea>
+          <textarea id="prompt" aria-label="Messaggio" rows="1" placeholder="Scrivi un messaggio..."></textarea>
+          <button class="btn-icon mic" id="micBtn" title="Detta" hidden><svg class="ic"><use href="#i-mic"/></svg></button>
           <button class="send" id="send" title="Invia"><svg class="ic ic--sm"><use id="sendIcon" href="#i-up"/></svg></button>
         </div>
       </div>
-      <div class="hint"><select class="mode proj-only" id="curMode" title="Permessi" aria-label="Permessi"><option value="plan">Piano</option><option value="ask">Chiedi</option><option value="edits">Modifiche libere</option><option value="all">Non chiedere</option></select><select class="mode effort" id="curEffort" title="Quanto ragiona prima di rispondere" aria-label="Quanto ragiona prima di rispondere"><option value="off">Spento</option><option value="low">Basso</option><option value="medium">Medio</option><option value="high">Alto</option><option value="max">Massimo</option></select><span id="hintText">Invio per inviare · Shift+Invio per andare a capo</span></div>
+      <div class="hint"><select class="mode" id="curMode" title="Permessi" aria-label="Permessi"><option value="plan">Piano</option><option value="ask">Chiedi</option><option value="edits">Modifiche libere</option><option value="all">Non chiedere</option></select><select class="mode effort" id="curEffort" title="Quanto ragiona prima di rispondere" aria-label="Quanto ragiona prima di rispondere"><option value="off">Spento</option><option value="low">Basso</option><option value="medium">Medio</option><option value="high">Alto</option><option value="max">Massimo</option></select><span id="hintText">Invio per inviare · Shift+Invio per andare a capo</span></div>
     </div>
     </section>
     <!-- =================== SYSTEM ONE -->
@@ -985,7 +1004,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
 
     <!-- =================== MODELS -->
     <section class="view" id="view-models"><div class="page__body"><div class="wrap">
-      <form class="hfbox" id="mSearchForm"><svg class="ic muted"><use href="#i-search"/></svg><input id="mSearch" placeholder="Cerca un modello: i nostri e i GGUF che colibri legge (qwen3.6, glm, deepseek, mimo...)" autocomplete="off"><button class="sbtn sbtn--primary" id="mSearchBtn">Cerca</button><button class="sbtn" type="button" id="mSecurity">Modelli per la sicurezza</button></form>
+      <form class="hfbox" id="mSearchForm"><svg class="ic muted"><use href="#i-search"/></svg><input id="mSearch" aria-label="Cerca un modello" placeholder="Cerca un modello: i nostri e i GGUF che colibri legge (qwen3.6, glm, deepseek, mimo...)" autocomplete="off"><button class="sbtn sbtn--primary" id="mSearchBtn">Cerca</button><button class="sbtn" type="button" id="mSecurity">Modelli per la sicurezza</button></form>
       <div id="mResults" hidden></div>
       <div class="card mach" id="mMachine"><p class="sub" style="margin:0">Leggo la macchina...</p></div>
       <div class="sectlabel">Il migliore per questa macchina</div>
@@ -1005,11 +1024,11 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
       <div class="lx-steps" id="lxSteps"></div>
       <div class="lx-pane" id="lxModel">
         <div id="lxPresets"></div>
-        <form class="hfbox" id="lxSearchForm"><svg class="ic muted"><use href="#i-search"/></svg><input id="lxSearch" placeholder="Cerca un modello: un nome, una famiglia, una taglia (qwen, glm flash, deepseek)" autocomplete="off"><button class="sbtn" type="submit" id="lxHubBtn">Cerca su Hugging Face</button></form>
+        <form class="hfbox" id="lxSearchForm"><svg class="ic muted"><use href="#i-search"/></svg><input id="lxSearch" aria-label="Cerca un modello" placeholder="Cerca un modello: un nome, una famiglia, una taglia (qwen, glm flash, deepseek)" autocomplete="off"><button class="sbtn" type="submit" id="lxHubBtn">Cerca su Hugging Face</button></form>
         <div id="lxHub" hidden></div>
         <div class="card lx-own">
           <div class="lx-own__text"><b>Hai già un modello sul disco?</b><span class="sub" style="margin:0">Un file .gguf (la prima parte, se è diviso) o una cartella di colibri. Non si copia niente: il GGUF si collega dov'è.</span></div>
-          <div class="lx-own__row"><input class="input" id="lxOwnPath" placeholder="percorso del file .gguf o della cartella" spellcheck="false"><button class="sbtn" type="button" id="lxOwnFile"><svg class="ic ic--sm"><use href="#i-file"/></svg>Scegli il file</button><button class="sbtn" type="button" id="lxOwnDir"><svg class="ic ic--sm"><use href="#i-folder"/></svg>Una cartella</button><button class="sbtn sbtn--primary" type="button" id="lxOwnGo">Usa questo</button></div>
+          <div class="lx-own__row"><input class="input" id="lxOwnPath" aria-label="percorso del file .gguf o della cartella" placeholder="percorso del file .gguf o della cartella" spellcheck="false"><button class="sbtn" type="button" id="lxOwnFile"><svg class="ic ic--sm"><use href="#i-file"/></svg>Scegli il file</button><button class="sbtn" type="button" id="lxOwnDir"><svg class="ic ic--sm"><use href="#i-folder"/></svg>Una cartella</button><button class="sbtn sbtn--primary" type="button" id="lxOwnGo">Usa questo</button></div>
         </div>
         <div id="lxLocal" hidden><div class="sectlabel">Già su questo computer</div><div class="card mlist" id="lxLocalRows"></div></div>
         <p class="sub" id="lxMachine" style="margin:0"></p>
@@ -1039,7 +1058,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
           </div>
         </div>
         <div class="card form">
-          <div class="field"><span>Salvalo come preset <small>vuoto: non lo salva</small></span><input class="input" id="lxPreset" spellcheck="false" placeholder="per esempio: Qwen in rete"></div>
+          <div class="field"><span>Salvalo come preset <small>vuoto: non lo salva</small></span><input class="input" id="lxPreset" aria-label="Nome del preset" spellcheck="false" placeholder="per esempio: Qwen in rete"></div>
           <p class="sub" id="lxLine" data-noi18n style="margin:0"></p>
           <div class="row"><span class="spacer"></span><button class="sbtn sbtn--primary" type="button" id="lxGo"><svg class="ic ic--sm"><use href="#i-play"/></svg>Avvia</button></div>
         </div>
@@ -1065,25 +1084,25 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
 
     <!-- =================== SETTINGS -->
     <section class="view" id="view-settings"><div class="page__body"><div class="wrap"><div class="settings-layout">
-      <nav class="settings-nav"><a href="#st-gen">Generale</a><a href="#st-brand">Nome</a><a href="#st-speech">Voce e traduzione</a><a href="#st-agents">Agenti</a><a href="#st-model">Modello</a><a href="#st-conn">Connessione</a><a href="#st-srv" data-app-only>Server e motore</a><a href="#st-sys">Sistema</a></nav>
+      <nav class="settings-nav"><a href="#st-gen">Generale</a><a href="#st-brand">Nome</a><a href="#st-speech">Voce, immagini e traduzione</a><a href="#st-agents">Agenti</a><a href="#st-model">Modello</a><a href="#st-conn">Connessione</a><a href="#st-srv" data-app-only>Server e motore</a><a href="#st-sys">Sistema</a></nav>
       <div style="display:flex;flex-direction:column;gap:16px">
         <div class="card form" id="st-gen"><h2 class="h2">Generale</h2>
           <div class="grid2" style="align-items:start"><div class="field"><span>Lingua</span><select class="select" id="setLang" data-noi18n></select></div>
           <div class="field"><label for="setAnswer">Lingua delle risposte</label><select class="select" id="setAnswer" data-noi18n></select><small class="muted">La chat e i thread la dicono al modello.</small></div>
           <div class="field"><span>Aspetto</span><div class="seg" id="segTheme"><button data-t="dark">Scuro</button><button data-t="light">Chiaro</button></div></div></div>
-          <div class="row"><span style="font-size:13px;font-weight:700;color:var(--ink-soft)">Mostra Colibrì sopra la barra dei messaggi</span><span class="spacer"></span><button class="toggle" id="mascotToggle2" role="switch" aria-checked="true"></button></div>
+          <div class="row"><span style="font-size:13px;font-weight:700;color:var(--ink-soft)">Mostra Colibrì sopra la barra dei messaggi</span><span class="spacer"></span><button class="toggle" id="mascotToggle2" aria-label="Mostra Colibrì sopra la barra dei messaggi" role="switch" aria-checked="true"></button></div>
         </div>
         <div class="card form" id="st-brand"><h2 class="h2">Nome</h2>
           <div class="grid2"><div class="field"><label for="brandName">Nome</label><input class="input" id="brandName" maxlength="40"></div><div class="field"><label for="brandTag">Motto</label><input class="input" id="brandTag" maxlength="120"></div></div>
         </div>
-        <div class="card form" id="st-speech"><h2 class="h2">Voce e traduzione</h2>
-          <p class="sub" style="margin:0">Una registrazione allegata a un messaggio diventa testo; i thread di un progetto possono tradurre con un modello dedicato. Tutto resta su questo computer.</p>
+        <div class="card form" id="st-speech"><h2 class="h2">Voce, immagini e traduzione</h2>
+          <p class="sub" style="margin:0">Una registrazione, una foto o una scansione allegata a un messaggio diventa testo; i thread di un progetto possono tradurre con un modello dedicato. Tutto resta su questo computer.</p>
           <div id="speechRows" role="status"></div>
         </div>
         <div class="card form" id="st-agents"><h2 class="h2">Agenti</h2>
           <p class="sub" style="margin:0">Un clic apre l'agente in una nuova finestra, già collegato a colibri con il modello della chat. Quelli spenti non sono installati su questa macchina.</p>
           <div class="agents" id="agentsGrid"></div>
-          <div class="grid2"><div class="field"><span>Cartella di lavoro <small>dove l'agente legge e scrive i file</small></span><input class="input" id="agentDir" placeholder="C:\Users\nome\progetto" spellcheck="false"></div>
+          <div class="grid2"><div class="field"><span>Cartella di lavoro <small>dove l'agente legge e scrive i file</small></span><input class="input" id="agentDir" aria-label="Cartella di lavoro" placeholder="C:\Users\nome\progetto" spellcheck="false"></div>
           <div class="field"><span>Modello <small>quello scelto per la chat</small></span><input class="input" id="agentModel" disabled></div></div>
           <div class="row"><span class="status" id="agentStatus" data-ok="false"><i></i>Cerco gli agenti...</span><span class="spacer"></span><button class="sbtn" id="agentRescan">Cerca di nuovo</button></div>
         </div>
@@ -1091,12 +1110,12 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
           <div class="grid2"><div class="field"><span>Modello</span><select class="select" id="setModel"></select></div>
           <div class="field"><span>Sessione KV <small>contesto isolato: la conversazione segue lo slot scelto</small></span><select class="select" id="setSlot"></select></div></div>
           <div class="grid2"><div class="field"><span>Temperatura <small id="tempOut">0,7</small></span><input type="range" class="range" min="0" max="2" step="0.1" value="0.7" id="tempIn"></div>
-          <div class="field"><span>Token di output massimi <small>vuoto: nessun limite, scrive finché non finisce</small></span><input class="input" type="number" min="16" step="16" id="maxTokIn" placeholder="nessun limite"></div></div>
+          <div class="field"><span>Token di output massimi <small>vuoto: nessun limite, scrive finché non finisce</small></span><input class="input" type="number" min="16" step="16" id="maxTokIn" aria-label="Limite di token" placeholder="nessun limite"></div></div>
           <div class="field"><label for="setEffort">Ragionamento</label><select class="input" id="setEffort" title="Quanto ragiona prima di rispondere" aria-label="Quanto ragiona prima di rispondere"><option value="off">Spento</option><option value="low">Basso</option><option value="medium">Medio</option><option value="high">Alto</option><option value="max">Massimo</option></select></div>
         </div>
         <div class="card form" id="st-conn"><h2 class="h2">Connessione</h2>
           <div class="grid2"><div class="field"><span>Indirizzo del motore <small>questa pagina passa da lì</small></span><input class="input" id="baseIn"></div>
-          <div class="field"><span>Chiave API <small>conservata solo in questo browser</small></span><input class="input" id="keyIn" placeholder="opzionale" type="password"></div></div>
+          <div class="field"><span>Chiave API <small>conservata solo in questo browser</small></span><input class="input" id="keyIn" aria-label="Chiave API" placeholder="opzionale" type="password"></div></div>
           <div class="row"><button class="sbtn" id="probeBtn">Sonda il server</button><span class="status" id="probeStatus" data-ok="false"><i></i>Non connesso</span><span class="spacer"></span><span class="sub" style="margin:0">Trasporto compatibile OpenAI</span></div>
         </div>
         <div class="card form" id="st-srv" data-app-only><h2 class="h2">Server e motore</h2>
@@ -1165,6 +1184,16 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
       <div class="field"><label for="projWorker">Modello dei thread</label><select class="select" id="projWorker"></select></div></div>
     <div class="field" id="projSlotsF" hidden><label for="projSlots">Risposte insieme <small>di più usano più memoria; cambiarlo riavvia il motore</small></label><select class="select" id="projSlots" data-noi18n></select></div>
     <div class="row"><button type="button" class="sbtn" id="projDel">Elimina progetto</button><button type="button" class="sbtn" id="projArch">Archivia</button><span class="spacer"></span><button class="sbtn sbtn--primary" id="projSave">Salva</button></div></div></form></div>
+<div class="modal" id="mGet" role="dialog" aria-modal="true" aria-labelledby="mGetTitle"><div class="sheet" style="width:min(720px,100%)">
+  <div class="sheet__head"><h2 id="mGetTitle">Scarica un modello</h2><button type="button" class="btn-icon" data-close title="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="sheet__body"><div class="seg" id="getTabs"><button data-group="security">Sicurezza</button><button data-group="abliterated">Senza rifiuti</button><button data-group="general">Generali</button></div>
+    <p class="sub" style="margin:0" id="getNote"></p><div class="getlist" id="getList"></div>
+    <form class="row" id="getSearch"><input class="input" id="getQ" style="flex:1" placeholder="Cerca tra i GGUF di Hugging Face" aria-label="Cerca tra i GGUF di Hugging Face"><button class="sbtn">Cerca</button></form></div></div></div>
+<div class="modal" id="mPlug" role="dialog" aria-modal="true" aria-labelledby="mPlugTitle"><div class="sheet" style="width:min(720px,100%)">
+  <div class="sheet__head"><h2 id="mPlugTitle">Plugin</h2><button type="button" class="btn-icon" data-close title="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="sheet__body"><p class="sub" style="margin:0">Un plugin aggiunge delle skill: i thread le usano da soli, in una chat si accendono con /nome.</p><div class="getlist" id="plugList" aria-live="polite"></div>
+    <div class="field"><label for="plugUrl">Aggiungi il tuo <small>il link di un repository pubblico di GitHub, o uno zip</small></label><form class="row" id="plugForm"><input class="input" id="plugUrl" style="flex:1" spellcheck="false" placeholder="https://github.com/..."><button class="sbtn">Aggiungi</button><button type="button" class="sbtn" id="plugZip">Scegli uno zip</button><input type="file" id="plugFile" accept=".zip,.plugin,.skill" hidden></form></div>
+    <p class="sub" style="margin:0">Aggiungi solo ciò di cui ti fidi: una skill dice al modello cosa fare. I comandi seguono comunque i permessi del progetto. Uno zip resta su questo computer.</p></div></div></div>
 <div class="modal" id="gallery">
   <div class="sheet">
     <div class="sheet__head"><h2>Colibrì, la mascotte</h2><button class="btn-icon" id="galleryClose" title="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button></div>
@@ -2008,8 +2037,6 @@ Object.assign(I18N["ru"],{"Test di velocità":"Тест скорости","Misur
   ["Risposte insieme", "Answers at once", "Réponses simultanées", "Antworten gleichzeitig", "Respostas ao mesmo tempo", "Jawaban sekaligus", "同时回答数", "同時回答數", "Ответов одновременно"],
   ["di più usano più memoria; cambiarlo riavvia il motore", "more use more memory; a change restarts the engine", "plus il y en a, plus il faut de mémoire ; changer redémarre le moteur", "mehr brauchen mehr Speicher; eine Änderung startet die Engine neu", "mais usam mais memória; mudar reinicia o motor", "lebih banyak memakai lebih banyak memori; mengubahnya memulai ulang mesin", "越多占用内存越多；更改会重启引擎", "越多佔用記憶體越多；變更會重新啟動引擎", "чем больше, тем больше памяти; изменение перезапускает движок"],
   ["Già su questo computer", "Already on this computer", "Déjà sur cet ordinateur", "Schon auf diesem Computer", "Já neste computador", "Sudah ada di komputer ini", "已在此电脑上", "已在這部電腦上", "Уже на этом компьютере"],
-  ["Voce e traduzione", "Speech and translation", "Voix et traduction", "Sprache und Übersetzung", "Voz e tradução", "Suara dan terjemahan", "语音与翻译", "語音與翻譯", "Речь и перевод"],
-  ["Una registrazione allegata a un messaggio diventa testo; i thread di un progetto possono tradurre con un modello dedicato. Tutto resta su questo computer.", "A recording attached to a message becomes text; a project's threads can translate with a dedicated model. Everything stays on this computer.", "Un enregistrement joint à un message devient du texte ; les fils d'un projet peuvent traduire avec un modèle dédié. Tout reste sur cet ordinateur.", "Eine angehängte Aufnahme wird zu Text; die Threads eines Projekts können mit einem eigenen Modell übersetzen. Alles bleibt auf diesem Computer.", "Uma gravação anexada a uma mensagem vira texto; as threads de um projeto podem traduzir com um modelo dedicado. Tudo fica neste computador.", "Rekaman yang dilampirkan menjadi teks; thread proyek dapat menerjemahkan dengan model khusus. Semuanya tetap di komputer ini.", "附加到消息的录音会变成文字；项目的线程可以用专门的模型翻译。一切都留在这台电脑上。", "附加到訊息的錄音會變成文字；專案的執行緒可以用專門的模型翻譯。一切都留在這部電腦上。", "Запись, приложенная к сообщению, становится текстом; потоки проекта могут переводить отдельной моделью. Всё остаётся на этом компьютере."],
   ["Da voce a testo", "Speech to text", "Voix vers texte", "Sprache zu Text", "Voz para texto", "Suara ke teks", "语音转文字", "語音轉文字", "Речь в текст"],
   ["Traduzione", "Translation", "Traduction", "Übersetzung", "Tradução", "Terjemahan", "翻译", "翻譯", "Перевод"],
   ["solo uso non commerciale", "non-commercial use only", "usage non commercial uniquement", "nur nicht kommerzielle Nutzung", "somente uso não comercial", "hanya untuk penggunaan nonkomersial", "仅限非商业用途", "僅限非商業用途", "только некоммерческое использование"],
@@ -2092,6 +2119,67 @@ Object.assign(I18N["ru"],{"Test di velocità":"Тест скорости","Misur
   ["Nome del thread", "Thread name", "Nom du fil", "Name des Threads", "Nome da thread", "Nama thread", "线程名称", "執行緒名稱", "Название потока"],
   ["Nome della chat", "Chat name", "Nom du chat", "Name des Chats", "Nome do chat", "Nama obrolan", "聊天名称", "聊天名稱", "Название чата"],
   ["Clic per rinominare", "Click to rename", "Cliquer pour renommer", "Klicken zum Umbenennen", "Clique para renomear", "Klik untuk mengganti nama", "点击重命名", "點擊重新命名", "Нажмите, чтобы переименовать"],
+  ["Modalità", "Mode", "Mode", "Modus", "Modo", "Mode", "模式", "模式", "Режим"],
+  ["Nuova sessione", "New session", "Nouvelle session", "Neue Sitzung", "Nova sessão", "Sesi baru", "新会话", "新工作階段", "Новый сеанс"],
+  ["Descrivi un lavoro o fai una domanda...", "Describe a task or ask a question...", "Décrivez une tâche ou posez une question...", "Beschreibe eine Aufgabe oder stelle eine Frage...", "Descreva uma tarefa ou faça uma pergunta...", "Jelaskan tugas atau ajukan pertanyaan...", "描述任务或提出问题...", "描述任務或提出問題...", "Опишите задачу или задайте вопрос..."],
+  ["Cartella di lavoro, facoltativa", "Working folder, optional", "Dossier de travail, facultatif", "Arbeitsordner, optional", "Pasta de trabalho, opcional", "Folder kerja, opsional", "工作文件夹（可选）", "工作資料夾（選填）", "Рабочая папка, необязательно"],
+  ["Voce, immagini e traduzione", "Voice, pictures and translation", "Voix, images et traduction", "Sprache, Bilder und Übersetzung", "Voz, imagens e tradução", "Suara, gambar, dan terjemahan", "语音、图片和翻译", "語音、圖片與翻譯", "Голос, изображения и перевод"],
+  ["Una registrazione, una foto o una scansione allegata a un messaggio diventa testo; i thread di un progetto possono tradurre con un modello dedicato. Tutto resta su questo computer.", "A recording, a photo or a scan attached to a message becomes text; a project's threads can translate with a dedicated model. Everything stays on this computer.", "Un enregistrement, une photo ou un scan joint à un message devient du texte ; les fils d'un projet peuvent traduire avec un modèle dédié. Tout reste sur cet ordinateur.", "Eine Aufnahme, ein Foto oder ein Scan an einer Nachricht wird zu Text; die Threads eines Projekts können mit einem eigenen Modell übersetzen. Alles bleibt auf diesem Computer.", "Uma gravação, foto ou digitalização anexada a uma mensagem vira texto; as threads de um projeto podem traduzir com um modelo dedicado. Tudo fica neste computador.", "Rekaman, foto, atau pindaian yang dilampirkan ke pesan menjadi teks; thread proyek dapat menerjemahkan dengan model khusus. Semua tetap di komputer ini.", "附在消息中的录音、照片或扫描件会变成文字；项目的线程可用专用模型翻译。一切都留在这台电脑上。", "附在訊息中的錄音、照片或掃描件會變成文字；專案的執行緒可用專用模型翻譯。一切都留在這台電腦上。", "Запись, фото или скан в сообщении становятся текстом; потоки проекта могут переводить отдельной моделью. Всё остаётся на этом компьютере."],
+  ["Testo da immagini e scansioni", "Text from pictures and scans", "Texte des images et scans", "Text aus Bildern und Scans", "Texto de imagens e digitalizações", "Teks dari gambar dan pindaian", "图片和扫描件转文字", "圖片與掃描件轉文字", "Текст с изображений и сканов"],
+  ["Allega un file", "Attach a file", "Joindre un fichier", "Datei anhängen", "Anexar um arquivo", "Lampirkan file", "添加文件", "附加檔案", "Прикрепить файл"],
+  ["documenti, immagini, audio", "documents, pictures, audio", "documents, images, audio", "Dokumente, Bilder, Audio", "documentos, imagens, áudio", "dokumen, gambar, audio", "文档、图片、音频", "文件、圖片、音訊", "документы, изображения, аудио"],
+  ["Detta", "Dictate", "Dicter", "Diktieren", "Ditar", "Dikte", "听写", "聽寫", "Диктовать"],
+  ["Smetti di registrare", "Stop recording", "Arrêter l'enregistrement", "Aufnahme beenden", "Parar de gravar", "Berhenti merekam", "停止录音", "停止錄音", "Остановить запись"],
+  ["Scrivo quello che hai detto...", "Writing down what you said...", "Transcription en cours...", "Schreibe auf, was du gesagt hast...", "Escrevendo o que você disse...", "Menuliskan ucapan Anda...", "正在转写你说的话...", "正在轉寫你說的話...", "Записываю сказанное..."],
+  ["Il microfono non è disponibile: controlla i permessi del browser", "The microphone is not available: check the browser's permissions", "Le microphone n'est pas disponible : vérifiez les autorisations du navigateur", "Das Mikrofon ist nicht verfügbar: Browserberechtigungen prüfen", "O microfone não está disponível: confira as permissões do navegador", "Mikrofon tidak tersedia: periksa izin browser", "麦克风不可用：请检查浏览器权限", "麥克風無法使用：請檢查瀏覽器權限", "Микрофон недоступен: проверьте разрешения браузера"],
+  ["Per questo serve un modello in più, che resta su questo computer. Lo installo?", "This needs one more model, which stays on this computer. Install it?", "Il faut un modèle de plus, qui reste sur cet ordinateur. L'installer ?", "Dafür ist ein weiteres Modell nötig, das auf diesem Computer bleibt. Installieren?", "Isso precisa de mais um modelo, que fica neste computador. Instalar?", "Ini perlu satu model lagi, yang tetap di komputer ini. Pasang?", "这需要再安装一个模型，它会留在这台电脑上。要安装吗？", "這需要再安裝一個模型，它會留在這台電腦上。要安裝嗎？", "Нужна ещё одна модель, она останется на этом компьютере. Установить?"],
+  ["Installazione avviata: riprova quando in Impostazioni risulta installato", "Installing: try again when Settings says it is installed", "Installation en cours : réessayez quand les Paramètres l'indiquent installé", "Wird installiert: erneut versuchen, wenn die Einstellungen es als installiert zeigen", "Instalando: tente de novo quando as Configurações mostrarem como instalado", "Memasang: coba lagi setelah Pengaturan menunjukkan terpasang", "正在安装：设置中显示已安装后再试", "正在安裝：設定中顯示已安裝後再試", "Устанавливается: повторите, когда в Настройках появится «Установлено»"],
+  ["Leggi ad alta voce", "Read aloud", "Lire à voix haute", "Vorlesen", "Ler em voz alta", "Bacakan", "朗读", "朗讀", "Прочитать вслух"],
+  ["Scarica come Word", "Download as Word", "Télécharger en Word", "Als Word herunterladen", "Baixar como Word", "Unduh sebagai Word", "下载为 Word", "下載為 Word", "Скачать как Word"],
+  ["Stampa o salva in PDF", "Print or save as PDF", "Imprimer ou enregistrer en PDF", "Drucken oder als PDF speichern", "Imprimir ou salvar em PDF", "Cetak atau simpan sebagai PDF", "打印或另存为 PDF", "列印或另存為 PDF", "Печать или сохранить в PDF"],
+  ["testo incollato", "pasted text", "texte collé", "eingefügter Text", "texto colado", "teks tempelan", "粘贴的文本", "貼上的文字", "вставленный текст"],
+  ["disegno", "drawing", "dessin", "Zeichnung", "desenho", "gambar", "图形", "圖形", "рисунок"],
+  ["pagina", "page", "page", "Seite", "página", "halaman", "页面", "頁面", "страница"],
+  ["Tu", "You", "Vous", "Du", "Você", "Anda", "你", "你", "Вы"],
+  ["Messaggio", "Message", "Message", "Nachricht", "Mensagem", "Pesan", "消息", "訊息", "Сообщение"],
+  ["Limite di token", "Token limit", "Limite de tokens", "Token-Limit", "Limite de tokens", "Batas token", "令牌上限", "權杖上限", "Лимит токенов"],
+  ["Chiave API", "API key", "Clé API", "API-Schlüssel", "Chave de API", "Kunci API", "API 密钥", "API 金鑰", "Ключ API"],
+  ["Nome del preset", "Preset name", "Nom du préréglage", "Name der Voreinstellung", "Nome da predefinição", "Nama preset", "预设名称", "預設名稱", "Имя пресета"],
+  ["Cerca un modello", "Search for a model", "Chercher un modèle", "Modell suchen", "Buscar um modelo", "Cari model", "搜索模型", "搜尋模型", "Найти модель"],
+  ["Copia risposta", "Copy answer", "Copier la réponse", "Antwort kopieren", "Copiar resposta", "Salin jawaban", "复制回答", "複製回答", "Копировать ответ"],
+  ["Nessuna conversazione", "No conversations yet", "Aucune conversation", "Noch keine Unterhaltungen", "Nenhuma conversa ainda", "Belum ada percakapan", "还没有对话", "還沒有對話", "Пока нет бесед"],
+  ["Scarica un modello", "Get a model", "Télécharger un modèle", "Modell herunterladen", "Baixar um modelo", "Unduh model", "下载模型", "下載模型", "Скачать модель"],
+  ["Scarica altri modelli", "Get more models", "Télécharger d'autres modèles", "Weitere Modelle holen", "Baixar mais modelos", "Unduh model lain", "下载更多模型", "下載更多模型", "Скачать другие модели"],
+  ["Sicurezza", "Security", "Sécurité", "Sicherheit", "Segurança", "Keamanan", "安全", "安全", "Безопасность"],
+  ["Senza rifiuti", "Abliterated", "Sans refus (abliterated)", "Ohne Ablehnungen (abliterated)", "Sem recusas (abliterated)", "Tanpa penolakan (abliterated)", "去除拒绝 (abliterated)", "去除拒絕 (abliterated)", "Без отказов (abliterated)"],
+  ["Generali", "General", "Général", "Allgemein", "Gerais", "Umum", "通用", "通用", "Общие"],
+  ["Cerca tra i GGUF di Hugging Face", "Search Hugging Face's GGUFs", "Chercher parmi les GGUF de Hugging Face", "GGUFs auf Hugging Face suchen", "Buscar GGUFs no Hugging Face", "Cari GGUF di Hugging Face", "搜索 Hugging Face 上的 GGUF", "搜尋 Hugging Face 上的 GGUF", "Искать GGUF на Hugging Face"],
+  ["Modelli addestrati per la sicurezza. Controlla sempre le risposte: nessuno è stato valutato qui.", "Models trained for security work. Always check their answers: none has been evaluated here.", "Modèles entraînés pour la sécurité. Vérifiez toujours leurs réponses : aucun n'a été évalué ici.", "Für Sicherheit trainierte Modelle. Antworten immer prüfen: keines wurde hier bewertet.", "Modelos treinados para segurança. Confira sempre as respostas: nenhum foi avaliado aqui.", "Model yang dilatih untuk keamanan. Selalu periksa jawabannya: belum ada yang dinilai di sini.", "为安全工作训练的模型。务必核对回答：这里没有评测过。", "為安全工作訓練的模型。務必核對回答：這裡沒有評測過。", "Модели для задач безопасности. Всегда проверяйте ответы: здесь их не оценивали."],
+  ["Rispondono anche a ciò che altri rifiutano, e possono sbagliare o fare danni: per lavoro autorizzato.", "They answer what others refuse, and can be wrong or harmful: for authorised work.", "Ils répondent à ce que d'autres refusent et peuvent se tromper ou nuire : pour un travail autorisé.", "Sie beantworten, was andere ablehnen, und können falsch oder schädlich sein: für autorisierte Arbeit.", "Respondem ao que outros recusam e podem errar ou causar danos: para trabalho autorizado.", "Menjawab yang ditolak model lain, dan bisa salah atau merugikan: untuk pekerjaan yang diizinkan.", "它们会回答其他模型拒绝的内容，可能出错或有害：仅用于获授权的工作。", "它們會回答其他模型拒絕的內容，可能出錯或有害：僅用於獲授權的工作。", "Отвечают на то, от чего другие отказываются, могут ошибаться или навредить: для разрешённой работы."],
+  ["Per chattare, scrivere codice e usare strumenti.", "For chat, code and tools.", "Pour discuter, coder et utiliser des outils.", "Für Chat, Code und Werkzeuge.", "Para conversar, programar e usar ferramentas.", "Untuk mengobrol, kode, dan alat.", "用于聊天、编码和工具。", "用於聊天、編碼和工具。", "Для общения, кода и инструментов."],
+  ["Usa in questa chat", "Use in this chat", "Utiliser dans ce chat", "In diesem Chat nutzen", "Usar nesta conversa", "Pakai di obrolan ini", "在此聊天中使用", "在此聊天中使用", "Использовать в этом чате"],
+  ["Installato", "Installed", "Installé", "Installiert", "Instalado", "Terpasang", "已安装", "已安裝", "Установлено"],
+  ["Non entra qui", "Doesn't fit here", "Trop grand ici", "Passt hier nicht", "Não cabe aqui", "Tidak muat di sini", "此处装不下", "此處裝不下", "Не помещается"],
+  ["il motore non legge questo modello", "the engine cannot read this model", "le moteur ne lit pas ce modèle", "die Engine liest dieses Modell nicht", "o motor não lê este modelo", "mesin tidak dapat membaca model ini", "引擎无法读取此模型", "引擎無法讀取此模型", "движок не читает эту модель"],
+  ["Versioni", "Versions", "Versions", "Versionen", "Versões", "Versi", "版本", "版本", "Версии"],
+  ["Leggo le versioni...", "Reading the versions...", "Lecture des versions...", "Versionen werden gelesen...", "Lendo as versões...", "Membaca versi...", "正在读取版本...", "正在讀取版本...", "Читаю версии..."],
+  ["Modelli di altri: guarda la licenza su Hugging Face prima di usarli.", "Other people's models: check the licence on Hugging Face before you use them.", "Modèles de tiers : vérifiez la licence sur Hugging Face avant usage.", "Modelle Dritter: vor der Nutzung die Lizenz auf Hugging Face prüfen.", "Modelos de terceiros: veja a licença no Hugging Face antes de usar.", "Model pihak lain: periksa lisensinya di Hugging Face sebelum dipakai.", "他人的模型：使用前请在 Hugging Face 查看许可证。", "他人的模型：使用前請在 Hugging Face 查看授權。", "Чужие модели: проверьте лицензию на Hugging Face."],
+  ["Niente.", "Nothing.", "Rien.", "Nichts.", "Nada.", "Tidak ada.", "没有。", "沒有。", "Ничего."],
+  ["Guardo cosa gira su questo computer...", "Checking what runs on this computer...", "Vérification de ce qui tourne sur cet ordinateur...", "Prüfe, was auf diesem Computer läuft...", "Vendo o que roda neste computador...", "Memeriksa yang bisa berjalan di komputer ini...", "正在检查这台电脑能运行什么...", "正在檢查這台電腦能執行什麼...", "Проверяю, что работает на этом компьютере..."],
+  ["Hugging Face riceve troppe richieste da qui: riprova tra qualche minuto", "Hugging Face is getting too many requests from here: try again in a few minutes", "Hugging Face reçoit trop de requêtes d'ici : réessayez dans quelques minutes", "Hugging Face erhält zu viele Anfragen von hier: in ein paar Minuten erneut versuchen", "O Hugging Face recebe pedidos demais daqui: tente em alguns minutos", "Hugging Face menerima terlalu banyak permintaan dari sini: coba lagi beberapa menit lagi", "此处向 Hugging Face 的请求过多：请几分钟后重试", "此處向 Hugging Face 的請求過多：請幾分鐘後重試", "Слишком много запросов к Hugging Face: повторите через несколько минут"],
+  ["Plugin", "Plugins", "Plugins", "Plugins", "Plugins", "Plugin", "插件", "外掛程式", "Плагины"],
+  ["Un plugin aggiunge delle skill: i thread le usano da soli, in una chat si accendono con /nome.", "A plugin adds skills: threads use them on their own, in a chat you turn one on with /name.", "Un plugin ajoute des skills : les fils les utilisent seuls, dans un chat on les active avec /nom.", "Ein Plugin fügt Skills hinzu: Threads nutzen sie selbst, im Chat schaltest du sie mit /name ein.", "Um plugin adiciona skills: as threads usam sozinhas, numa conversa ligue com /nome.", "Plugin menambah skill: thread memakainya sendiri, di obrolan nyalakan dengan /nama.", "插件会添加技能：线程会自行使用，在聊天中用 /名称 开启。", "外掛程式會新增技能：執行緒會自行使用，在聊天中用 /名稱 開啟。", "Плагин добавляет навыки: потоки используют их сами, в чате включайте через /имя."],
+  ["Aggiungi il tuo", "Add your own", "Ajouter le vôtre", "Eigenes hinzufügen", "Adicione o seu", "Tambahkan milik Anda", "添加你自己的", "新增你自己的", "Добавить свой"],
+  ["il link di un repository pubblico di GitHub, o uno zip", "a public GitHub repository's link, or a zip", "le lien d'un dépôt GitHub public, ou un zip", "Link eines öffentlichen GitHub-Repositorys oder ein Zip", "o link de um repositório público do GitHub, ou um zip", "tautan repositori GitHub publik, atau zip", "公开 GitHub 仓库的链接，或 zip", "公開 GitHub 儲存庫的連結，或 zip", "ссылка на публичный репозиторий GitHub или zip"],
+  ["Aggiungi", "Add", "Ajouter", "Hinzufügen", "Adicionar", "Tambah", "添加", "新增", "Добавить"],
+  ["Scegli uno zip", "Choose a zip", "Choisir un zip", "Zip wählen", "Escolher um zip", "Pilih zip", "选择 zip", "選擇 zip", "Выбрать zip"],
+  ["Aggiungi solo ciò di cui ti fidi: una skill dice al modello cosa fare. I comandi seguono comunque i permessi del progetto. Uno zip resta su questo computer.", "Add only what you trust: a skill tells the model what to do. Commands still follow the project's permissions. A zip stays on this computer.", "N'ajoutez que ce en quoi vous avez confiance : une skill dit au modèle quoi faire. Les commandes suivent les autorisations du projet. Un zip reste sur cet ordinateur.", "Nur hinzufügen, was du für vertrauenswürdig hältst: Ein Skill sagt dem Modell, was es tun soll. Befehle folgen den Projektberechtigungen. Ein Zip bleibt auf diesem Computer.", "Adicione só o que confia: uma skill diz ao modelo o que fazer. Os comandos seguem as permissões do projeto. Um zip fica neste computador.", "Tambahkan hanya yang Anda percaya: skill memberi tahu model apa yang dilakukan. Perintah tetap mengikuti izin proyek. Zip tetap di komputer ini.", "只添加你信任的内容：技能会告诉模型该做什么。命令仍遵循项目权限。zip 保留在这台电脑上。", "只新增你信任的內容：技能會告訴模型該做什麼。命令仍遵循專案權限。zip 保留在這台電腦上。", "Добавляйте только то, чему доверяете: навык говорит модели, что делать. Команды подчиняются разрешениям проекта. Zip остаётся на этом компьютере."],
+  ["Skill aggiunte", "Skills added", "Skills ajoutées", "Skills hinzugefügt", "Skills adicionadas", "Skill ditambahkan", "已添加技能", "已新增技能", "Навыков добавлено"],
+  ["non usati", "not used", "non utilisés", "nicht verwendet", "não usados", "tidak dipakai", "未使用", "未使用", "не используются"],
+  ["Tolgo questo plugin?", "Remove this plugin?", "Retirer ce plugin ?", "Dieses Plugin entfernen?", "Remover este plugin?", "Hapus plugin ini?", "移除此插件？", "移除此外掛程式？", "Удалить этот плагин?"],
+  ["Togli", "Remove", "Retirer", "Entfernen", "Remover", "Hapus", "移除", "移除", "Удалить"],
+  ["Scarico...", "Downloading...", "Téléchargement...", "Wird geladen...", "Baixando...", "Mengunduh...", "正在下载...", "正在下載...", "Загрузка..."],
+  ["Lo zip è troppo grande: 23 MB al massimo", "The zip is too large: 23 MB at most", "Le zip est trop gros : 23 Mo au maximum", "Das Zip ist zu groß: höchstens 23 MB", "O zip é grande demais: no máximo 23 MB", "Zip terlalu besar: maksimal 23 MB", "zip 太大：最多 23 MB", "zip 太大：最多 23 MB", "Zip слишком большой: не более 23 МБ"],
   ["Crea una skill", "Create a skill", "Créer une skill", "Skill erstellen", "Criar uma skill", "Buat skill", "创建技能", "建立技能", "Создать навык"],
   ["Nuova skill", "New skill", "Nouvelle skill", "Neuer Skill", "Nova skill", "Skill baru", "新技能", "新技能", "Новый навык"],
   ["Aiutami a creare una skill.", "Help me create a skill.", "Aide-moi à créer une skill.", "Hilf mir, einen Skill zu erstellen.", "Me ajude a criar uma skill.", "Bantu saya membuat skill.", "帮我创建一个技能。", "幫我建立一個技能。", "Помоги мне создать навык."],
@@ -2185,7 +2273,7 @@ setInterval(()=>{if(!RUNS.size)refresh()},8000);
 const menu=$('#menu');
 const menu2=document.createElement('div');menu2.className='menu menu--top';menu2.style.top='calc(100% + 8px)';menu2.style.bottom='auto';$('#chipModel').parentNode.appendChild(menu2);
 function menuHTML(){
-  if(!online)return `<div class="menu__foot" style="border:0;margin:0"><span>Il motore non risponde su ${esc(ST.base)}</span>${appOn()?'<a href="#launch">Avvia un modello</a>':'<a href="#settings">Connessione</a>'}</div>`;
+  if(!online)return `<div class="menu__foot" style="border:0;margin:0"><span>Il motore non risponde su ${esc(ST.base)}</span>${appOn()?'<a href="#launch">Avvia un modello</a>':'<a href="#settings">Connessione</a>'}</div>`+getMore();
   return (LOCAL?.models||[]).length&&LOCAL.can_switch?menuModels()+menuFoot():MODELS.map(m=>{const caps=m.capabilities||[],img=caps.includes('image_generation');
     return `<button class="menu__item" data-id="${esc(m.id)}"><span class="menu__icon">${esc(pretty(m.id)[0]||'?')}</span><span class="menu__text"><b>${esc(pretty(m.id))}</b><small>${img?'genera immagini':'chat'}${(m.input_modalities||[]).includes('image')?' · legge immagini':''}${m.context_length?' · contesto '+nf(m.context_length):''}</small></span>${m.id===model?'<span class="badge badge--accent">In uso</span>':'<span class="badge badge--info">Pronto</span>'}</button>`}).join('')+menuFoot()}
 /* the models on this disk (GET /models/local): another one is a restart of the engine away */
@@ -2198,7 +2286,7 @@ const chipModel=c=>{const w=LOCAL?.can_switch&&wantModel(c);return w?pathName(w)
 function setConvModel(c,path){if(c.kind)pDo('update',{id:c.id,model:path});else{if(path)c.model=path;else delete c.model;if(CONVS.includes(c))saveConvs()}
   if(c===cur)renderModelMenus()}
 async function setDefaultModel(path){try{const x=await fetch(url('/models/default'),{method:'POST',headers:MH(),body:JSON.stringify({path})});if(!x.ok)throw new Error(await errText(x));await loadLocal()}catch(e){say(e.message,5000)}}
-function menuModels(c=cur){const of=c?.kind==='project'?'Modello del coordinatore':c?.kind==='thread'?'Modello di questo thread':'Modello di questa chat',own=c?.model||'',up=wantModel({...c,model:''});
+function menuModels(c=cur){const of=c?.kind==='project'||c?.draft?'Modello del coordinatore':c?.kind==='thread'?'Modello di questo thread':'Modello di questa chat',own=c?.model||'',up=wantModel({...c,model:''});
   return `<div class="menu__title">${tr(of)}</div><button class="menu__item" data-path="" aria-current="${!own}"><span class="menu__icon">${own?'':'✓'}</span><span class="menu__text"><b>${tr(c?.kind==='thread'?'Quello del progetto':'Predefinito')}</b><small data-noi18n>${esc(up?pathName(up):model?pretty(model):'')}</small></span></button>`+
     LOCAL.models.map(m=>`<div class="mrow2"><button class="menu__item" data-path="${esc(m.path)}" aria-current="${m.path===own}"><span class="menu__icon">${m.path===own?'✓':esc(m.name[0]||'?')}</span><span class="menu__text"><b data-noi18n>${esc(m.name)}</b></span>${m.path===LOCAL.in_use?'<span class="badge badge--accent">In uso</span>':''}${m.path===LOCAL.default?'<span class="badge">Predefinito</span>':''}</button>${m.path===LOCAL.default?'':`<button class="btn-icon" data-default="${esc(m.path)}" title="Usa come predefinito"><svg class="ic ic--sm"><use href="#i-check"/></svg></button>`}</div>`).join('')}
 async function useModel(body,name){if(!confirm(tr(`Riavvio il server con ${name}?`)+'\n\n'+tr('Le risposte in corso, anche quelle di pi, si interrompono. Il caricamento può durare qualche minuto.')))return false;
@@ -2206,7 +2294,8 @@ async function useModel(body,name){if(!confirm(tr(`Riavvio il server con ${name}
     setPill('reading','Avvio');for(;;){await sleepMs(1500);const job=(await jget('/models/jobs')).jobs.find(x=>x.id===j.id);if(!job||job.state==='error')throw new Error(job?.msg||'error');if(job.state==='done')break}
     model=null;await refresh();await loadLocal();setPill('idle','Pronto');return true}
   catch(e){setPill('idle','Errore');say(e.message,6000);return false}}
-function menuFoot(){return `<div class="menu__foot"><span>${MODELS.length} ${MODELS.length===1?'modello caricato':'modelli caricati'} su questo motore</span><a href="#models">Modelli</a></div>`}
+const getMore=()=>'<button class="menu__item" data-getmodels><span class="menu__icon"><svg class="ic ic--sm"><use href="#i-download"/></svg></span><span class="menu__text"><b>Scarica altri modelli</b></span></button>';
+function menuFoot(){return `<div class="menu__foot"><span>${MODELS.length} ${MODELS.length===1?'modello caricato':'modelli caricati'} su questo motore</span><a href="#models">Modelli</a></div>${getMore()}`}
 function renderModelMenus(){menu.innerHTML=menuHTML();menu2.innerHTML=menuHTML();
   $('#pickerText').textContent=model?chipModel(cur):(online?'Scegli modello':'Motore non raggiungibile');$('#chipModelName').textContent=chipModel(cur);
   if(typeof renderAgents==='function'&&document.getElementById('agentsGrid'))try{renderAgents()}catch(e){}
@@ -2214,7 +2303,7 @@ function renderModelMenus(){menu.innerHTML=menuHTML();menu2.innerHTML=menuHTML()
 function chooseModel(id,quiet){model=id;ST.model=id;saveST();renderPlus();menu.classList.remove('open');menu2.classList.remove('open');app.classList.remove('menu-open');renderModelMenus();if(!quiet){run(t=>A.flap(t));ta.focus()}}
 const menu3=document.createElement('div');menu3.className='menu menu--top';menu3.style.cssText='top:calc(100% + 8px);bottom:auto;left:auto;right:0';$('#sideModel').parentNode.appendChild(menu3);
 [menu,menu2,menu3].forEach(m=>m.addEventListener('click',e=>{const d=e.target.closest('[data-default]');if(d)return setDefaultModel(d.dataset.default);
-  const b=e.target.closest('.menu__item');if(!b)return;if(b.dataset.path===undefined)return chooseModel(b.dataset.id);
+  const b=e.target.closest('.menu__item');if(!b||'getmodels' in b.dataset)return;if(b.dataset.path===undefined)return chooseModel(b.dataset.id);
   const c=m===menu3?side:cur;[menu,menu2,menu3].forEach(x=>x.classList.remove('open'));app.classList.remove('menu-open');if(c)setConvModel(c,b.dataset.path)}));
 $('#sideModel').onclick=async e=>{e.stopPropagation();await loadLocal();if(!LOCAL?.can_switch)return;menu3.innerHTML=menuModels(side);menu3.classList.toggle('open')};
 $('#pickerBtn').onclick=e=>{e.stopPropagation();loadLocal();menu.classList.toggle('open');app.classList.toggle('menu-open',menu.classList.contains('open'))};
@@ -2278,9 +2367,9 @@ function runEnd(R,a){const c=R.conv;RUNS.delete(c.id);if(!RUNS.size)LM.end();
 function showRun(){busy=running(cur);const R=busy&&RUNS.get(cur.id);
   $('#hintText').textContent=busy?'Esc per fermare':'Invio per inviare · Shift+Invio per andare a capo';
   if(R&&R.pill)setPill(...R.pill);else if(!busy)setPill('idle','Pronto');
-  ta.placeholder=cur?.kind==='project'?'Di\' al coordinatore cosa vuoi ottenere...':cur?.kind==='thread'?'Scrivi a questo thread...':'Scrivi un messaggio...';
+  ta.placeholder=cur?.draft?'Descrivi un lavoro o fai una domanda...':cur?.kind==='project'?'Di\' al coordinatore cosa vuoi ottenere...':cur?.kind==='thread'?'Scrivi a questo thread...':'Scrivi un messaggio...';
   renderProj();fit()}
-function openConv(c){cur=c;if(c.kind&&c.unseen)pDo('seen',{id:c.id});delete c.unseen;setView('chat');app.dataset.preview='closed';side=null;app.dataset.kind=c.kind||'chat';save('colibri.local.open',c.id);renderThread();toBottom();showRun();renderConvList();renderModelMenus();
+function openConv(c){cur=c;setTab(c.kind?'code':'chat');lastOf[app.dataset.tab]=c.id;if(c.kind&&c.unseen)pDo('seen',{id:c.id});delete c.unseen;setView('chat');app.dataset.preview='closed';side=null;app.dataset.kind=c.kind||'chat';save('colibri.local.open',c.id);renderThread();toBottom();showRun();renderConvList();renderModelMenus();
   if(c.kind==='project'&&innerWidth>=1100&&ST.threads!==false)openPanel('thread');watchKick()}
 /* deleted here and in every tab; an answer being written into one stops */
 function dropConvs(ids){const g=goneConvs();for(const id of ids){g[id]=Date.now();const R=RUNS.get(id);if(R){R.dropped=true;R.ctl.abort()}}
@@ -2324,17 +2413,30 @@ function noteLost(level){if(!level||level<=(noteLost.level||0))return;noteLost.l
   n.hidden=false}
 $('#lostNote button').onclick=()=>{$('#lostNote').hidden=true};
 function lostPic(){return `<div class="imglost"><svg class="ic ic--sm"><use href="#i-image"/></svg>${esc(tr('Immagine non più salvata in questo browser'))}</div>`}
-function newConv(){cur={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:'Nuova chat',t:Date.now(),messages:[]};app.dataset.kind='chat';renderThread();renderConvList();renderModelMenus();$('#topTitle').textContent='Nuova chat';app.dataset.preview='closed';showRun()}
+/* Chat | Code, like Claude's app: chats are this browser's, Code is the projects, their coordinators and threads. A new
+   session in Code is a draft (cur.draft) until its first message, which makes the project */
+const lastOf={};
+function setTab(t){app.dataset.tab=t;$$('#tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===t)));$('#newText').textContent=t==='code'?'Nuova sessione':'Nuova chat';if(ST.tab!==t){ST.tab=t;saveST()}}
+$('#tabs').onclick=e=>{const t=e.target.closest('[data-tab]')?.dataset.tab;if(!t)return;if(t!==app.dataset.tab){setTab(t);const c=convById(lastOf[t]);if(c)openConv(c);else newConv();watchKick()}setView('chat')};
+function draftShow(){$('#curMode').value='ask';$('#draftSoc').checked=!!ST.projSoc;$('#draftPick').hidden=!appOn();$('#draftDirs').innerHTML=[...new Set([...PCONV.values()].map(p=>p.folder).filter(Boolean))].map(f=>`<option value="${esc(f)}">`).join('')}
+$('#draftPick').onclick=()=>lxPick('folder','#draftFolder','Cartella');
+let drafting=false;
+async function draftSend(d,words){if(drafting)return false;drafting=true;
+  try{const x=await pPost('create',{title:words.length>42?words.slice(0,40)+'...':words,folder:$('#draftFolder').value.trim(),mode:d.mode||'ask',soc:$('#draftSoc').checked,...(d.effort&&{effort:d.effort}),...(d.model&&{model:d.model})});
+    if(d.skills?.length)await pPost('update',{id:x.id,skills:d.skills});ST.projSoc=$('#draftSoc').checked;saveST();await projOpen(x.id);return cur.id===x.id}
+  catch(e){say(e.message,6000);return false}finally{drafting=false}}
+function newConv(){cur={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:'Nuova chat',t:Date.now(),messages:[]};const code=app.dataset.tab==='code';if(code)Object.assign(cur,{draft:true,title:'Nuova sessione'});
+  app.dataset.kind=code?'new':'chat';if(code)draftShow();renderThread();renderConvList();renderModelMenus();$('#topTitle').textContent=cur.title;app.dataset.preview='closed';showRun()}
 function dayLabel(t){const d=new Date(t),n=new Date();const a=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime();if(t>=a)return 'Oggi';if(t>=a-864e5)return 'Ieri';return 'Prima'}
 function renderConvList(){const q=($('#navSearch').value||'').toLowerCase();let html='',last='';
-  const list=[...(cur&&!CONVS.includes(cur)?[cur]:[]),...CONVS].filter(c=>!q||c.title.toLowerCase().includes(q)||c.messages.some(m=>(m.content||'').toLowerCase().includes(q)));
-  const row=(c,cls,pre,small)=>`<div class="navsession ${cls} ${c.id===cur?.id||cls==='navproj'&&c.id===cur?.project?'is-current':''} ${c.unseen?'is-new':''}" data-id="${c.id}" tabindex="0">${pre}<span class="navname">${esc(c.title)}</span><small>${small}</small>${c.kind==='project'?`<button class="convdel pin" title="${c.pinned?'Togli in alto':'Fissa in alto'}" aria-label="${c.pinned?'Togli in alto':'Fissa in alto'}" data-pin="${c.id}">${c.pinned?'★':'☆'}</button>`:''}${c.kind?`<button class="convdel arch" title="${c.archived?'Ripristina':'Archivia'}" aria-label="${c.archived?'Ripristina':'Archivia'}" data-arch="${c.id}">${c.archived?'↺':'▾'}</button>`:''}${c.kind||CONVS.some(x=>x.id===c.id)?`<button class="convdel" title="Elimina" aria-label="Elimina" data-del="${c.id}">×</button>`:''}</div>`;
+  const code=app.dataset.tab==='code',list=code?[]:CONVS.filter(c=>!q||c.title.toLowerCase().includes(q)||c.messages.some(m=>(m.content||'').toLowerCase().includes(q)));
+  const row=(c,cls,pre,small)=>`<div class="navsession ${cls} ${c.id===cur?.id||cls==='navproj'&&c.id===cur?.project?'is-current':''} ${c.unseen?'is-new':''}" data-id="${c.id}">${pre}<button class="navname" ${c.id===cur?.id?'aria-current="page"':''}>${esc(c.title)}</button><small>${small}</small>${c.kind==='project'?`<button class="convdel pin" title="${c.pinned?'Togli in alto':'Fissa in alto'}" aria-label="${c.pinned?'Togli in alto':'Fissa in alto'}" data-pin="${c.id}">${c.pinned?'★':'☆'}</button>`:''}${c.kind?`<button class="convdel arch" title="${c.archived?'Ripristina':'Archivia'}" aria-label="${c.archived?'Ripristina':'Archivia'}" data-arch="${c.id}">${c.archived?'↺':'▾'}</button>`:''}${c.kind||CONVS.some(x=>x.id===c.id)?`<button class="convdel" title="Elimina" aria-label="Elimina" data-del="${c.id}">×</button>`:''}</div>`;
   const dot=c=>`<i class="tdot" data-dot="${c.id}" data-s="${stateOf(c)}"></i>`,open=new Set(ST.treeOpen||[]);
   const tree=p=>{const ts=threadsOf(p),found=q?[p,...ts].filter(c=>c.title.toLowerCase().includes(q)):[];if(q&&!found.length)return '';
     const live=ts.filter(t=>p.archived||!t.archived),asks=ts.filter(t=>t.state==='ask'),hot=asks[0]||[p,...ts].find(running),on=q||open.has(p.id);
     return row(p,'navproj',(live.length?`<button class="chev" data-tree="${p.id}" aria-expanded="${!!on}" aria-label="Thread"><svg class="ic ic--xs"><use href="#i-chev"/></svg></button>`:'<svg class="ic ic--sm"><use href="#i-folder"/></svg>')+(hot?dot(hot):''),asks.length?`<b class="count">${asks.length}</b>`:'')+
       (on?live.map(t=>row(t,'navthread',dot(t),'')).join(''):'')};
-  const projs=[...PCONV.values()].filter(c=>c.kind==='project').sort((a,b)=>b.t-a.t),part=(name,ps)=>{const h=ps.map(tree).join('');return h?`<div class="navlabel">${name}</div>`+h:''};
+  const projs=[...PCONV.values()].filter(c=>code&&c.kind==='project').sort((a,b)=>b.t-a.t),part=(name,ps)=>{const h=ps.map(tree).join('');return h?`<div class="navlabel">${name}</div>`+h:''};
   html=part('In alto',projs.filter(p=>p.pinned&&!p.archived))+part('Progetti',projs.filter(p=>!p.pinned&&!p.archived));
   for(const c of list){if(c.kind)continue;const g=dayLabel(c.t);if(g!==last){html+=`<div class="navlabel">${last?g:'Le chat'}${last?'':` <span>${g}</span>`}</div>`;last=g}
     const time=new Date(c.t).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'});
@@ -2350,7 +2452,6 @@ addEventListener('storage',e=>{if(e.key!=='colibri.local.convs'&&e.key!=='colibr
   const open=cur&&CONVS.includes(cur);CONVS=mergeConvs(CONVS,load('colibri.local.convs'),goneConvs());
   if(open){const n=CONVS.find(c=>c.id===cur.id);if(busy&&n!==cur){if(n)CONVS[CONVS.indexOf(n)]=cur;else CONVS.unshift(cur)}else if(n&&n!==cur){cur=n;renderThread()}}
   renderConvList();renderProj()});
-$('#convList').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('navsession'))e.target.click()});
 $('#convList').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){e.stopPropagation();const c=convById(d.dataset.del);if(!c)return;
     if(c.kind==='project')return dropProj(c);if(c.kind==='thread'){if(confirm(tr('Elimino questo thread?')))pDo('delete',{id:c.id});return}dropConvs([c.id]);return}
   const tw=e.target.closest('[data-tree]');if(tw){const o=new Set(ST.treeOpen||[]);if(!o.delete(tw.dataset.tree))o.add(tw.dataset.tree);ST.treeOpen=[...o];saveST();renderConvList();return}
@@ -2703,7 +2804,7 @@ function mdBlock(text){const mt=mathCut(text),lines=esc(mt.s).split('\n');let ou
 function md(text,artifacts){let out='',i=0;const re=/```([\w+-]*)[^\n]*\n([\s\S]*?)(```|$)/g;let m;
   while((m=re.exec(text))){out+=mdBlock(text.slice(i,m.index));const lang=(m[1]||'').toLowerCase(),code=m[2];
     const isHtml=lang==='html'||/^\s*<!doctype html|^\s*<html/i.test(code);
-    if(isHtml&&m[3]&&artifacts)artifacts.push(code);
+    if((isHtml||/^\s*(<\?xml[^>]*>\s*)?<svg[\s>]/i.test(code))&&m[3]&&artifacts)artifacts.push(code);
     out+=`<div class="codeblock"><div class="codehead"><span>${esc(lang||tr('codice'))}</span><button class="sbtn sbtn--xs" data-copycode>${esc(tr('Copia'))}</button></div><pre><code>${esc(code)}</code></pre></div>`;i=re.lastIndex;if(!m[3])break}
   if(i<text.length)out+=mdBlock(text.slice(i));return out}
 function mdSegs(text){const out=[];let i=0,m;const re=/```([\w+-]*)[^\n]*\n([\s\S]*?)(```|$)/g;
@@ -2771,7 +2872,7 @@ function citeify(html){if(!CITE||!CITE.length)return html;
 
 /* ================================================= thread */
 function statsHTML(s){if(!s)return '';const p=[],ap=s.approx?'~':'',pps=s.pps!==undefined?s.pps:(s.prompt!=null&&s.ttft>0?s.prompt/s.ttft:null);if(pps)p.push(`<span><b>${fmt(pps)}</b> pp/s</span>`);if(s.tps)p.push(`<span><b>${ap}${fmt(s.tps)}</b> tg/s</span>`);if(s.out!=null)p.push(`<span><b>${ap}${nf(s.out)}</b> token scritti</span>`);if(s.prompt!=null)p.push(`<span><b>${nf(s.prompt)}</b> token di prompt</span>`);if(s.ttft!=null)p.push(`<span>primo token dopo <b>${fmt(s.ttft)} s</b></span>`);return `<div class="msg-stats">${p.join('')}</div>`}
-function actionsHTML(last){return `<div class="msg-actions"><button class="btn-icon" data-act="copy" title="Copia risposta"><svg class="ic ic--sm"><use href="#i-copy"/></svg></button>${last?`<button class="btn-icon" data-act="regen" title="Rigenera risposta"><svg class="ic ic--sm"><use href="#i-retry"/></svg></button>${HEALTH&&HEALTH.continue_assistant&&!drawsImages()&&!cur?.kind?`<button class="btn-icon" data-act="cont" title="Continua questa risposta"><svg class="ic ic--sm"><use href="#i-cont"/></svg></button>`:''}`:''}</div>`}
+function actionsHTML(last){return `<div class="msg-actions"><button class="btn-icon" data-act="copy" title="Copia risposta"><svg class="ic ic--sm"><use href="#i-copy"/></svg></button>${canSpeak()?'<button class="btn-icon" data-act="aloud" title="Leggi ad alta voce"><svg class="ic ic--sm"><use href="#i-sound"/></svg></button>':''}<button class="btn-icon" data-act="word" title="Scarica come Word"><svg class="ic ic--sm"><use href="#i-file"/></svg></button>${last?`<button class="btn-icon" data-act="regen" title="Rigenera risposta"><svg class="ic ic--sm"><use href="#i-retry"/></svg></button>${HEALTH&&HEALTH.continue_assistant&&!drawsImages()&&!cur?.kind?`<button class="btn-icon" data-act="cont" title="Continua questa risposta"><svg class="ic ic--sm"><use href="#i-cont"/></svg></button>`:''}`:''}</div>`}
 function asstInner(msg,last,live){const arts=[];let h='';CITE=msg.sources||null;
   if(msg.compaction)h+=`<div class="notice"><svg class="ic ic--sm"><use href="#i-layers"/></svg><span>I primi <b>${msg.compaction.summarized_messages} messaggi</b> non entravano più nel contesto del modello: sono stati riassunti e la conversazione continua dal riassunto.</span></div>`;
   if(msg.reasoning&&!live)h+=`<details class="thinking" ${msg.thinkOpen?'open':''}><summary><svg class="ic ic--sm"><use href="#i-bulb"/></svg><span class="tlabel">Ragionamento</span><small class="tcount">${nf(msg.reasoning.length)} caratteri</small><svg class="ic ic--sm chev"><use href="#i-chev"/></svg></summary><div class="thinking__body">${mdBlock(msg.reasoning)}</div></details>`;
@@ -2781,7 +2882,7 @@ function asstInner(msg,last,live){const arts=[];let h='';CITE=msg.sources||null;
     h+=`<figure class="genimg"><img src="${esc(msg.image)}" alt="${esc(tr('Immagine generata'))}"><figcaption>${bits.map(esc).join(' · ')}<a href="${esc(png||msg.image)}" download="colibri-${f.seed!=null?esc(String(f.seed)):'image'}.${png?'png':'jpg'}">${tr('Scarica')}</a></figcaption></figure>`}
   if(msg.imageLost)h+=lostPic();
   h+=`<div class="md">${md(msg.content||'',arts)}${live&&msg.content?'<span class="caret"></span>':''}</div>`;
-  arts.forEach((code,k)=>{h+=`<div class="artifact-card"><span class="filetag">HTML</span><span class="artifact-card__text"><b>pagina${arts.length>1?'-'+(k+1):''}.html</b><small>${nf(Math.round(code.length/102.4)/10)} KB</small></span><button class="openbtn" data-art="${k}">Apri</button></div>`});
+  arts.forEach((code,k)=>{h+=`<div class="artifact-card"><span class="filetag">${/<svg[\s>]/i.test(code)&&!/<html|<body|<!doctype/i.test(code)?'SVG':'HTML'}</span><span class="artifact-card__text"><b>${/<svg[\s>]/i.test(code)&&!/<html|<body|<!doctype/i.test(code)?'disegno':'pagina'}${arts.length>1?'-'+(k+1):''}</b><small>${nf(Math.round(code.length/102.4)/10)} KB</small></span><button class="openbtn" data-art="${k}">Apri</button></div>`});
   if(msg.finish==='length')h+=`<span class="trunc" title="La risposta ha raggiunto la fine del contesto del modello (o il limite che hai messo nelle impostazioni) ed è stata tagliata: Continua la riprende da dove si è fermata.">Troncato</span>`;
   if(msg.finish==='aborted')h+=`<p class="muted" style="font-size:13.5px;margin:0">Risposta fermata.</p>`;
   if(msg.finish==='incomplete')h+=`<p class="muted" style="font-size:13.5px;margin:0">Il flusso si è chiuso prima della fine.</p>`;
@@ -2827,6 +2928,8 @@ thread.addEventListener('click',e=>{const cc=e.target.closest('[data-copycode]')
   const art=e.target.closest('[data-art]');if(art){openPanel('preview',art.closest('.msg-asst')._arts[+art.dataset.art]);return}
   const b=e.target.closest('[data-act]');if(!b||busy)return;const node=b.closest('.msg-asst'),i=+node.dataset.i,msg=cur.messages[i];
   if(b.dataset.act==='copy'){try{navigator.clipboard.writeText(msg.content||'')}catch(_){}b.innerHTML='<svg class="ic ic--sm"><use href="#i-check"/></svg>';setTimeout(()=>{b.innerHTML='<svg class="ic ic--sm"><use href="#i-copy"/></svg>'},1300)}
+  if(b.dataset.act==='aloud'){readAloud(b.closest('.msg-asst').querySelector('.md'));return}
+  if(b.dataset.act==='word'){saveWord(fileName(cur.title)+'.docx',msg.content||'');return}
   if(b.dataset.act==='regen'){const u=cur.messages[i-1];if(drawsImages()&&(!u||!validImageTurn(u)))return;
     if(cur.kind){pDo('regen',{id:cur.id});return}
     cur.messages.splice(i,1);if(drawsImages())imageTurn(u);else generate(false)}
@@ -2872,9 +2975,9 @@ fileIn.onchange=()=>{const files=[...fileIn.files];fileIn.value='';addPictures(f
 let pdocs=[];
 const dchips=document.createElement('div');dchips.className='composer-chips';dchips.id='dchips';chips.parentNode.insertBefore(dchips,chips);
 const docIn=document.createElement('input');docIn.type='file';docIn.multiple=true;docIn.hidden=true;
-docIn.accept='.pdf,.docx,.odt,.pptx,.xlsx,.ods,.odp,.epub,.rtf,.txt,.md,.markdown,.csv,.tsv,.json,.jsonl,.html,.htm,.xml,.log,.yaml,.yml,.toml,.ini,.py,.js,.ts,.c,.h,.cpp,.java,.go,.rs,.sh,.sql,.tex,.rst,.srt,text/*,audio/*,video/*,.m4a,.opus,.mkv';
+docIn.accept='.pdf,.docx,.odt,.pptx,.xlsx,.ods,.odp,.epub,.rtf,.txt,.md,.markdown,.csv,.tsv,.json,.jsonl,.html,.htm,.xml,.log,.yaml,.yml,.toml,.ini,.py,.js,.ts,.c,.h,.cpp,.java,.go,.rs,.sh,.sql,.tex,.rst,.srt,text/*,image/*,audio/*,video/*,.m4a,.opus,.mkv';
 document.body.appendChild(docIn);
-$('#plusPop [data-k=attach]').insertAdjacentHTML('afterend','<button data-k="doc"><svg class="ic ic--sm"><use href="#i-file"/></svg>Allega un documento<small>PDF, Word, testo</small></button>');
+$('#plusPop [data-k=attach]').insertAdjacentHTML('afterend','<button data-k="doc"><svg class="ic ic--sm"><use href="#i-file"/></svg>Allega un file<small>documenti, immagini, audio</small></button>');
 function docTok(n){return Math.round(n/3.6)}
 function docLabel(d){const p=[];if(d.pages)p.push(d.pages+(d.pages===1?' pagina':' pagine'));if(d.text)p.push('~'+docTok(d.text.length).toLocaleString(LOC)+' token');if(d.images&&d.images.length)p.push(d.images.length+(d.images.length===1?' scansione':' scansioni'));return p.join(' · ')}
 async function readDoc(f){const r=await fetch(url('/doc/extract'),{method:'POST',headers:{'X-Colibri-UI':'1','Content-Type':'application/octet-stream','X-File-Name':encodeURIComponent(f.name)},body:f});
@@ -2888,20 +2991,51 @@ async function addDocs(files){for(const f of files){
     if(d.images.length&&!readsImages())say('Alcune pagine sono scansioni: le legge solo un modello che vede le immagini.',4200)}
   catch(e){const i=pdocs.indexOf(d);if(i>=0)pdocs.splice(i,1);ch.querySelector('.dlab').textContent='non letto';ch.title=String(e.message||e);setTimeout(()=>ch.remove(),5000);say('Non riesco a leggere '+f.name+': '+(e.message||e),4800)}
   fit()}}
-docIn.onchange=()=>{const files=[...docIn.files];docIn.value='';addDocs(files)};
-/* a file dropped on the page: a picture to the pictures (when the model reads them), anything else as a document */
+docIn.onchange=()=>{const files=[...docIn.files];docIn.value='';addFiles(files)};
+/* a file dropped on the page: a picture to the pictures (when the model reads them, else its text by OCR), anything else as a document */
 document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
 document.addEventListener('drop',e=>{const fs=[...(e.dataTransfer&&e.dataTransfer.files||[])];if(!fs.length)return;e.preventDefault();
-  const pics=fs.filter(f=>f.type.startsWith('image/')),rest=fs.filter(f=>!f.type.startsWith('image/'));
-  if(pics.length&&pictureMode())addPictures(pics);
-  else if(pics.length)say('Questo modello non legge immagini.',2600);
-  if(rest.length)addDocs(rest)});
+  addFiles(fs)});
 $('#plusPop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;$('#plusPop').classList.remove('open');
   if(b.dataset.k==='attach'&&pictureMode())fileIn.click();
   if(b.dataset.k==='doc')docIn.click();
   if(b.dataset.k==='image'){const im=MODELS.find(x=>(x.capabilities||[]).includes('image_generation'));if(im){if(im.id!==model)chooseModel(im.id,true);say('Descrivi l\'immagine e invia.',2600);ta.focus()}}
   if(b.dataset.k==='web'){ST.web=!ST.web;saveST();renderPlus()}});
 $('#modeOff').onclick=()=>{app.dataset.mode='text'};
+
+/* ================================================= voice in, voice out, and what an answer is saved as */
+let SPEECH={};
+/* true when that model is here; else offers to install it */
+function hasModel(kind){if(SPEECH[kind]?.ready)return true;const m=SPEECH[kind];if(!m)return false;
+  if(m.installing||confirm(tr('Per questo serve un modello in più, che resta su questo computer. Lo installo?')+` (${m.name}, ${m.gb} GB)`)){if(!m.installing)speech(kind);say(tr('Installazione avviata: riprova quando in Impostazioni risulta installato'),6000)}return false}
+let recorder=null;
+$('#micBtn').hidden=!(navigator.mediaDevices?.getUserMedia&&window.MediaRecorder);
+$('#micBtn').onclick=async()=>{const b=$('#micBtn');if(recorder){recorder.stop();return}
+  if(!hasModel('listen'))return;let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){say(tr('Il microfono non è disponibile: controlla i permessi del browser'),5000);return}
+  const bits=[];recorder=new MediaRecorder(stream);recorder.ondataavailable=e=>bits.push(e.data);
+  recorder.onstop=async()=>{const type=recorder.mimeType;recorder=null;stream.getTracks().forEach(t=>t.stop());b.classList.remove('is-on');b.title=tr('Detta');b.disabled=true;say(tr('Scrivo quello che hai detto...'),60000);
+    try{const j=await readDoc(new File(bits,type.includes('mp4')?'voice.m4a':type.includes('ogg')?'voice.ogg':'voice.webm')),words=j.text.replace(/^\[\d+:\d+\] /gm,'').replace(/\n/g,' ').trim();
+      ta.setRangeText((ta.selectionStart&&!/\s$/.test(ta.value.slice(0,ta.selectionStart))?' ':'')+words,ta.selectionStart,ta.selectionEnd,'end');say('',1);ta.focus();fit()}
+    catch(e){say(e.message,5000)}b.disabled=false};
+  recorder.start();b.classList.add('is-on');b.title=tr('Smetti di registrare')};
+/* only a voice of this computer: a browser's online voices send the text away */
+function readAloud(el){const S=speechSynthesis;if(S.speaking){S.cancel();return}
+  const c=el.cloneNode(true);c.querySelectorAll('.codeblock,.cite').forEach(x=>x.remove());const text=c.innerText.trim(),lang=(ST.answer||LANG||'en').slice(0,2),local=S.getVoices().filter(v=>v.localService);
+  const v=local.find(v=>v.lang.slice(0,2)===lang)||local[0];if(!v||!text)return;
+  /* Chrome stops a long one: a sentence or so at a time */
+  for(const t of text.match(/[^.!?\n]{1,200}[.!?\n]*|[.!?\n]+/g)||[]){if(!/[\p{L}\d]/u.test(t))continue;const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;S.speak(u)}}
+const canSpeak=()=>window.speechSynthesis?.getVoices().some(v=>v.localService);
+if(window.speechSynthesis)speechSynthesis.addEventListener?.('voiceschanged',()=>{if(cur)renderThread()},{once:true});
+async function saveWord(name,text){try{const r=await fetch(url('/doc/make'),{method:'POST',headers:{'X-Colibri-UI':'1','X-File-Name':encodeURIComponent(name)},body:text});if(!r.ok)throw new Error(await errText(r));download(name,await r.blob())}catch(e){say(e.message,5000)}}
+const fileName=t=>(t||'').replace(/[<>:"/\\|?*\x00-\x1f]/g,' ').trim().slice(0,60)||'Nightjar';
+/* a file pasted or a long text pasted is an attachment, as one dropped on the page */
+function addFiles(fs){const pics=fs.filter(f=>f.type.startsWith('image/')),rest=fs.filter(f=>!f.type.startsWith('image/'));
+  if(pics.length&&pictureMode())addPictures(pics);else if(pics.length&&hasModel('read'))addDocs(pics);
+  if(rest.length)addDocs(rest)}
+ta.addEventListener('paste',e=>{const fs=[...(e.clipboardData?.files||[])],text=e.clipboardData?.getData('text/plain')||'';
+  if(fs.length&&!text){e.preventDefault();addFiles(fs)}
+  else if(text.length>10000){e.preventDefault();addDocs([new File([text],tr('testo incollato')+'.txt',{type:'text/plain'})])}});
 
 /* ================================================= streaming chat */
 /* a hidden box (another page is open when an answer ends) measures 0: it then keeps the CSS height, and is fitted again when the chat shows */
@@ -2934,6 +3068,7 @@ async function submit(){let v=ta.value.trim();if(!v&&!pending.length&&!pdocs.len
   if(!online){run(async t=>{setAnim('stand');say('Il motore non risponde: guarda in Impostazioni.',3200);await wait(2600,t)});return}
   if(!model){run(async t=>{M.face=-1;setAnim('stand');say('Prima scegli un modello qui sopra.',3000);await wait(2600,t)});$('#pickerBtn').classList.remove('nudge');void $('#pickerBtn').offsetWidth;$('#pickerBtn').classList.add('nudge');return}
   if(!cur)newConv();
+  if(cur.draft&&!await draftSend(cur,v||tr('Nuova sessione')))return;
   if(cur.kind){try{await pPost('send',{id:cur.id,message:um,opts:projOpts()})}catch(e){say(e.message,5000);return}
     pending=[];chips.innerHTML='';pdocs=[];dchips.innerHTML='';ta.value='';stick=true;fit();return}
   if(!CONVS.includes(cur)){const tt=docs.length?docs[0].name:(v||'Immagine');cur.title=tt.length>42?tt.slice(0,40)+'...':tt;cur.t=Date.now();CONVS.unshift(cur)}
@@ -3083,7 +3218,9 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#mProj').classList.con
   if((e.key==='g'||e.key==='G')&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!e.ctrlKey&&!e.metaKey)openGallery()});
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 $('#exportPop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!cur)return;$('#exportPop').classList.remove('open');const msgs=cur.messages.map(m=>({role:m.role,content:m.content,...(m.reasoning?{reasoning:m.reasoning}:{})}));
-  if(b.dataset.export==='md')download('conversazione.md',`# ${cur.title}\n\n`+msgs.map(m=>`**${m.role==='user'?'Tu':BRAND.name}**\n\n${m.content}`).join('\n\n---\n\n'),'text/markdown');
+  const text=`# ${cur.title}\n\n`+msgs.map(m=>`**${m.role==='user'?tr('Tu'):BRAND.name}**\n\n${m.content}`).join('\n\n---\n\n');
+  if(b.dataset.export==='pdf')window.print();else if(b.dataset.export==='docx')saveWord(fileName(cur.title)+'.docx',text);
+  else if(b.dataset.export==='md')download(fileName(cur.title)+'.md',text,'text/markdown');
   else download('conversazione.json',JSON.stringify({title:cur.title,model,messages:msgs},null,2),'application/json')});
 
 /* ================================================= projects: a coordinator and its worker threads
@@ -3113,7 +3250,7 @@ async function watchProjects(){for(;;){
   watchCtl=new AbortController();const q=[cur,side].filter(c=>c?.kind).map(c=>c.id+':'+(c.rev||0)).join(',');
   try{const r=await fetch(url(`/projects/watch?rev=${watchRev}&conv=${q}${away?'&wait=0':''}`),{headers:H(),signal:watchCtl.signal});
     if(r.status===401){location.href='/login';return}
-    if(r.status===403||r.status===404){$('#newProj').hidden=true;return}   /* not from this machine: no projects here */
+    if(r.status===403||r.status===404){$('#tabs').hidden=true;if(app.dataset.tab==='code'){setTab('chat');newConv()}return}   /* not from this machine: no projects here */
     if(!r.ok)throw new Error(r.status);projArrived(await r.json())}
   catch(e){if(!watchCtl.signal.aborted)await sleepMs(3000)}}}
 function projArrived(d){const first=!watchRev,had=new Set(PCONV.keys());watchRev=d.rev;
@@ -3129,7 +3266,7 @@ function projArrived(d){const first=!watchRev,had=new Set(PCONV.keys());watchRev
   for(const c of [cur,side])if(c?.kind&&c.unseen&&!document.hidden){delete c.unseen;pDo('seen',{id:c.id})}
   if(cur?.kind){showRun();if(app.dataset.view==='chat')$('#topTitle').textContent=convTitle(cur);$('#chipModelName').textContent=chipModel(cur)}
   if(side)sideHead();renderConvList();paintDots();
-  const n=[...PCONV.values()].filter(c=>c.state==='ask').length;document.title=(n?`(${n}) `:'')+BRAND.name}
+  const n=[...PCONV.values()].filter(c=>c.state==='ask').length;document.title=(n?`(${n}) `:'')+BRAND.name;$('#askCount').hidden=!n;$('#askCount').textContent=n;if(cur?.draft&&first)draftShow()}
 function paintConv(el,c,changed,whole){const box=el===thread?stage:el,down=el===thread?stick:box.scrollHeight-box.scrollTop-box.clientHeight<60;
   if(whole)el===thread?renderThread():drawConv(el,c);
   else for(const i of changed)if(el._live&&i===c.messages.length-1)el._live.update();else el.children[i].replaceWith(msgNode(c.messages[i],i,c));
@@ -3160,7 +3297,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.ta
 function paintDots(){$$('.tdot[data-dot]').forEach(d=>{const s=stateOf(convById(d.dataset.dot));d.dataset.s=s;d.title=STATEW[s]})}
 const todosHTML=c=>c.todos?.length?`<details class="todos" open><summary>${tr('Passi')} <span data-noi18n>${c.todos.filter(t=>t.s==='done').length}/${c.todos.length}</span></summary><ul data-noi18n>${c.todos.map(t=>`<li class="is-${t.s}">${{done:'✓',now:'▸',todo:'○'}[t.s]} ${esc(t.text)}</li>`).join('')}</ul></details>`:'';
 const modeOf=c=>c.mode||projOf(c)?.mode||'ask';
-function setMode(c,mode,sel){if(mode==='all'&&!confirm(tr('I thread eseguiranno comandi con i tuoi permessi senza chiedere. Continuo?'))){sel.value=modeOf(c);return}pDo('update',{id:c.id,mode})}
+function setMode(c,mode,sel){if(c.draft){if(mode==='all'&&!confirm(tr('I thread eseguiranno comandi con i tuoi permessi senza chiedere. Continuo?')))sel.value=c.mode||'ask';else c.mode=mode;return}if(mode==='all'&&!confirm(tr('I thread eseguiranno comandi con i tuoi permessi senza chiedere. Continuo?'))){sel.value=modeOf(c);return}pDo('update',{id:c.id,mode})}
 $('#curMode').onchange=e=>setMode(cur,e.target.value,e.target);$('#sideMode').onchange=e=>setMode(side,e.target.value,e.target);
 /* the files the threads saved, with what changed in them */
 async function renderChg(){const p=projOf(cur),el=$('#panelChg');if(!p)return;let d;try{d=await jget('/projects/changes?id='+p.id)}catch(e){putHTML(el,`<p class="sub">${esc(e.message)}</p>`);return}
@@ -3168,7 +3305,10 @@ async function renderChg(){const p=projOf(cur),el=$('#panelChg');if(!p)return;le
   putHTML(el,d.files.map(f=>{const add=f.changes.reduce((n,c)=>n+cnt(c,'+'),0),del=f.changes.reduce((n,c)=>n+cnt(c,'-'),0);
     return `<details class="chfile"><summary><b data-noi18n>${esc(f.path)}</b>${f.changes[f.changes.length-1].new?'<small class="muted">nuovo</small>':''}<span data-noi18n><span class="add">+${add}</span> <span class="del">-${del}</span></span><button class="sbtn" data-file="${esc(f.path)}">Apri</button></summary>${f.changes.map(c=>`<div class="wdet"><button class="tpost__by" data-open="${c.id}" data-noi18n>${esc(c.title)}</button><pre data-noi18n>${diffHTML(c.diff)}</pre></div>`).join('')}</details>`}).join('')||'<p class="sub">Nessun file modificato dai thread.</p>')}
 document.addEventListener('click',async e=>{const f=e.target.closest('[data-file]');if(f){e.preventDefault();e.stopPropagation();const p=projOf(cur),name=f.dataset.file;
-    try{const t=(await jget('/projects/file?id='+p.id+'&path='+encodeURIComponent(name))).text;openPanel(/\.html?$/i.test(name)?'preview':'code',t)}catch(err){say(err.message,5000)}return}
+    const ext=(/\.(\w+)$/.exec(name)||[])[1]?.toLowerCase(),pic={png:'png',jpg:'jpeg',jpeg:'jpeg',gif:'gif',webp:'webp'}[ext];
+    try{if(pic||/^(docx|xlsx|pptx|pdf|odt|ods|odp|zip|epub)$/.test(ext)){const b=(await jget('/projects/file?raw=1&id='+p.id+'&path='+encodeURIComponent(name))).b64;
+        if(pic)openPanel('preview',`<img alt="${esc(name)}" style="max-width:100%" src="data:image/${pic};base64,${b}">`);else download(name.split(/[\\/]/).pop(),Uint8Array.from(atob(b),c=>c.charCodeAt(0)));return}
+      const t=(await jget('/projects/file?id='+p.id+'&path='+encodeURIComponent(name))).text;openPanel(/\.(html?|svg)$/i.test(name)?'preview':'code',t)}catch(err){say(err.message,5000)}return}
   const u=e.target.closest('[data-unqueue]');if(u){pDo('unqueue',{id:cur.id});return}
   const d=e.target.closest('[data-redo]');if(!d)return;const c=convById(d.closest('[data-conv]').dataset.conv),i=+d.dataset.redo,m=c?.messages[i];
   if(!m||running(c)||i<c.messages.length-1&&!confirm(tr('Riparto da questo messaggio? Quello che segue si cancella; i file già cambiati restano come sono.')))return;
@@ -3261,12 +3401,58 @@ let speechTimer=0;
 async function speech(kind){clearTimeout(speechTimer);let d;
   try{if(kind){const r=await fetch(url('/speech'),{method:'POST',headers:MH(),body:JSON.stringify({kind})});if(!r.ok)throw new Error(await errText(r));d=await r.json()}else d=await jget('/speech')}
   catch(e){if(kind)say(e.message,5000);return}
-  const busy=Object.values(d).some(m=>m.installing),what={listen:'Da voce a testo',translate:'Traduzione'};
+  SPEECH=d;const busy=Object.values(d).some(m=>m.installing),what={listen:'Da voce a testo',read:'Testo da immagini e scansioni',translate:'Traduzione'};
   $('#speechRows').innerHTML=Object.entries(d).map(([k,m])=>`<div class="row"><span><b>${what[k]}</b> <small class="muted"><span data-noi18n>${esc(m.name)} · ${m.gb} GB · ${esc(m.licence)}</span>${m.licence.includes('NC')?' <span>solo uso non commerciale</span>':''}</small>${m.error?`<br><small class="lx-err" data-noi18n>${esc(m.error)}</small>`:''}</span><span class="spacer"></span>${
     m.ready?'<span class="status" data-ok="true"><i></i>Installato</span>':`<button class="sbtn" type="button" data-speech="${k}"${busy?' disabled':''}>${m.installing?'Installo...':'Installa'}</button>`}</div>`).join('');
   if(busy)speechTimer=setTimeout(speech,3000)}
 $('#speechRows').onclick=e=>{const b=e.target.closest('[data-speech]');if(b)speech(b.dataset.speech)};
 const loadSkills=()=>jget('/v1/skills').then(j=>{SKILLS=j.data||[]},()=>{});
+
+/* ================================================= the model picker's downloads (GET /models/picks) and the plugins (plugins.py) */
+const GET={group:'security',rows:{},found:null,open:null};
+const GETNOTE={security:'Modelli addestrati per la sicurezza. Controlla sempre le risposte: nessuno è stato valutato qui.',abliterated:'Rispondono anche a ciò che altri rifiutano, e possono sbagliare o fare danni: per lavoro autorizzato.',general:'Per chattare, scrivere codice e usare strumenti.'};
+function getOpen(group){[menu,menu2,menu3].forEach(x=>x.classList.remove('open'));app.classList.remove('menu-open');$('#mGet').classList.add('open');$('#mGet [data-close]').focus();GET.found=null;$('#getQ').value='';getGroup(group||GET.group);loadLocal();pollJobs()}
+async function getGroup(g){GET.group=g;GET.found=null;renderGet();try{GET.rows[g]=(await jget('/models/picks?group='+g)).picks}catch(e){GET.rows[g]=GET.rows[g]||[];say(e.message,5000)}renderGet()}
+const jobOf=r=>MJOBS.find(j=>j.kind==='download'&&j.dest===r.dest);
+const jobRuns=j=>j&&!['done','error','cancelled'].includes(j.state);
+function getAct(r){const j=jobOf(r);if(jobRuns(j))return `<span class="muted" data-noi18n>${j.total?Math.round(Math.min(1,j.done/j.total)*100)+'%':'…'}</span><button class="sbtn sbtn--xs" data-stopjob="${j.id}">Annulla</button>`;
+  const here=(LOCAL?.models||[]).find(m=>m.path===r.dest)?.path;
+  if(here)return LOCAL?.can_switch&&online?`<button class="sbtn sbtn--primary" data-usehere="${esc(here)}">Usa in questa chat</button>`:appOn()?`<button class="sbtn sbtn--primary" data-starthere="${esc(here)}">Avvia</button>`:'<span class="badge">Installato</span>';
+  if(r.error)return '<button class="sbtn" data-again>Riprova</button>';
+  return r.fits?`<button class="sbtn" data-get="${esc(r.stem)}" data-repo="${esc(r.repo)}">Installa</button>`:'<button class="sbtn" disabled>Non entra qui</button>'}
+function getRow(r){const j=jobOf(r),bad=r.error||(j&&j.state==='error'?j.msg:'');
+  return `<div class="getrow"><div class="getrow__t"><b data-noi18n>${esc(r.name)}</b><small data-noi18n>${esc(r.summary||'')}</small>${r.bytes?`<small data-noi18n>${esc(r.quant)} · ${gbf(r.bytes/1e9)} GB</small>`:''}${bad?`<small class="getrow__bad">${esc(bad)}</small>`:''}${jobRuns(j)&&j.total?`<div class="progress"><i style="width:${Math.min(100,j.done/j.total*100)}%"></i></div>`:''}</div>${getAct(r)}</div>`}
+function foundRow(h){const f=MFILES[h.repo],on=GET.open===h.repo;
+  return `<div class="getrow"><div class="getrow__t"><b data-noi18n>${esc(h.repo)}</b><small>${h.supported?`<span data-noi18n>${h.params_b?gbf(h.params_b)+'B · ':''}${esc(h.updated||'')}</span>`:'il motore non legge questo modello'}</small></div>${h.supported?`<button class="sbtn" data-vers="${esc(h.repo)}" aria-expanded="${on}">Versioni</button>`:''}</div>`+
+    (on?`<div class="getvers">${f?f.variants.map(v=>getRow({repo:h.repo,dest:v.dest,name:v.label||v.quant,quant:v.quant,stem:v.stem,bytes:v.bytes,fits:v.tiers&&v.tiers.disk_ok&&bestTierOf(v),error:v.error})).join(''):'<p class="sub">Leggo le versioni...</p>'}</div>`:'')}
+function renderGet(){if(!$('#mGet').classList.contains('open'))return;$$('#getTabs button').forEach(b=>b.setAttribute('aria-pressed',String(!GET.found&&b.dataset.group===GET.group)));
+  $('#getNote').textContent=GET.found?'Modelli di altri: guarda la licenza su Hugging Face prima di usarli.':GETNOTE[GET.group];
+  const l=GET.found||GET.rows[GET.group];putHTML($('#getList'),l?l.map(GET.found?foundRow:getRow).join('')||'<p class="sub">Niente.</p>':'<p class="sub">Guardo cosa gira su questo computer...</p>')}
+$('#getTabs').onclick=e=>{const b=e.target.closest('[data-group]');if(b)getGroup(b.dataset.group)};
+$('#getSearch').onsubmit=async e=>{e.preventDefault();const q=$('#getQ').value.trim();if(!q)return getGroup(GET.group);GET.open=null;GET.found=[];renderGet();
+  try{GET.found=(await jget('/models/search?q='+encodeURIComponent(q))).results.sort((a,b)=>b.supported-a.supported)}catch(err){GET.found=null;say(err.message,5000)}renderGet()};
+async function mPost(p,b){const r=await fetch(url(p),{method:'POST',headers:MH(),body:JSON.stringify(b)}),j=await r.json();if(!r.ok)throw new Error(j.error);return j}
+$('#getList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if('again' in d)return getGroup(GET.group);
+  if(d.vers){GET.open=GET.open===d.vers?null:d.vers;renderGet();if(GET.open&&!MFILES[d.vers]){try{MFILES[d.vers]=await jget('/models/files?repo='+encodeURIComponent(d.vers))}catch(err){GET.open=null;say(err.message,5000)}renderGet()}return}
+  if(d.usehere){$('#mGet').classList.remove('open');if(!cur)newConv();setView('chat');setConvModel(cur,d.usehere);return}
+  if(d.starthere){$('#mGet').classList.remove('open');LX.choice={model_path:d.starthere};setView('launch');lxShow('settings');return}
+  b.disabled=true;try{if(d.stopjob)await mPost(`/models/jobs/${d.stopjob}/cancel`,{});else await mPost('/models/download',{repo:d.repo,stem:d.get});await pollJobs()}catch(err){b.disabled=false;say(err.message,5000)}};
+document.addEventListener('click',e=>{const g=e.target.closest('[data-getmodels]');if(g){e.preventDefault();getOpen()}
+  const m=e.target.closest('#mGet,#mPlug');if(m&&(e.target===m||e.target.closest('[data-close]')))m.classList.remove('open')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('#mGet.open,#mPlug.open').forEach(m=>m.classList.remove('open'))});
+
+let PLUG=null,plugBusy='';
+async function loadPlug(){try{PLUG=await jget('/projects/plugins')}catch(e){say(e.message,5000)}renderPlug()}
+function renderPlug(){if(!PLUG)return;const has=new Map(PLUG.installed.map(p=>[p.id,p]));
+  const row=(p,on)=>`<div class="getrow"><div class="getrow__t"><b data-noi18n>${esc(p.name)}</b><small data-noi18n>${esc(p.about||'')}</small><small data-noi18n>${on?.skills?on.skills.map(s=>'/'+esc(s)).join(' '):p.skills+' skills'}${p.repo?` · <a href="https://github.com/${esc(p.repo)}" target="_blank" rel="noopener">${esc(p.repo)}</a>`:''}${p.license?' · '+esc(p.license):''}</small></div>${plugBusy===p.id?'<span class="muted">Scarico...</span>':on?`<button class="sbtn" data-unplug="${esc(p.id)}">Togli</button>`:`<button class="sbtn" data-plug="${esc(p.id)}" ${plugBusy?'disabled':''}>Installa</button>`}</div>`;
+  putHTML($('#plugList'),PLUG.catalog.map(p=>row(p,has.get(p.id))).join('')+PLUG.installed.filter(p=>!PLUG.catalog.some(c=>c.id===p.id)).map(p=>row(p,p)).join(''))}
+async function plugDo(op,b,id){if(plugBusy)return;plugBusy=id;renderPlug();try{const d=await pPost(op,b);if(d.skills)say(tr('Skill aggiunte')+': '+d.skills.length+(d.left?.length?' · '+tr('non usati')+': '+d.left.join(', '):''),6000);loadSkills();$('#plugUrl').value=''}catch(e){say(e.message,7000)}plugBusy='';loadPlug()}
+$('#navPlug').onclick=()=>{$('#mPlug').classList.add('open');$('#mPlug [data-close]').focus();loadPlug()};
+$('#plugList').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.plug)plugDo('plugin_add',{id:b.dataset.plug},b.dataset.plug);else if(confirm(tr('Tolgo questo plugin?')))plugDo('plugin_remove',{id:b.dataset.unplug},b.dataset.unplug)};
+$('#plugForm').onsubmit=e=>{e.preventDefault();const v=$('#plugUrl').value.trim();if(v)plugDo('plugin_add',{url:v},'-')};
+$('#plugZip').onclick=()=>$('#plugFile').click();
+$('#plugFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>23e6)return say(tr('Lo zip è troppo grande: 23 MB al massimo'),5000);plugDo('plugin_add',{name:f.name,zip:(await readPicture(f)).split(',')[1]||''},'-')};
 
 /* ================================================= Agent Skills (GET /v1/skills): "/name" turns one on for the conversation */
 let SKILLS=null;
@@ -3560,14 +3746,14 @@ $('#view-models').addEventListener('click',async e=>{const t=e.target.closest('b
 const JOBSTATE={building:'compila il motore',queued:'in coda',downloading:'scarica',installing:'prepara',done:'fatto',error:'errore',cancelled:'annullato',stopping:'ferma il server',starting:'avvia il modello'};
 async function pollJobs(){clearTimeout(mJobTimer);let live=false;
   try{MJOBS=(await jget('/models/jobs')).jobs}catch(e){return}
-  const recent=MJOBS.filter(j=>!['done','error','cancelled'].includes(j.state)||Date.now()/1000-j.started<3600);
+  renderGet();const recent=MJOBS.filter(j=>!['done','error','cancelled'].includes(j.state)||Date.now()/1000-j.started<3600);
   $('#mJobsWrap').hidden=!recent.length;
   $('#mJobs').innerHTML=recent.map(j=>{const act=!['done','error','cancelled'].includes(j.state);live=live||act;const pct=j.total?Math.min(100,j.done/j.total*100):0;
     return `<div class="jobrow"><div class="jobrow__head"><b>${j.kind==='switch'?'Avvio ':''}${esc(j.title)}</b><span class="badge ${j.state==='error'?'':'badge--plain'}">${JOBSTATE[j.state]||j.state}</span><span class="spacer"></span>${j.kind==='download'&&act?`<button class="sbtn sbtn--xs" data-mcancel="${j.id}">Annulla</button>`:''}</div>
       ${j.kind==='download'&&j.total?`<div class="progress"><i style="width:${pct}%"></i></div><div class="jobrow__meta"><span>${gbf(j.done/1e9)} di ${gbf(j.total/1e9)} GB · ${Math.round(pct)}%</span>${j.rate&&act?`<span>${fmt(j.rate/1e6)} MB/s · ${j.eta!=null?fmtEta(j.eta):''}</span>`:''}</div>`:''}${j.msg?`<div class="jobrow__msg">${esc(j.msg)}</div>`:''}${j.note?`<div class="jobrow__msg">${esc(j.note)}</div>`:''}</div>`}).join('');
   const sw=MJOBS.find(j=>j.kind==='switch'&&j.state==='done'&&!j._seen);
   if(sw){refresh();}
-  if(live)mJobTimer=setTimeout(pollJobs,1500);else if(MJOBS.some(j=>j.state==='done'))loadModels()}
+  if(live)mJobTimer=setTimeout(pollJobs,1500);else if(MJOBS.some(j=>j.state==='done')){loadModels();await loadLocal();renderGet()}}
 const fmtEta=s=>s>=3600?`${Math.floor(s/3600)} h ${Math.round(s%3600/60)} min`:s>=60?`${Math.round(s/60)} min`:`${Math.round(s)} s`;
 /* the first time this page opens, it says which model to use here (coli setup did this in the terminal) */
 let welcomeWaits=0;
@@ -3927,7 +4113,7 @@ $('#srvModels').addEventListener('click',async e=>{const b=e.target.closest('[da
   b.disabled=true;try{const r=await appPost('/app/models/remove',{folder:b.dataset.srvdel});say(`${tr('Liberati')} ${gbf(r.gb)} GB`,3200);renderSrv(true)}catch(err){b.disabled=false;say(err.message,4800)}});
 
 /* ================================================= start */
-newConv();brand();speech();watchProjects();
+setTab(ST.tab==='code'?'code':'chat');newConv();brand();speech();watchProjects();
 if(matchMedia('(min-width:1000px)').matches&&ST.nav!==false)app.dataset.nav='open';
 renderSettings();renderModelMenus();refresh().then(()=>{LM.full();loadLocal()});
 

@@ -14,8 +14,8 @@ every turn while it is on. Only SKILL.md is read: a skill's scripts and other fi
 need an agent that can run them.
 
 Folders searched, first wins on a name: COLI_SKILLS_DIRS (os.pathsep-separated),
-then ~/.claude/skills, ~/.codex/skills, ~/.agents/skills, then the ones that
-come with colibri (skills.d). Standard library only.
+then ~/.claude/skills, ~/.codex/skills, ~/.agents/skills, then the plugins added in
+the app (plugins_home), then the ones that come with colibri (skills.d). Standard library only.
 """
 import os
 import re
@@ -30,13 +30,27 @@ class SkillError(ValueError):
     pass
 
 
+def plugins_home(env=None, home=None):
+    """Where the plugins the user added are, each a folder of skills (ui/plugins.py)."""
+    base = (os.environ if env is None else env).get("COLI_SETUP_HOME")
+    return os.path.join(base, "plugins") if base else os.path.join(home or os.path.expanduser("~"), ".agents", "plugins")
+
+
+def _plugin_dirs(root):
+    try:
+        return [os.path.join(root, n) for n in sorted(os.listdir(root))
+                if os.path.isfile(os.path.join(root, n, "plugin.json")) and not n.startswith(".")]
+    except OSError:
+        return []
+
+
 def skill_dirs(env=None, home=None):
     """The folders that hold skills, existing or not, in search order."""
     env = os.environ if env is None else env
     home = home or os.path.expanduser("~")
     extra = [p for p in (env.get("COLI_SKILLS_DIRS") or "").split(os.pathsep) if p.strip()]
     return extra + [os.path.join(home, ".claude", "skills"), os.path.join(home, ".codex", "skills"),
-                    os.path.join(home, ".agents", "skills"),
+                    os.path.join(home, ".agents", "skills"), *_plugin_dirs(plugins_home(env, home)),
                     os.path.join(os.path.dirname(os.path.abspath(__file__)), "skills.d")]
 
 

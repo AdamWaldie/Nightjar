@@ -52,6 +52,30 @@ class ModelJobIdentityTests(unittest.TestCase):
             jobs[0]['state'] = 'error'   # a finished job does not hold the place
             self.assertNotEqual(models.start_catalog_download('m')['id'], jobs[0]['id'])
 
+    def test_the_picker_offers_a_version_that_runs_here(self):
+        rows = [SimpleNamespace(key='sec-a', repo='o/A-GGUF', name='A', summary='', default='Q4_K_M')]
+        def files(*names):
+            return [{'path': n, 'size': size} for n, size in names]
+        listing = files(('A-Q2_K.gguf', 10), ('A-Q4_K_M.gguf', 40), ('A-Q8_0.gguf', 80), ('A.mmproj-Q8_0.gguf', 5))
+        tiers = lambda repo, v, mtp: ({}, {'disk_ok': True, 'ram': {'fits': v['bytes'] < 20}})      # noqa: E731
+        import launch_models
+        with tempfile.TemporaryDirectory() as tmp, patch.object(launch_models, 'SOURCES', rows), \
+                patch.object(models, 'roots', return_value=[tmp]), patch.dict(models.CAL, {'from': 'x'}), \
+                patch.object(models, 'gguf_tiers', side_effect=tiers), \
+                patch.object(models.setup_download, 'list_repo_files', side_effect=OSError('HTTP Error 429')) as hub:
+            models._picks.clear()
+            self.addCleanup(models._picks.clear)
+            row = models.picks('security')[0]
+            self.assertIn('riprova', row['error'])               # not remembered: the next look asks again
+            self.assertFalse(row['fits'])
+            hub.side_effect, hub.return_value = None, listing
+            row = models.picks('security')[0]
+            self.assertEqual((row['quant'], row['fits'], row['stem']), ('Q2_K', True, 'A-Q2_K'))
+            self.assertEqual(row['dest'], str(Path(tmp).resolve() / 'A-Q2_K'))
+            models.picks('security')
+            self.assertEqual(hub.call_count, 2)
+            self.assertEqual([v['quant'] for v in models.gguf_variants('o/A-GGUF')[0]], ['Q2_K', 'Q4_K_M', 'Q8_0'])
+
     def test_http_downloads_in_same_millisecond_list_and_cancel_independently(self):
         parked = threading.Event()
         condition = threading.Condition()

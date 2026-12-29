@@ -1110,6 +1110,48 @@ def security_models():
             for s in launch_models.SOURCES if s.key.startswith("sec-")]
 
 
+#: the groups of the page's model picker, by the keys of launch_models.SOURCES
+PICKS = {"security": ("sec-",), "abliterated": ("huihui", "abl-", "sec-cyber-9b"),
+         "general": ("qwen35-4b", "lfm3-gguf", "qwen38-27b", "qwen36-gguf", "qwen3-coder", "olmoe")}
+PICK_TRIES = 3
+_picks = {}
+
+
+def picks(group):
+    """GET /models/picks?group=: each with the version to install here: the usual one, or a smaller one that fits"""
+    from concurrent.futures import ThreadPoolExecutor
+    import launch_models
+    if not CAL["from"]:
+        installed_rows()
+
+    def one(s):
+        if s.repo in _picks and _picks[s.repo][1] > time.time():
+            return _picks[s.repo][0]
+        row = {"repo": s.repo, "name": s.name, "summary": s.summary}
+        try:
+            variants, mtp = gguf_variants(s.repo)
+            usual = next((i for i, v in enumerate(variants) if v["stem"].lower().endswith(s.default.lower())), len(variants) // 2)
+            for v in variants[usual::-1][:PICK_TRIES]:
+                got = dict(quant=v["quant"], stem=v["stem"], bytes=v["bytes"], dest=gguf_dest(s.repo, v), tiers=gguf_tiers(s.repo, v, bool(mtp))[1])
+                row.setdefault("stem", None)
+                if row["stem"] is None or runs(got["tiers"]):
+                    row.update(got)
+                if runs(got["tiers"]):
+                    break
+        except Exception as e:   # noqa: BLE001 - the Hub is not there, or not for this one
+            row["error"] = "Hugging Face riceve troppe richieste da qui: riprova tra qualche minuto" if "429" in str(e) else str(e)[:200]
+        row["fits"] = runs(row.get("tiers"))
+        if "error" not in row:
+            _picks[s.repo] = row, time.time() + 1800
+        return row
+    with ThreadPoolExecutor(3) as pool:
+        return list(pool.map(one, [s for s in launch_models.SOURCES if s.key.startswith(PICKS[group])]))
+
+
+def runs(tiers):
+    return bool(tiers and tiers.get("disk_ok") and any((tiers.get(k) or {}).get("fits") for k in ("ram", "gpu", "ssd")))
+
+
 def hf_search(q, limit=40):
     key = (q or "").strip().lower()
     if key == "@security":
@@ -1233,7 +1275,7 @@ def gguf_variants(repo):
     for f in setup_download.list_repo_files(repo, "main"):
         p = f["path"]
         base = os.path.basename(p).lower()
-        if not p.endswith(".gguf") or base.startswith("mmproj") or "imatrix" in base:
+        if not p.endswith(".gguf") or "mmproj" in base or "imatrix" in base:
             continue
         m = re.match(r"^(.*)-(\d{5})-of-(\d{5})\.gguf$", p)
         groups.setdefault(m.group(1) if m else p[:-5], []).append(f)
@@ -1247,6 +1289,16 @@ def gguf_variants(repo):
     return [v for v in out if not v["mtp"]], [v for v in out if v["mtp"]]
 
 
+def gguf_tiers(repo, v, mtp):
+    """(its header's geometry, how it runs here) of one version on the Hub: a few MB read, once"""
+    key = "gguf:%s:%s" % (repo, ",".join(f["path"] for f in v["files"]))
+    with _glock:
+        g = GEO.get(key)
+    if g is None:
+        g = _geo_put(key, gguf_geometry([(f["path"], f["size"], setup_download.file_url(repo, "main", f["path"])) for f in v["files"]]))
+    return g, tiers_for(g, v["bytes"], 0, False, GGUF_FAMILY.get(g.get("arch"), ""), mtp or None)
+
+
 def gguf_files(repo):
     from concurrent.futures import ThreadPoolExecutor
     variants, mtp = gguf_variants(repo)
@@ -1255,15 +1307,9 @@ def gguf_files(repo):
     pre = pre[:pre.rfind("-") + 1] if "-" in pre else ""
 
     def one(v):
-        row = dict(v, label=os.path.basename(v["stem"])[len(pre):] or v["quant"])
+        row = dict(v, dest=gguf_dest(repo, v), label=os.path.basename(v["stem"])[len(pre):] or v["quant"])
         try:
-            key = "gguf:%s:%s" % (repo, ",".join(f["path"] for f in v["files"]))
-            with _glock:
-                g = GEO.get(key)
-            if g is None:
-                g = _geo_put(key, gguf_geometry([(f["path"], f["size"], setup_download.file_url(repo, "main", f["path"]))
-                                                  for f in v["files"]]))
-            row["tiers"] = tiers_for(g, v["bytes"], 0, False, GGUF_FAMILY.get(g.get("arch"), ""), bool(mtp) or None)
+            g, row["tiers"] = gguf_tiers(repo, v, bool(mtp))
             row["k"], row["E"] = g.get("k"), g.get("E")
         except Exception as e:   # noqa: BLE001
             row["tiers"], row["error"] = None, "header: %s" % e
@@ -1376,6 +1422,11 @@ def start_catalog_download(model_id):
     return job
 
 
+def gguf_dest(repo, v):
+    """the folder a version of a GGUF repository is installed in"""
+    return os.path.join(os.path.realpath(roots()[0]), slug(re.sub(r"-gguf$", "", repo.split("/")[-1], flags=re.I) + "-" + v["quant"]))
+
+
 def start_gguf_download(repo, stem):
     variants, mtp = gguf_variants(repo)
     v = next((x for x in variants if x["stem"] == stem), None)
@@ -1386,9 +1437,8 @@ def start_gguf_download(repo, stem):
     extra = [m for m in mtp if v["quant"] in m["stem"].upper()] or mtp[:1]
     for m in extra[:1]:
         files += m["files"]
-    name = slug(re.sub(r"-gguf$", "", repo.split("/")[-1], flags=re.I) + "-" + v["quant"])
-    root = roots()[0]
-    dest, out = os.path.join(root, "gguf", name), os.path.join(root, name)
+    out = gguf_dest(repo, v)
+    dest = os.path.join(os.path.dirname(out), "gguf", os.path.basename(out))
     job, fresh = download_job("%s %s" % (repo.split("/")[-1], v["quant"]), out, repo=repo)
     if not fresh:
         return job
@@ -1678,6 +1728,8 @@ def get(path, q):
                                   or not p and (setup_here().get("launch") or {}).get("parallel") or 1)}
     if path == "/models/search":
         return 200, {"q": q.get("q", ""), "results": hf_search(q.get("q", ""))}
+    if path == "/models/picks":
+        return (200, {"picks": picks(q["group"])}) if q.get("group") in PICKS else (400, {"error": "no such group"})
     if path == "/models/files":
         if not CAL["from"]:
             installed_rows()

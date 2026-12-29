@@ -9,7 +9,7 @@ COPY . /src
 RUN COLIBRI_HOME=/opt/colibri COLIBRI_NO_LAUNCH=1 sh /src/install.sh && \
     install -m 755 /src/docker/app.sh /usr/local/bin/colibri-app && rm -r /src && \
     useradd -m -u 1000 colibri && install -d -o colibri -g colibri /data
-ENV COLIBRI_HOME=/opt/colibri COLI_SETUP_HOME=/data/home PYTHONUNBUFFERED=1
+ENV COLIBRI_HOME=/opt/colibri COLI_SETUP_HOME=/data/home COLI_SKILLS_DIRS=/data/home/skills PYTHONUNBUFFERED=1
 VOLUME ["/data"]
 EXPOSE 8790
 USER colibri

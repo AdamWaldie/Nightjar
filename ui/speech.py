@@ -1,8 +1,8 @@
-"""Speech to text and translation: two models colibri's engines do not run (CTranslate2), each installed only when
-the user asks, in Settings. Their library goes to <colibri's home>/speech/lib, the models to the Hugging Face cache
-(a copy already there is used as it is).
+"""Speech to text, translation and reading pictures: models colibri's engines do not run, each installed only when the
+user asks, in Settings. The first two (CTranslate2) have their library in <colibri's home>/speech/lib and the models in
+the Hugging Face cache (a copy already there is used as it is); the reader (OCR) is all in <colibri's home>/speech/ocr.
 
-A recording attached to a message, or read by a project's thread, comes back as text (docs.py); a project's threads
+A recording, a picture or a scan attached to a message, or read by a project's thread, comes back as text (docs.py); a project's threads
 get the tool translate_text. Everything runs on this computer, on the CPU, one job at a time."""
 import json
 import os
@@ -18,10 +18,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MODELS = {
     "listen": {"name": "Whisper large-v3", "repo": "Systran/faster-whisper-large-v3", "gb": 3.1, "licence": "MIT",
                "revision": "edaa852ec7e145841d8ffdb056a99866b5f0a478"},
+    "read": {"name": "PP-OCRv6", "gb": .4, "licence": "Apache-2.0"},
     "translate": {"name": "NLLB-200 1.3B", "repo": "JustFrederik/nllb-200-distilled-1.3B-ct2-int8", "gb": 1.4,
                   "licence": "CC BY-NC 4.0", "revision": "30c36268408177b0fce2bfcfa205d877accd327d"},
 }
 TEXT_MAX = 20000
+READ_PAGES = 100          # of one scan
 LANGUAGES = {
     "ar": "arb_Arab", "bg": "bul_Cyrl", "bn": "ben_Beng", "cs": "ces_Latn", "da": "dan_Latn", "de": "deu_Latn",
     "el": "ell_Grek", "en": "eng_Latn", "es": "spa_Latn", "et": "est_Latn", "fa": "pes_Arab", "fi": "fin_Latn",
@@ -40,17 +42,23 @@ def home(*parts):
     return os.path.join(brand.home(), "speech", *parts)
 
 
-def wanted():
-    with open(os.path.join(HERE, "speech-requirements.txt"), encoding="utf-8") as f:
+def lib(kind):
+    return home("ocr" if kind == "read" else "lib")
+
+
+def wanted(kind="listen"):
+    with open(os.path.join(HERE, "ocr-requirements.txt" if kind == "read" else "speech-requirements.txt"), encoding="utf-8") as f:
         return f.read()
 
 
 def model(kind):
     """the installed model's folder; None too when an update asks for other versions of the library"""
     try:
-        with open(home("lib", "installed.txt"), encoding="utf-8") as f:
-            if f.read() != wanted():
+        with open(os.path.join(lib(kind), "installed.txt"), encoding="utf-8") as f:
+            if f.read() != wanted(kind):
                 return None
+        if kind == "read":
+            return lib(kind)
         with open(home(kind + ".json"), encoding="utf-8") as f:
             path = json.load(f)["path"]
         return path if os.path.isfile(os.path.join(path, "model.bin")) else None
@@ -70,15 +78,15 @@ def quiet():
 def work(job, timeout=4 * 3600):
     env = {k: v for k, v in os.environ.items() if k not in ("COLI_API_KEY", "COLI_UI_PASSWORD")}
     try:
-        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "speech_worker.py"), home("lib")],
+        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "speech_worker.py"), lib(job["do"])],
                            input=json.dumps(job).encode(), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                            timeout=timeout, env=env, **quiet())
     except subprocess.TimeoutExpired:
-        raise ValueError("the speech model took too long")
+        raise ValueError("the model took too long")
     try:
         out = json.loads(r.stdout.decode("utf-8", "replace").strip().splitlines()[-1])
     except (ValueError, IndexError):
-        raise ValueError("the speech model stopped: " + r.stderr.decode("utf-8", "replace").strip()[-400:])
+        raise ValueError("the model stopped: " + r.stderr.decode("utf-8", "replace").strip()[-400:])
     if out.get("error"):
         raise ValueError(out["error"])
     return out
@@ -94,19 +102,22 @@ def install(kind):
 
     def go():
         try:
-            mark, have = home("lib", "installed.txt"), None
+            mark, have = os.path.join(lib(kind), "installed.txt"), None
             if os.path.isfile(mark):
                 with open(mark, encoding="utf-8") as f:
                     have = f.read()
-            if have != wanted():
+            if have != wanted(kind):
                 r = subprocess.run([sys.executable, "-I", "-m", "pip", "install", "--no-input", "--no-deps", "--upgrade",
-                                    "--only-binary=:all:", "--target", home("lib"), "-r", os.path.join(HERE, "speech-requirements.txt")],
+                                    "--only-binary=:all:", "--target", lib(kind), "-r",
+                                    os.path.join(HERE, "ocr-requirements.txt" if kind == "read" else "speech-requirements.txt")],
                                    stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                    timeout=3600, **quiet())
                 if r.returncode:
                     raise ValueError(r.stdout.decode("utf-8", "replace").strip()[-400:])
                 with open(mark, "w", encoding="utf-8") as f:
-                    f.write(wanted())
+                    f.write(wanted(kind))
+            if kind == "read":
+                return
             path = work({"do": "fetch", "repo": MODELS[kind]["repo"], "revision": MODELS[kind]["revision"]})["path"]
             with open(home(kind + ".json"), "w", encoding="utf-8") as f:
                 json.dump({"path": path}, f)
@@ -119,19 +130,31 @@ def install(kind):
     return status()
 
 
-def transcribe(name, data):
-    """a recording's text, a line for each sentence with its time"""
-    path = model("listen")
-    if not path:
-        raise ValueError("speech to text is not installed: Settings, Speech and translation")
+def on_file(name, data, job):
+    """a job on a copy of the file, removed after it"""
     fd, tmp = tempfile.mkstemp(suffix=os.path.splitext(name)[1])
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(data)
         with _one:
-            r = work({"do": "listen", "model": path, "file": tmp})
+            return work(dict(job, file=tmp))
     finally:
         os.remove(tmp)
+
+
+def read(name, data, pages=None):
+    """{page number: its text} of a picture or of a PDF's pages, by OCR; `pages`: only these"""
+    if not model("read"):
+        raise ValueError("reading pictures is not installed: Settings, Voice, pictures and translation")
+    return {int(k): v for k, v in on_file(name, data, {"do": "read", "pages": pages, "most": READ_PAGES})["pages"].items()}
+
+
+def transcribe(name, data):
+    """a recording's text, a line for each sentence with its time"""
+    path = model("listen")
+    if not path:
+        raise ValueError("speech to text is not installed: Settings, Voice, pictures and translation")
+    r = on_file(name, data, {"do": "listen", "model": path})
     return {"kind": "audio", "pages": 0, "text": r["text"], "images": [],
             "note": "%d:%02d, %s" % (r["seconds"] // 60, r["seconds"] % 60, r["language"])}
 

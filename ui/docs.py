@@ -1,6 +1,7 @@
 """Documents for the chat (local): the text of a PDF, Word, OpenDocument, PowerPoint, HTML or
-plain-text file, so the model reads it in the message. A PDF page with no text (a scan) comes
-back as a picture, for a model with a vision tower; at most SCAN_PAGES of them."""
+plain-text file, so the model reads it in the message. A picture and a PDF page with no text (a scan)
+are read by OCR (speech.py) where the user installed it; the page also comes back as a picture, for a
+model with a vision tower; at most SCAN_PAGES of them."""
 import base64
 import html.parser
 import io
@@ -13,6 +14,7 @@ import xml.parsers.expat
 
 MAX_BYTES = 80 << 20
 SOUNDS = (".mp3", ".wav", ".m4a", ".ogg", ".opus", ".flac", ".aac", ".wma", ".webm", ".mp4", ".mkv", ".mov")
+PICTURES = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".gif")
 PART_MAX = 64 << 20       # an Office part's text once unpacked, and all of a file's parts together
 ARCHIVE_MAX = 256 << 20
 SCAN_PAGES = 6
@@ -25,45 +27,60 @@ TEXT_EXT = {".txt", ".md", ".markdown", ".csv", ".tsv", ".json", ".jsonl", ".xml
 
 
 def _pdf(data):
+    """its text page by page; a page without any (a scan) is read by OCR when that is installed (speech.py), and is
+    attached as a picture too where PyMuPDF is there to draw it"""
+    import speech
     try:
-        import pymupdf as fitz   # PyMuPDF: text and a page's picture
+        import pymupdf as fitz
     except ImportError:
         try:
             import fitz
         except ImportError:
             fitz = None
+    images = {}
     if fitz is None:
-        from pypdf import PdfReader   # text only
-        reader = PdfReader(io.BytesIO(data))
-        pages = [(p.extract_text() or "") for p in reader.pages]
-        text = "\n\n".join("[Pagina %d]\n%s" % (i + 1, t.strip()) for i, t in enumerate(pages) if t.strip())
-        empty = [i + 1 for i, t in enumerate(pages) if len(t.strip()) < TEXT_MIN]
-        note = ("%d pagine senza testo (scansioni): per leggerle serve PyMuPDF" % len(empty)) if empty else ""
-        return {"kind": "pdf", "pages": len(pages), "text": text, "images": [], "note": note}
-    doc = fitz.open(stream=data, filetype="pdf")
-    parts, images, scans = [], [], []
-    for i, page in enumerate(doc):
-        t = page.get_text("text").strip()
-        if len(t) >= TEXT_MIN:
-            parts.append("[Pagina %d]\n%s" % (i + 1, t))
-            continue
-        scans.append(i + 1)
-        if len(images) < SCAN_PAGES:
-            r = page.rect
+        texts = [t.strip() for t in _reader().pdf_text(data)]
+    else:
+        doc = fitz.open(stream=data, filetype="pdf")
+        texts = [page.get_text("text").strip() for page in doc]
+        for i in [i for i, t in enumerate(texts) if len(t) < TEXT_MIN][:SCAN_PAGES]:
+            r = doc[i].rect
             zoom = SCAN_SIDE / max(r.width, r.height, 1)
-            pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
-            jpg = pix.tobytes("jpeg", jpg_quality=85)
-            images.append("data:image/jpeg;base64," + base64.b64encode(jpg).decode())
-            parts.append("[Pagina %d: una scansione, allegata come immagine n. %d]" % (i + 1, len(images)))
-        else:
-            parts.append("[Pagina %d: una scansione, non allegata (oltre le %d immagini)]" % (i + 1, SCAN_PAGES))
-    n = doc.page_count
-    doc.close()
+            jpg = doc[i].get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False).tobytes("jpeg", jpg_quality=85)
+            images[i + 1] = "data:image/jpeg;base64," + base64.b64encode(jpg).decode()
+        doc.close()
+    scans = [i + 1 for i, t in enumerate(texts) if len(t) < TEXT_MIN]
+    seen, failed = {}, ""
+    if scans and speech.model("read"):
+        try:
+            seen = speech.read("scan.pdf", data, scans)
+        except ValueError as e:         # the pages with text are still worth having
+            failed = ": " + str(e)
+    parts = []
+    for i, t in enumerate(texts, 1):
+        if i not in scans:
+            parts.append("[Pagina %d]\n%s" % (i, t))
+        elif seen.get(i):
+            parts.append("[Pagina %d, letta da una scansione]\n%s" % (i, seen[i]))
+        elif i in images:
+            parts.append("[Pagina %d: una scansione, allegata come immagine n. %d]" % (i, list(images).index(i) + 1))
+        elif t:
+            parts.append("[Pagina %d]\n%s" % (i, t))
+    left = [i for i in scans if not seen.get(i)]
     note = ""
     if scans:
-        note = "%d %s senza testo (scansioni): %d %s come immagini" % (
-            len(scans), "pagina" if len(scans) == 1 else "pagine", len(images), "allegata" if len(images) == 1 else "allegate")
-    return {"kind": "pdf", "pages": n, "text": "\n\n".join(parts), "images": images, "note": note}
+        note = "%d pagine senza testo (scansioni): %d lette, %d allegate come immagini%s" % (
+            len(scans), len(scans) - len(left), len(images), failed)
+    if left and not parts:
+        raise ValueError("e una scansione: per leggerla installa la lettura delle immagini, in Impostazioni" + failed)
+    return {"kind": "pdf", "pages": len(texts), "text": "\n\n".join(parts), "images": list(images.values()), "note": note}
+
+
+def _picture(name, data):
+    import speech
+    pages = {k: v for k, v in speech.read(name, data).items() if v.strip()}
+    text = next(iter(pages.values())) if len(pages) == 1 else "\n\n".join("[Pagina %d]\n%s" % p for p in pages.items())
+    return {"kind": "image", "pages": 0, "text": text or "(no text in this picture)", "images": [], "note": ""}
 
 
 def _local(tag):
@@ -198,14 +215,18 @@ def _decode(data):
     return data.decode("utf-8", "replace")
 
 
-def _gateway(name, data):
-    """what the gateway's reader (documents.py, one folder up installed, in c/ in a checkout) knows and this one does not"""
+def _reader():
+    """the gateway's reader: documents.py, one folder up installed, in c/ in a checkout"""
     up = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     folder = up if os.path.isfile(os.path.join(up, "documents.py")) else os.path.join(up, "c")
     if folder not in sys.path:
         sys.path.append(folder)
     import documents
-    text, _ = documents.extract(name, "", data)
+    return documents
+
+
+def _gateway(name, data):
+    text, _ = _reader().extract(name, "", data)
     return {"kind": os.path.splitext(name.lower())[1][1:], "pages": 0, "text": text, "images": [], "note": ""}
 
 
@@ -228,6 +249,8 @@ def extract(name, data):
         p.feed(_decode(data))
         text = re.sub(r"\n\s*\n+", "\n\n", "".join(p.out)).strip()
         out = {"kind": "html", "pages": 0, "text": text, "images": [], "note": ""}
+    elif ext in PICTURES:
+        out = _picture(name, data)
     elif ext in SOUNDS:
         import speech
         out = speech.transcribe(name, data)
