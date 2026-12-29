@@ -14,13 +14,14 @@ every turn while it is on. Only SKILL.md is read: a skill's scripts and other fi
 need an agent that can run them.
 
 Folders searched, first wins on a name: COLI_SKILLS_DIRS (os.pathsep-separated),
-then ~/.claude/skills, ~/.codex/skills, ~/.agents/skills. Standard library only.
+then ~/.claude/skills, ~/.codex/skills, ~/.agents/skills, then the skills of an imported
+pack (ui/pack.py), then the ones that come with colibri (skills.d). Standard library only.
 """
 import os
 import re
 
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
-MAX_SKILL_BYTES = 64 * 1024          # one SKILL.md
+MAX_SKILL_BYTES = 128 * 1024         # one SKILL.md
 MAX_TOTAL_BYTES = 192 * 1024         # every skill a request turns on, together
 MAX_SKILLS = 200                     # listed
 
@@ -35,7 +36,17 @@ def skill_dirs(env=None, home=None):
     home = home or os.path.expanduser("~")
     extra = [p for p in (env.get("COLI_SKILLS_DIRS") or "").split(os.pathsep) if p.strip()]
     return extra + [os.path.join(home, ".claude", "skills"), os.path.join(home, ".codex", "skills"),
-                    os.path.join(home, ".agents", "skills")]
+                    os.path.join(home, ".agents", "skills")] + pack_dirs() + [
+                        os.path.join(os.path.dirname(os.path.abspath(__file__)), "skills.d")]
+
+
+def pack_dirs():
+    """the skills of an imported pack, where this tree has colibri's setup modules (the slim image has none)"""
+    try:
+        from setup_flow import setup_home
+    except ImportError:
+        return []
+    return [os.path.join(setup_home(), "pack", "skills")]
 
 
 def parse(text):

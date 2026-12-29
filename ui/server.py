@@ -13,6 +13,10 @@ the Responses API over the gateway's chat API, for agents that speak only that).
 /models/ is the Models page (ui/models.py): in this process when the gateway is on
 this machine, else a models service on the engine's machine (--models-backend);
 with neither it answers 404 and the page says the feature is not available.
+/projects/ is the coordinator and its worker threads (ui/projects.py): they change files and run
+commands, so they answer only a caller on this machine or one that gave the password.
+/brand and /pack are the name, the logo and the skills of an imported pack (ui/pack.py).
+COLI_UI_PASSWORD puts a login in front of everything here, for a server reached over a network.
 /app/ is what `colibri launch` does, for the page (ui/app.py): a model chosen, set up,
 served and shared on this machine, without a terminal (the desktop app's screens). It
 answers only this page on this machine, and only when the gateway is on this machine.
@@ -24,15 +28,19 @@ import argparse, hmac, ipaddress, json, os, secrets, sys, threading, time, urlli
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import agents, docs, responses_shim, web   # noqa: E402
+import agents, docs, pack, projects, responses_shim, web   # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROXIED = ("/v1/", "/health", "/profile", "/experts", "/power")
 MODELS = "/models/"   # the Models page: what fits this machine, search, download and switch models
+PROJECTS = "/projects/"   # the coordinator and its threads (ui/projects.py)
 APP = "/app/"         # the launch, the access and the apps, as `colibri launch` and `colibri connect` do them
 HOP = {"connection", "keep-alive", "transfer-encoding", "te", "trailer", "upgrade", "proxy-authorization", "proxy-authenticate", "host", "content-length"}
 LOOPBACK = ("127.0.0.1", "localhost", "::1")
 SESSION_COOKIE = "coli_ui_session"
+LOGIN_COOKIE = "coli_ui_login"
+LOGIN_S = 12 * 3600
+PASSWORD_MIN = 12
 # what a reverse proxy adds to the requests it relays (#3382)
 PROXY_HEADERS = ("Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "X-Real-IP")
 
@@ -61,6 +69,9 @@ class Handler(BaseHTTPRequestHandler):
     proxy_logged = False     # _caller_local's refusal is logged once
     api_key = ""             # gateway API key (COLI_API_KEY); never sent to the browser (#2063)
     session_token = secrets.token_urlsafe(32)   # per-process HttpOnly cookie token for local dashboard loads
+    password = ""            # COLI_UI_PASSWORD: one password for everyone who may use this server
+    logins = {}              # a login cookie's value -> when it ends
+    failed = {}              # an address -> when its last wrong passwords came
     bench_lock = threading.Lock()   # one speed test at a time: two would measure each other
 
     def _gateway_key(self):
@@ -88,6 +99,9 @@ class Handler(BaseHTTPRequestHandler):
         never grants access to remote peers or cross-site origins."""
         if self.headers.get("Authorization") or self.headers.get("x-api-key"):
             return None
+        if self.password:       # _route let only a logged-in caller, or one with a key of its own, come here
+            key = self._gateway_key() if self._logged_in() else ""
+            return ("Bearer " + key) if key else None
         if not self._caller_local():
             return None
         if host_name(self.headers.get("Host")) not in LOOPBACK:
@@ -122,6 +136,59 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
 
+    def _logged_in(self):
+        token = self._cookie_value(LOGIN_COOKIE)
+        return bool(self.password and token) and self.logins.get(token, 0) > time.time()
+
+    def _login(self):
+        """/login: the password for a cookie. One password, no accounts: whoever has it can do everything here"""
+        peer, now = self.client_address[0], time.time()
+        if self.command != "POST":
+            body = LOGIN_PAGE.encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Frame-Options", "DENY")
+            self.end_headers()
+            return self.wfile.write(body)
+        n = responses_shim.body_length(self)
+        if n is None:
+            return
+        if n > 4096 or not self._same_origin():
+            self.close_connection = True
+            return self._json(403, {"error": "not allowed"})
+        try:
+            b = json.loads(self.rfile.read(n) or b"{}")
+            given = str(b.get("password") or "") if isinstance(b, dict) else ""
+        except ValueError:
+            given = ""
+        tries = [t for t in self.failed.get(peer, []) if t > now - 60]
+        if len(tries) >= 10:
+            return self._json(429, {"error": "Too many attempts. Wait a minute."})
+        if not hmac.compare_digest(given.encode("utf-8", "replace"), self.password.encode("utf-8", "replace")):
+            self.failed[peer] = tries + [now]
+            self.log_error("wrong password")
+            return self._json(401, {"error": "Wrong password."})
+        for old in [t for t, end in list(self.logins.items()) if end < now]:
+            self.logins.pop(old, None)
+        token = secrets.token_urlsafe(32)
+        self.logins[token] = now + LOGIN_S
+        https = (self.headers.get("Origin") or "").startswith("https:")
+        self.send_response(204)
+        self.send_header("Content-Length", "0")
+        self.send_header("Set-Cookie", "%s=%s; HttpOnly; SameSite=Strict; Path=/; Max-Age=%d%s" % (
+            LOGIN_COOKIE, token, LOGIN_S, "; Secure" if https else ""))
+        self.end_headers()
+
+    def _same_origin(self):
+        """a browser's request names the page it comes from: this server's own, by the name it was reached by"""
+        origin = self.headers.get("Origin")
+        try:
+            return origin is None or urllib.parse.urlparse(origin).netloc.lower() == (self.headers.get("Host") or "").strip().lower()
+        except ValueError:
+            return False
+
     def _peer_local(self):
         """the caller is on this machine: its address, which a client cannot choose, and not a header"""
         try:
@@ -154,10 +221,14 @@ class Handler(BaseHTTPRequestHandler):
     def _local_ok(self, post):
         """/agents only for this page: its own Host and Origin (no DNS rebinding, no other site),
         and on a POST a header of its own, which a page elsewhere cannot send without a CORS
-        preflight this server never grants. The caller must also be on this machine: those
+        preflight this server never grants. A login cookie is sent only to the name it was given by,
+        so a logged-in caller needs only the Origin and the POST's header. The caller must also be on this machine: those
         headers are the caller's to write, so once the server listens beyond loopback a remote
         client sends them too (--allow-remote-ui lifts this, for a UI reached through Docker's
         port mapping or a reverse proxy, where the peer is not loopback)"""
+        if self._logged_in():
+            return self._same_origin() and (not post or self.headers.get("X-Colibri-UI") == "1"
+                                            and (self.headers.get("Content-Type") or "").startswith("application/json"))
         if not (self.allow_remote or self._caller_local()):
             self.log_error("page-only route refused for %s: this server answers only a caller on this machine "
                            "(--allow-remote-ui, or COLI_UI_ALLOW_REMOTE=1, lifts it)", self.client_address[0])
@@ -448,6 +519,64 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
 
+    def _projects(self, path):
+        """the projects: they run commands, so never for another machine without the password (--allow-remote-ui
+        alone does not open them)"""
+        post = self.command == "POST"
+        if not (self._local_ok(post) and (self._logged_in() or self._caller_local())):
+            self.close_connection = True
+            return self._json(403, {"error": "projects answer only this machine, or a login (COLI_UI_PASSWORD)"})
+        n = responses_shim.body_length(self)
+        if n is None:
+            return
+        if n > 32 << 20:
+            self.close_connection = True
+            return self._json(413, {"error": "too large"})
+        u = urllib.parse.urlparse(self.path)
+        auth = self.headers.get("Authorization") or ""
+        code, obj = projects.handle(self.command, path, dict(urllib.parse.parse_qsl(u.query)),
+                                    self.rfile.read(n) if n else b"", auth[7:] if auth.startswith("Bearer ") else "")
+        try:
+            return self._json(code, obj)
+        except ConnectionError:      # the page left while it waited for news
+            self.close_connection = True
+
+    def _brand(self, path):
+        """/brand (its name and colours: the login page shows them too), /brand/logo, and a pack's import"""
+        if self.command == "GET":
+            if path == "/brand":
+                return self._json(200, pack.brand())
+            file = pack.logo() if path == "/brand/logo" else None
+            if not file:
+                return self._json(404, {"error": "no logo"})
+            with open(file, "rb") as f:
+                body = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", pack.LOGOS[os.path.splitext(file)[1]])
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            return self.wfile.write(body)
+        n = responses_shim.body_length(self)
+        if n is None:
+            return
+        if (n > pack.ZIP_MAX or not self._local_ok(False) or self.headers.get("X-Colibri-UI") != "1"
+                or not (self._logged_in() or self._caller_local())):
+            self.close_connection = True
+            return self._json(413 if n > pack.ZIP_MAX else 403, {"error": "not allowed, or larger than %d MB" % (pack.ZIP_MAX >> 20)})
+        body = self.rfile.read(n)
+        try:
+            if path == "/pack":
+                return self._json(200, pack.install(body))
+            if path == "/pack/remove":
+                return self._json(200, pack.remove())
+            if path == "/brand":
+                d = json.loads(body)
+                return self._json(200, pack.set_brand(d if isinstance(d, dict) else {}))
+        except (ValueError, OSError) as e:
+            return self._json(400, {"error": str(e)[:400]})
+        return self._json(404, {"error": "no such route"})
+
     def _doc(self):
         """a document's text for the chat (docs.py): only this page, which sends X-Colibri-UI (a
         page elsewhere cannot without a CORS preflight this server never grants)"""
@@ -477,7 +606,25 @@ class Handler(BaseHTTPRequestHandler):
 
     def _route(self):
         path = urllib.parse.urlparse(self.path).path
-        if (path.startswith(PROXIED) or path == "/v1/responses") and not self._api_host_ok():
+        if self.password:
+            if path == "/login":
+                return self._login()
+            open_ = self.command == "GET" and path in ("/brand", "/brand/logo")
+            # a program with the gateway's key: the gateway checks it. Without a key set there, nobody would
+            keyed = path.startswith("/v1/") and self.headers.get("Authorization") and self._gateway_key()
+            if not (open_ or keyed or self._logged_in()):
+                self.close_connection = True
+                if self.command == "GET" and path in ("/", "/index.html"):
+                    self.send_response(303)
+                    self.send_header("Location", "/login")
+                    self.send_header("Content-Length", "0")
+                    return self.end_headers()
+                return self._json(401, {"error": "log in first"})
+            if self._logged_in() and self.command != "GET" and not self._same_origin():
+                return self._origin_refused()
+        elif path == "/login":
+            self.path = path = "/"
+        if (path.startswith(PROXIED) or path == "/v1/responses") and not (self.password or self._api_host_ok()):
             return self._host_refused()
         if ((path.startswith(PROXIED) or path == "/v1/responses") and self.command not in ("GET", "HEAD")
                 and not self._origin_ok()):
@@ -498,6 +645,10 @@ class Handler(BaseHTTPRequestHandler):
             self._models()
         elif path.startswith(APP):
             self._app()
+        elif path.startswith(PROJECTS):
+            self._projects(path)
+        elif path.split("/")[1] in ("brand", "pack"):
+            self._brand(path)
         elif self.command == "GET":
             self._static()
         else:
@@ -509,6 +660,21 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(204)
         self.send_header("Content-Length", "0")
         self.end_headers()
+
+
+LOGIN_PAGE = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Sign in</title><style>:root{color-scheme:light dark}body{font:16px system-ui,sans-serif;display:grid;place-items:center;
+min-height:100vh;margin:0}form{display:grid;gap:14px;width:min(320px,86vw)}img{max-height:64px;max-width:100%;justify-self:start}
+h1{font-size:22px;margin:0}input,button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #8888}
+button{background:var(--a,#283583);color:#fff;border:0;cursor:pointer}p{margin:0;min-height:1.4em}</style>
+<form><img id="l" alt="" hidden><h1 id="n">Sign in</h1><label for="p">Password</label>
+<input id="p" type="password" autocomplete="current-password" autofocus required><button>Sign in</button><p id="e" role="alert"></p></form>
+<script>const $=i=>document.getElementById(i);
+fetch('/brand').then(r=>r.json()).then(b=>{$('n').textContent=document.title=b.name;if(b.logo){$('l').src=b.logo;$('l').hidden=false}
+if(b.accent)document.documentElement.style.setProperty('--a',b.accent)});
+document.forms[0].onsubmit=async e=>{e.preventDefault();$('e').textContent='';
+try{const r=await fetch('/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('p').value})});
+if(r.ok)location.href='/';else $('e').textContent=(await r.json()).error}catch(x){$('e').textContent='The server does not answer.'}}</script>"""
 
 
 def _server_moved(base, key):
@@ -646,6 +812,7 @@ def main():
                 if not life.get("switching") and not _alive(life["pid"]):
                     break
                 time.sleep(1)
+            projects.shutdown()
             os._exit(0)
         threading.Thread(target=watch, daemon=True).start()
     web.SEARX = a.searx
@@ -660,7 +827,10 @@ def main():
     Handler.proxied_local = a.proxied_as_local
     Handler.api_key = os.environ.get("COLI_API_KEY") or ""
     Handler.session_token = secrets.token_urlsafe(32)
-    if a.allow_remote_ui and a.host.strip("[]").lower() not in LOOPBACK:
+    Handler.password = os.environ.get("COLI_UI_PASSWORD") or ""
+    if Handler.password and len(Handler.password) < PASSWORD_MIN:
+        ap.error("COLI_UI_PASSWORD: at least %d characters" % PASSWORD_MIN)
+    if a.allow_remote_ui and not Handler.password and a.host.strip("[]").lower() not in LOOPBACK:
         print("WARNING: --allow-remote-ui: any machine that can reach %s:%d can download and switch models and "
               "open agents here, with no key" % (a.host, a.port), file=sys.stderr)
     if not a.models_backend and Handler.backend.hostname in ("127.0.0.1", "localhost", "::1"):
@@ -678,6 +848,16 @@ def main():
                 Handler.api_key = app.configured_key()
         except Exception as e:   # noqa: BLE001 - a tree without colibri's launch modules: no launch control
             print("colibri UI: no launch control (%s: %s)" % (type(e).__name__, e), file=sys.stderr)
+    try:
+        if os.environ.get("COLI_PACK"):
+            done = pack.from_env(os.environ["COLI_PACK"])
+            if done:
+                print("colibri UI: the pack is in, %d skills" % len(done["skills"]), flush=True)
+    except (OSError, ValueError) as e:
+        print("colibri UI: COLI_PACK: %s" % e, file=sys.stderr)
+    projects.start(os.path.join(pack.home(), "projects"),
+                   lambda: (Handler.backend, Handler._gateway_key(Handler)), Handler.models)
+
     class UIServer(ThreadingHTTPServer):
         request_queue_size = 64
     srv = UIServer((a.host, a.port), Handler)
@@ -687,6 +867,8 @@ def main():
         srv.serve_forever()
     except KeyboardInterrupt:
         pass
+    finally:
+        projects.shutdown()
 
 
 if __name__ == "__main__":

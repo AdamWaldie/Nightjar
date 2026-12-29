@@ -1439,10 +1439,11 @@ def wait_up(proc, log, job, limit_s=1800):
 _switching = threading.Lock()
 
 
-def switch_model(path, force=False, tier=None):
+def switch_model(path, force=False, tier=None, slots=None):
     """Restart the gateway on another model of this disk, the way it was started (its command,
     folder and environment) with --model changed; `tier` ram or gpu also turns the GPU off or
-    on. A model that does not start brings the previous one back."""
+    on, `slots` sets how many answers are written at once (as many as the family can). A model
+    that does not start brings the previous one back."""
     path = os.path.realpath(path)
     if not os.path.isdir(path):
         raise ValueError("cartella del modello non valida")
@@ -1497,6 +1498,9 @@ def switch_model(path, force=False, tier=None):
                 argv = [sys.executable, COLI, "serve", "--model", path,
                         "--host", CFG.host, "--port", str(CFG.port)]
                 cwd, env = COLI_DIR, dict(os.environ)
+            asked = slots or _argval(argv, "--kv-slots")
+            if asked:
+                argv = _without(argv, ("--kv-slots",)) + ["--kv-slots", str(max(1, min(int(asked), d.limits.max_kv_slots)))]
             if tier == "ram":
                 argv = _without(argv, ("--gpu", "--vram")) + ["--gpu", "none"]
                 env["COLI_VULKAN"] = "0"
@@ -1565,6 +1569,20 @@ def get(path, q):
                      "best": best_per_tier(rows + [r for r in inst if r.get("tiers")]),
                      "in_use": gateway_model_dir(), "in_use_tier": gateway_tier(), "roots": roots(),
                      "can_switch": LINUX or DARWIN, "gguf_arches": sorted(gguf_arches())}
+    if path == "/models/local":       # what the page's model menu lists: quick, no estimates
+        rows = []
+        for r in installed():
+            try:
+                fam, _, kind = family_of(r["path"])
+            except Exception:   # noqa: BLE001 - a folder colibri cannot serve
+                continue
+            if kind == "text" and r["complete"]:
+                import family_registry
+                rows.append({"path": r["path"], "name": r["name"],
+                             "max_slots": family_registry.family_by_id(fam).limits.max_kv_slots})
+        p = gateway_proc() or {}
+        return 200, {"models": rows, "in_use": gateway_model_dir(), "can_switch": LINUX or DARWIN,
+                     "slots": int(_argval(p.get("argv") or [], "--kv-slots") or 1)}
     if path == "/models/search":
         return 200, {"q": q.get("q", ""), "results": hf_search(q.get("q", ""))}
     if path == "/models/files":
@@ -1586,7 +1604,8 @@ def post(path, b):
     if path == "/models/download":
         return 200, job_view(start_catalog_download(b["id"]) if b.get("id") else start_gguf_download(b["repo"], b["stem"]))
     if path == "/models/use":
-        return 200, job_view(switch_model(b["path"], bool(b.get("force")), b.get("tier")))
+        return 200, job_view(switch_model(b["path"], bool(b.get("force")), b.get("tier"),
+                                               int(b["slots"]) if b.get("slots") else None))
     m = re.fullmatch(r"/models/jobs/([0-9a-f]+)/cancel", path)
     if m and m.group(1) in JOBS:
         JOBS[m.group(1)]["cancel"] = True
