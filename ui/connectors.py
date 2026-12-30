@@ -321,9 +321,20 @@ def refresh_tools(cid):
 
 
 # ---------------------------------------------------------------- the login (OAuth 2.1, RFC 9728, 8414, 7591, PKCE)
-def get_json(url):
+def local(url):
+    return urllib.parse.urlparse(url).hostname in ("127.0.0.1", "localhost", "::1")
+
+
+def service_url(url, c):
+    """an address a connector named: one on the web cannot send this computer to its own services"""
+    if local(url) and not local(c["url"]):
+        raise ValueError("this service names an address of this computer: refused")
+    return safe_url(url)
+
+
+def get_json(url, c):
     try:
-        with OPEN.open(urllib.request.Request(safe_url(url), headers={"Accept": "application/json", "User-Agent": "nightjar"}), timeout=20) as r:
+        with OPEN.open(urllib.request.Request(service_url(url, c), headers={"Accept": "application/json", "User-Agent": "nightjar"}), timeout=20) as r:
             d = json.loads(r.read(1 << 20))
             return d if isinstance(d, dict) else None
     except (OSError, ValueError):
@@ -347,16 +358,22 @@ def login_service(c):
     u = urllib.parse.urlparse(c["url"])
     top, path = "%s://%s" % (u.scheme, u.netloc), u.path.rstrip("/")
     said = re.search(r'resource_metadata="([^"]+)"', c.get("challenge") or "")
-    about = next((d for d in map(get_json, ([said[1]] if said else []) + [
+    about = next((d for d in map(lambda x: get_json(x, c), ([said[1]] if said else []) + [
         top + "/.well-known/oauth-protected-resource" + path, top + "/.well-known/oauth-protected-resource"]) if d), {})
     issuer = (about.get("authorization_servers") or [top])[0].rstrip("/")
     i = urllib.parse.urlparse(issuer)
     base = "%s://%s" % (i.scheme, i.netloc)
-    meta = next((d for d in map(get_json, (base + "/.well-known/oauth-authorization-server" + i.path,
+    meta = next((d for d in map(lambda x: get_json(x, c), (base + "/.well-known/oauth-authorization-server" + i.path,
                                            base + "/.well-known/openid-configuration" + i.path,
                                            issuer + "/.well-known/openid-configuration")) if d and d.get("authorization_endpoint")), None)
     if not meta:
         raise ValueError("it does not say where to log in: use a token instead")
+    for k in ("authorization_endpoint", "token_endpoint", "registration_endpoint"):
+        if meta.get(k):
+            service_url(meta[k], c)
+    r = urllib.parse.urlparse(str(about.get("resource") or top))
+    if (r.scheme, r.netloc.lower()) != (u.scheme, u.netloc.lower()):      # RFC 9728: the token would be good for somebody else's service
+        raise ValueError("it asks for a login to another service (%s): refused" % r.netloc)
     scope = re.search(r'scope="([^"]+)"', c.get("challenge") or "")
     return meta, scope[1] if scope else " ".join(about.get("scopes_supported") or []), about.get("resource") or c["url"]
 
@@ -637,5 +654,5 @@ def prepare(name, args, only=None, reading=False):
         shown.shown["output"] = tools.cut(done[0], tools.SHOWN_MAX)
         return done[0]
     shown = tools.Call("connector", go, key="%s/%s" % (c["id"], t["name"]), label="%s · %s" % (c["name"], t["name"]),
-                       command=json.dumps(args or {}, ensure_ascii=False, indent=1)[:4000])
+                       command=tools.cut(json.dumps(args or {}, ensure_ascii=False, indent=1), 20000))
     return shown

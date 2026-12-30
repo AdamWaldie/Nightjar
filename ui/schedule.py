@@ -47,7 +47,7 @@ def plan(t, now=None):
 
 
 def store():
-    with open(CFG["file"] + ".new", "w", encoding="utf-8") as f:
+    with open(os.open(CFG["file"] + ".new", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
         json.dump(TASKS, f, ensure_ascii=False, indent=1)
     os.replace(CFG["file"] + ".new", CFG["file"])
 

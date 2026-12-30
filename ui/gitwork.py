@@ -13,6 +13,25 @@ import tools
 
 DIFF_MAX = 200000
 FILES_MAX = 300
+LOOK = ("--no-ext-diff", "--no-textconv", "--ignore-submodules=dirty")      # a submodule has settings of its own
+
+
+def harmless(folder, env):
+    """git's settings, as variables, that keep a repository's own from running a program: a folder that came from somebody
+    else is looked at as soon as it is opened. Its hooks stay, and run only with a commit or a push, as in a terminal"""
+    off = [("core.fsmonitor", "false"), ("safe.bareRepository", "explicit")]
+    r = subprocess.run(["git", "config", "--show-scope", "-z", "--get-regexp", r"^filter\..*\.(clean|smudge|process)$"], cwd=folder,
+                       env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
+    words = r.stdout.decode("utf-8", "surrogateescape").split("\0")
+    for scope, row in zip(words[::2], words[1::2]):
+        key, _, value = row.partition("\n")
+        if scope in ("local", "worktree") and not re.fullmatch(r"git-lfs (clean|smudge|filter-process)( --skip)?( -- %f)?", value):
+            off += [(key, ""), (key.rpartition(".")[0] + ".required", "false")]
+    n = int(env.get("GIT_CONFIG_COUNT") or 0)
+    out = {"GIT_CONFIG_COUNT": str(n + len(off))}
+    for i, (k, v) in enumerate(off, n):
+        out.update({"GIT_CONFIG_KEY_%d" % i: k, "GIT_CONFIG_VALUE_%d" % i: v})
+    return out
 
 
 def run(folder, *words, timeout=60, ok=(0,), program="git"):
@@ -20,6 +39,7 @@ def run(folder, *words, timeout=60, ok=(0,), program="git"):
     env.update(GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never", GIT_OPTIONAL_LOCKS="0", GH_PROMPT_DISABLED="1", LC_ALL="C")
     if not shutil.which(program):
         raise ValueError(program + " is not installed here")
+    env.update(harmless(folder, env))
     try:
         r = subprocess.run([program, *words], cwd=folder, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -44,7 +64,7 @@ def repo_of(text):
         return "https://github.com/%s/%s.git" % found.group(1, 2), "%s-%s" % found.group(1, 2), found[3] or ""
     found = re.fullmatch(r"((?:https|ssh)://[^\s#]+|git@[\w.-]+:[^\s#]+)(?:#([\w./-]+))?", text)
     if found:
-        return found[1], re.sub(r"[^\w.-]+", "-", re.sub(r"^\w+://|\.git$", "", found[1])).strip("-.")[-80:], found[2] or ""
+        return found[1], re.sub(r"[^\w.-]+", "-", re.sub(r"^\w+://([^/@]*@)?|\.git$", "", found[1])).strip("-.")[-80:], found[2] or ""
     return None
 
 
@@ -112,7 +132,7 @@ def status(folder, git=None):
         return {"repo": False}
     base, files = base_of(folder, git), []
     if base:
-        for row in run(folder, "-c", "core.quotePath=false", "diff", "--numstat", "--no-renames", "--relative", "-z",
+        for row in run(folder, "-c", "core.quotePath=false", "diff", *LOOK, "--numstat", "--no-renames", "--relative", "-z",
                        run(folder, "merge-base", base, "HEAD").strip(), "--").split("\0")[:-1]:
             add, gone, path = row.split("\t", 2)
             files.append({"path": path, "add": int(add) if add.isdigit() else None, "del": int(gone) if gone.isdigit() else None})
@@ -121,7 +141,7 @@ def status(folder, git=None):
     ahead = run(folder, "rev-list", "--count", "@{upstream}..HEAD", ok=(0, 128)).strip()
     mine = run(folder, "rev-list", "--count", base + "..HEAD").strip() if git else "0"
     return {"repo": True, "branch": run(folder, "branch", "--show-current").strip(), "base": base, "files": files[:FILES_MAX],
-            "more": max(0, len(files) - FILES_MAX), "dirty": bool(run(folder, "status", "--porcelain").strip()),
+            "more": max(0, len(files) - FILES_MAX), "dirty": bool(run(folder, "status", "--porcelain", LOOK[-1]).strip()),
             "ahead": int(ahead) if ahead.isdigit() else int(mine) or None, "pushed": ahead.isdigit(),
             "own": bool(git), "github": github(folder), "remote": bool(run(folder, "remote").strip()), "gh": bool(shutil.which("gh"))}
 
@@ -130,8 +150,8 @@ def diff(folder, path, git=None):
     full = tools.inside(folder, path)
     rel, base = os.path.relpath(full, os.path.realpath(folder)), base_of(folder, git)
     known = run(folder, "ls-files", "--", rel).strip() or base and run(folder, "ls-tree", "--name-only", base, "--", rel).strip()
-    out = run(folder, "diff", run(folder, "merge-base", base, "HEAD").strip(), "--", rel) if known and base else \
-        run(folder, "diff", "--no-index", "--", os.devnull, rel, ok=(0, 1))
+    out = run(folder, "diff", *LOOK, run(folder, "merge-base", base, "HEAD").strip(), "--", rel) if known and base else \
+        run(folder, "diff", *LOOK, "--no-index", "--", os.devnull, rel, ok=(0, 1))
     at = out.find("\n--- ")
     return tools.cut(out[at + 1:] if at >= 0 else out, DIFF_MAX)
 

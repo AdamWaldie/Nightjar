@@ -2263,6 +2263,9 @@ Object.assign(I18N["ru"],{"Test di velocità":"Тест скорости","Misur
   ["Commenta", "Comment", "Commenter", "Kommentieren", "Comentar", "Komentari", "评论", "評論", "Комментировать"],
   ["Commenta questo file: clicca una riga per commentare quella", "Comment on this file: click a line to comment on that one", "Commenter ce fichier : cliquez sur une ligne pour la commenter", "Diese Datei kommentieren: eine Zeile anklicken, um diese zu kommentieren", "Comentar este arquivo: clique em uma linha para comentá-la", "Komentari berkas ini: klik satu baris untuk mengomentarinya", "评论此文件：点击某一行可评论该行", "評論此檔案：點擊某一行可評論該行", "Комментировать файл: щёлкните строку, чтобы прокомментировать её"],
   ["Esci", "Sign out", "Se déconnecter", "Abmelden", "Sair", "Keluar", "退出登录", "登出", "Выйти"],
+  ["Apre la pagina", "Opens the page", "Ouvre la page", "Öffnet die Seite", "Abre a página", "Membuka halaman", "打开网页", "開啟網頁", "Открывает страницу"],
+  ["Sempre questo sito", "Always allow this site", "Toujours autoriser ce site", "Diese Website immer erlauben", "Sempre permitir este site", "Selalu izinkan situs ini", "始终允许此网站", "一律允許此網站", "Всегда разрешать этот сайт"],
+  ["Il modello vuole aprire un indirizzo che non viene da te né da una ricerca. Consenti?", "The model wants to open an address that came neither from you nor from a search. Allow it?", "Le modèle veut ouvrir une adresse qui ne vient ni de vous ni d'une recherche. Autoriser ?", "Das Modell möchte eine Adresse öffnen, die weder von Ihnen noch aus einer Suche stammt. Erlauben?", "O modelo quer abrir um endereço que não veio de você nem de uma pesquisa. Permitir?", "Model ingin membuka alamat yang bukan dari Anda maupun dari pencarian. Izinkan?", "模型想打开一个既非您提供也非搜索得到的网址。允许吗？", "模型想開啟一個既非您提供也非搜尋得到的網址。允許嗎？", "Модель хочет открыть адрес, который не пришёл ни от вас, ни из поиска. Разрешить?"],
   ["Scarica un modello", "Get a model", "Télécharger un modèle", "Modell herunterladen", "Baixar um modelo", "Unduh model", "下载模型", "下載模型", "Скачать модель"],
   ["Scarica altri modelli", "Get more models", "Télécharger d'autres modèles", "Weitere Modelle holen", "Baixar mais modelos", "Unduh model lain", "下载更多模型", "下載更多模型", "Скачать другие модели"],
   ["Sicurezza", "Security", "Sécurité", "Sicherheit", "Segurança", "Keamanan", "安全", "安全", "Безопасность"],
@@ -2966,7 +2969,13 @@ const langLine=()=>{const c=answerLang();return `The user's language is ${langNa
 const langTail=()=>ST.answer?`(Answer in ${langName(ST.answer,'en')}.)`:'';
 const webSystem=()=>`Today is ${new Date().toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}. You have two tools: search (a web search) and open (reads a page). Your memory is old and can be wrong: for people, projects, companies, products, numbers, dates, news or any fact worth checking, call search before answering, with a query you choose. Do not search for greetings, questions about yourself, calculations, creative writing or general explanations. Cite a source by its number in square brackets, for example [1], only if that number is among the results you received; with no results write no numbers. The language of the search results does not change yours.`;
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}};
-async function runWebTool(c,a,signal){let args={};try{args=JSON.parse(c.args||'{}')}catch(e){}
+/* an address the user wrote, or a search or a page brought (projects.py, named); one the model made up is asked for */
+const siteOK=new Set();
+function webNamed(u,conv,msgs){const bare=u.replace(/^https?:\/\//,'').replace(/\/+$/,''),said=[];
+  for(const m of conv.messages){if(m.role==='user')said.push(m.content||'',...(m.docs||[]).map(d=>d.text||''));for(const s of m.sources||[])said.push(s.url)}
+  for(const m of msgs)if(m.role==='tool'&&(m.name==='search'||m.name==='open'))said.push(m.content);
+  return new RegExp('(?<![\\w.@-])'+bare.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'/?(?![\\w/?#&=%~+@:-]|\\.\\w)').test(said.join('\n'))}
+async function runWebTool(c,a,signal,conv,msgs){let args={};try{args=JSON.parse(c.args||'{}')}catch(e){}
   const step={kind:c.name==='open'?'open':'search',q:String(args.query||args.q||''),url:String(args.url||''),state:'run',results:[]};a.steps.push(step);
   const cite=(u,title)=>{let n=a.sources.findIndex(x=>x.url===u)+1;if(!n){a.sources.push({url:u,title:title||u});n=a.sources.length}return n};
   try{if(step.kind==='search'){if(!step.q)throw new Error('empty search');
@@ -2974,6 +2983,7 @@ async function runWebTool(c,a,signal){let args={};try{args=JSON.parse(c.args||'{
       const lines=d.results.map(x=>{const n=cite(x.url,x.title);step.results.push(n);return `[${n}] ${x.title}\n${x.url}${x.date?` (${x.date})`:''}\n${x.snippet}`});
       step.state='ok';return (d.answers&&d.answers.length?`Direct answer: ${d.answers.join(' ')}\n\n`:'')+(lines.length?`Results for "${step.q}":\n\n${lines.join('\n\n')}`:`No results for "${step.q}".`)}
     if(!/^https?:\/\//.test(step.url))throw new Error('invalid link');
+    if(!webNamed(step.url,conv,msgs)&&!siteOK.has(host(step.url))){if(!confirm(tr('Il modello vuole aprire un indirizzo che non viene da te né da una ricerca. Consenti?')+'\n\n'+step.url.slice(0,1500))){step.state='err';step.err=tr('rifiutato');return 'The user refused this.'}siteOK.add(host(step.url))}
     const r=await fetch(url('/web/page?max=4000&url='+encodeURIComponent(step.url)),{headers:H(),signal});const d=await r.json();if(!r.ok)throw new Error(d.error||r.status);
     const n=cite(d.url,d.title);step.results=[n];step.title=d.title;step.state='ok';
     return `[${n}] ${d.title||''}\n${d.url}\n\n${d.text}${d.truncated?'\n[text cut]':''}`}
@@ -3322,7 +3332,7 @@ async function generate(cont,conv=cur){
     /* the round as the model wrote it (so the server's saved state still matches), then the results */
     msgs.push({role:'assistant',content:roundText,...(roundReason.trim()?{reasoning_content:roundReason}:{}),tool_calls:live.map((c,i)=>({id:c.id||`call_${round}_${i}`,type:'function',function:{name:c.name,arguments:c.args||'{}'}}))});
     setPhase('tool','tool',live.some(c=>/connector|^mcp__/.test(c.name))?'Usa uno strumento':'Cerca sul web');if(M.token===t)setAnim('read');
-    for(const [i,c] of live.entries()){const res=round>=rounds?'Search limit reached for this answer: answer now with what you found, citing the sources.':await (/connector|^mcp__/.test(c.name)?runConTool:runWebTool)(c,a,ctl.signal);repaint();msgs.push({role:'tool',tool_call_id:c.id||`call_${round}_${i}`,name:c.name,content:res})}
+    for(const [i,c] of live.entries()){const res=round>=rounds?'Search limit reached for this answer: answer now with what you found, citing the sources.':await (/connector|^mcp__/.test(c.name)?runConTool:runWebTool)(c,a,ctl.signal,conv,msgs);repaint();msgs.push({role:'tool',tool_call_id:c.id||`call_${round}_${i}`,name:c.name,content:res})}
     if(a.content&&!a.content.endsWith('\n'))a.content+='\n\n';
     gotContent=gotReason=false;setPhase('reading','reading','Legge i risultati');repaint()}
     a.finish=finish||'incomplete';
@@ -3399,7 +3409,7 @@ function paintConv(el,c,changed,whole){const box=el===thread?stage:el,down=el===
 const postHTML=r=>`<div class="tpost ${r.text.length>1600?'is-long':''}"><button class="tpost__by" data-open="${esc(r.id)}"><i class="tdot" data-s="${r.state}"></i><span data-noi18n>${esc(r.title)}</span>${r.state==='done'?'':`<small>${esc(tr(STATEW[r.state]))}</small>`}</button><div class="md">${md(r.text,[])}</div>${r.files?.length?`<div class="filechips">${r.files.map(f=>`<button data-file="${esc(f)}"><svg class="ic ic--xs"><use href="#i-file"/></svg>${esc(f)}</button>`).join('')}</div>`:''}${r.text.length>1600?`<button class="tmore" data-all>${tr('Mostra tutto')}</button>`:''}</div>`;
 const reportsHTML=m=>m.reports.map(postHTML).join('');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-all]');if(b)b.closest('.tpost').classList.add('is-all')});
-const STEPW={start_thread:'Avvia il thread',message_thread:'Scrive al thread',read_thread:'Legge il thread',stop_thread:'Ferma il thread',list_threads:'Elenca i thread',resolve_thread:'Chiude il thread',ask_user:'Ti chiede',update_tasks:'Aggiorna i passi',present_plan:'Presenta il piano',save_skill:'Salva la skill',translate_text:'Traduce',read_output:'Controlla il comando',stop_command:'Ferma il comando',remember:'Ricorda',schedule_task:'Programma',
+const STEPW={start_thread:'Avvia il thread',message_thread:'Scrive al thread',read_thread:'Legge il thread',stop_thread:'Ferma il thread',list_threads:'Elenca i thread',resolve_thread:'Chiude il thread',ask_user:'Ti chiede',update_tasks:'Aggiorna i passi',present_plan:'Presenta il piano',save_skill:'Salva la skill',translate_text:'Traduce',read_output:'Controlla il comando',stop_command:'Ferma il comando',remember:'Ricorda',schedule_task:'Programma',open:'Apre la pagina',
   list_files:'Elenca i file',read_file:'Legge il file',search_files:'Cerca nei file',write_file:'Scrive il file',edit_file:'Modifica il file',run_command:'Esegue',use_skill:'Usa la skill',
   find_connector_tool:'Cerca uno strumento',extract_iocs:'Estrae gli indicatori',decode_text:'Decodifica',parse_email:'Analizza la mail',cve_lookup:'Cerca la CVE',file_facts:'Esamina il file'};
 const stepName=s=>esc(STEPW[s.name]?tr(STEPW[s.name]):/^mcp__|^use_connector/.test(s.name)?tr('Usa'):s.name);
@@ -3408,7 +3418,7 @@ const diffHTML=t=>t.split('\n').slice(2).map(l=>`<span class="${l[0]==='+'?'a':l
 function stepBody(s){return (s.plan?`<div class="planmd md">${md(s.plan,[])}</div>`:'')+(s.command&&s.command!=='{}'&&(s.ask||s.output||s.command.includes('\n'))?`<pre>${esc(s.command)}</pre>`:'')+(s.diff?`<pre>${diffHTML(s.diff)}</pre>`:'')+(s.output?`<pre>${esc(s.output)}</pre>`:'')}
 function askHTML(s){if(s.risk==='plan')return `<div class="askrow" data-ask="${esc(s.ask)}"><button class="sbtn sbtn--primary" data-answer="allow">${tr('Approva il piano')}</button><button class="sbtn" data-answer="always">${tr('Approva, modifiche libere')}</button><button class="sbtn" data-answer="deny">${tr('Non ancora')}</button><input class="input" maxlength="2000" placeholder="${esc(tr('Cosa cambiare nel piano'))}" aria-label="${esc(tr('Cosa cambiare nel piano'))}"></div>`;
   if(s.risk==='question')return `<div class="askrow" data-ask="${esc(s.ask)}">${(s.options||[]).map(o=>`<button class="sbtn" data-answer="allow" data-say="${esc(o)}">${esc(o)}</button>`).join('')}<input class="input" maxlength="2000" placeholder="${esc(tr('La tua risposta'))}" aria-label="${esc(tr('La tua risposta'))}"><button class="sbtn sbtn--primary" data-answer="allow">${tr('Rispondi')}</button></div>`;
-  return `<div class="askrow" data-ask="${esc(s.ask)}"><button class="sbtn sbtn--primary" data-answer="allow">${tr('Consenti')}</button>${s.risk==='connector'?`<button class="sbtn" data-answer="always">${tr('Sempre questo strumento')}</button>`:s.risk==='run'?`<button class="sbtn" data-answer="always">${tr('Sempre questo comando')}</button>`:s.risk==='edit'?`<button class="sbtn" data-answer="always">${tr('Sempre le modifiche')}</button>`:''}<button class="sbtn" data-answer="deny">${tr('Rifiuta')}</button><input class="input" maxlength="2000" placeholder="${esc(tr('Perché no, o cosa fare invece'))}" aria-label="${esc(tr('Perché no, o cosa fare invece'))}"></div>`}
+  return `<div class="askrow" data-ask="${esc(s.ask)}"><button class="sbtn sbtn--primary" data-answer="allow">${tr('Consenti')}</button>${s.risk==='connector'?`<button class="sbtn" data-answer="always">${tr('Sempre questo strumento')}</button>`:s.risk==='run'?`<button class="sbtn" data-answer="always">${tr('Sempre questo comando')}</button>`:s.risk==='web'?`<button class="sbtn" data-answer="always">${tr('Sempre questo sito')}</button>`:s.risk==='edit'?`<button class="sbtn" data-answer="always">${tr('Sempre le modifiche')}</button>`:''}<button class="sbtn" data-answer="deny">${tr('Rifiuta')}</button><input class="input" maxlength="2000" placeholder="${esc(tr('Perché no, o cosa fare invece'))}" aria-label="${esc(tr('Perché no, o cosa fare invece'))}"></div>`}
 function toolStep(s){const body=stepBody(s);
   return `<div class="wstep wstep--tool is-${s.state}"><svg class="ic ic--sm"><use href="#${s.name==='run_command'?'i-term':/write|edit/.test(s.name)?'i-edit':/search|cve/.test(s.name)?'i-search':s.name==='use_skill'?'i-spark2':'i-file'}"/></svg><span>${stepName(s)} <b>${esc(s.label||'')}</b></span><small>${s.state==='run'?'<span class="dots"><i></i><i></i><i></i></span>':s.err?esc(s.err==='refused'?tr('rifiutato'):s.err==='stopped'?tr('fermato'):s.err):s.exit!=null?'exit '+s.exit:''}</small>${body?`<details class="wdet" ${s.ask||s.plan?'open':''}><summary>${tr('Dettagli')}</summary>${body}</details>`:''}${s.ask?askHTML(s):''}</div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-answer]');if(!b)return;const row=b.closest('[data-ask]');if(!b.dataset.say&&b.previousElementSibling?.matches('input')&&!b.previousElementSibling.value.trim()){b.previousElementSibling.focus();return}row.querySelectorAll('button').forEach(x=>x.disabled=true);
@@ -3522,7 +3532,7 @@ $('#projDel').onclick=()=>dropProj(projEdit);$('#projArch').onclick=()=>{$('#mPr
 /* ================================================= the name and the tagline (ui/brand.py) */
 async function brand(b){const was=BRAND.name;try{BRAND=b||await jget('/brand')}catch(e){return}
   if(BRAND.name!==was)trTree(document.body,true);
-  if(BRAND.user){$('#signOut').hidden=false;$('#signOut small').textContent=BRAND.user}
+  if(BRAND.user||BRAND.login){$('#signOut').hidden=false;$('#signOut small').textContent=BRAND.user||''}
   document.title=BRAND.name;$('#tagline').textContent=BRAND.tagline;$('#brandName').value=BRAND.name;$('#brandTag').value=BRAND.tagline;
   for(const e of $$('.top__brand,.nav__brand'))e.textContent=BRAND.name}
 const setBrand=async()=>{const r=await fetch(url('/brand'),{method:'POST',headers:MH(),body:JSON.stringify({name:$('#brandName').value,tagline:$('#brandTag').value})});if(!r.ok)throw new Error(await errText(r));return r.json()};
@@ -3612,10 +3622,9 @@ function plugTab(t){$$('#plugTabs button').forEach(b=>b.setAttribute('aria-press
 $('#plugTabs').onclick=e=>{const b=e.target.closest('[data-pane]');if(b)plugTab(b.dataset.pane)};
 
 /* a chat uses them too: the page asks, the server calls */
-let conAlways=new Set();
 async function runConTool(c,a,signal){let args={};try{args=JSON.parse(c.args||'{}')}catch(e){}
   const real=c.name==='use_connector_tool'?String(args.tool||''):c.name,step={kind:'tool',name:c.name,label:c.name==='find_connector_tool'?String(args.query||''):real.replace(/^mcp__/,'').replace('__',' · '),state:'run',command:JSON.stringify(args,null,1)};a.steps.push(step);
-  try{if(c.name!=='find_connector_tool'&&!conAlways.has(real)){if(!confirm(tr('Il modello vuole usare questo strumento. Consenti?')+'\n\n'+step.label+'\n'+step.command.slice(0,1500))){step.state='err';step.err='refused';return 'The user refused this.'}conAlways.add(real)}
+  try{if(c.name!=='find_connector_tool'&&!confirm(tr('Il modello vuole usare questo strumento. Consenti?')+'\n\n'+step.label+'\n'+step.command.slice(0,1500)+(step.command.length>1500?`\n[... ${step.command.length-1500}]`:''))){step.state='err';step.err='refused';return 'The user refused this.'}
     const r=await fetch(url('/projects/connector_call'),{method:'POST',headers:MH(),body:JSON.stringify({name:c.name,args}),signal});const d=await r.json();if(!r.ok)throw new Error(d.error||r.status);step.state='ok';step.output=d.text.slice(0,8000);return d.text}
   catch(e){if(signal.aborted)throw e;step.state='err';step.err=String(e.message||e);return `Error: ${step.err}`}}
 
@@ -3665,7 +3674,7 @@ $('#panelChg').addEventListener('submit',async e=>{e.preventDefault();const p=pr
 let diagramJS='';
 async function diagram(code){try{if(!diagramJS){let d=await pPost('diagram_lib',{});if(!d.js){if(!confirm(tr('Per disegnare i diagrammi scarico Mermaid, una volta sola (2,7 MB). Va bene?')))return;d=await pPost('diagram_lib',{get:true})}diagramJS=d.js}
     openPanel('preview',code);const dark=document.documentElement.dataset.theme!=='light';
-    panelHTML=`<!doctype html><meta charset="utf-8"><body style="margin:16px;font-family:sans-serif;background:${dark?'#1b1b1b;color:#eee':'#fff'}"><pre id="d"></pre><script>${diagramJS.replace(/<\/script/gi,'<\\/script')}<\/script><script>const t=${JSON.stringify(code).replace(/</g,'\\u003c')},d=document.getElementById('d');mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:'${dark?'dark':'default'}'});mermaid.render('g',t).then(r=>{d.innerHTML=r.svg},e=>{d.textContent=String(e.message||e)})<\/script>`;frame.srcdoc=panelHTML}catch(e){say(e.message,6000)}}
+    panelHTML=`<!doctype html><meta charset="utf-8"><body style="margin:16px;font-family:sans-serif;background:${dark?'#1b1b1b;color:#eee':'#fff'}"><pre id="d"></pre><script>${diagramJS.replace(/<\/script/gi,'<\\/script')}<\/script><script>const t=${JSON.stringify(code).replace(/</g,'\\u003c')},d=document.getElementById('d');mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:'${dark?'dark':'default'}'});mermaid.render('g',t).then(r=>{d.innerHTML=r.svg},e=>{d.textContent=String(e.message||e)})<\/script>`;showFrame()}catch(e){say(e.message,6000)}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-diagram]');if(b)diagram(b.closest('.codeblock').querySelector('code').textContent)});
 
 /* ================================================= a project's commands: in the background (jobs.py), or typed with "!" */
@@ -3674,6 +3683,7 @@ const LOOP=/^(localhost|127\.0\.0\.1|\[::1\])$/,liveOn=()=>$('#liveBox').firstCh
 const liveUrl=u=>{if(!u||!LOOP.test(location.hostname))return '';const x=new URL(u);if(location.hostname==='localhost')x.hostname='127.0.0.1';return x.href};
 function renderJobs(p){putHTML($('#jobList'),(p.jobs||[]).map(j=>{const u=liveUrl(j.url);return `<div class="bgjob"><i class="tdot" data-s="run"></i><code data-noi18n title="${esc(j.command)}">${esc(j.command)}</code>${u?`<button class="sbtn" data-live="${esc(u)}">Anteprima</button><a class="sbtn" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Nel browser</a>`:j.url?`<small class="muted" data-noi18n>${esc(j.url)}</small>`:''}<button class="sbtn" data-jobout="${j.id}">Uscita</button><button class="sbtn" data-jobstop="${j.id}">Ferma</button></div>`}).join(''));
   if(liveOn()&&!(p.jobs||[]).some(j=>liveUrl(j.url)===$('#liveBox').dataset.u)){$('#liveBox').innerHTML='';$('#ptabLive').hidden=true;if(panelMode==='live')openPanel('thread')}}
+$('#signOut').onclick=async e=>{if(!BRAND.login)return;e.preventDefault();await fetch('/logout',{method:'POST'}).catch(()=>{});location.href='/login'};
 $('#jobList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const p=projOf(cur),d=b.dataset;
   if(d.live){const box=$('#liveBox');box.dataset.p=p.id;box.dataset.u=d.live;box.innerHTML=`<iframe title="${esc(tr('Anteprima'))}" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups" src="${esc(d.live)}"></iframe>`;return openPanel('live')}
   try{const x=await pPost(d.jobout?'job_output':'job_stop',{id:p.id,job:d.jobout||d.jobstop});if(d.jobout)openPanel('code',x.output||tr('(ancora niente)'))}catch(err){say(err.message,5000)}};
@@ -3719,12 +3729,15 @@ ta.addEventListener('input',slashShow);
 /* ================================================= right panel: page preview, code, live experts */
 let panelMode='preview',panelHTML='';
 const frame=$('#frame');
-function openPanel(mode,html){if(html!=null){panelHTML=html;frame.srcdoc=html;$('#codeView').innerHTML=esc(html).split('\n').map((l,i)=>`<span class="ln">${i+1}</span>${l}`).join('\n')}
+/* /frame (server.py) has no origin and may send nothing anywhere: it says when it is there and gets the page to show */
+const showFrame=()=>{frame.src='/frame'};
+addEventListener('message',e=>{if(e.source===frame.contentWindow&&e.data==='ready')e.source.postMessage(panelHTML,'*')});
+function openPanel(mode,html){if(html!=null){panelHTML=html;showFrame();$('#codeView').innerHTML=esc(html).split('\n').map((l,i)=>`<span class="ln">${i+1}</span>${l}`).join('\n')}
   panelMode=mode;app.dataset.preview='open';$$('.ptab').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.ptab===mode)));requestAnimationFrame(()=>{const t=$('.ptab[aria-selected=true]'),b=t?.parentNode;if(b)b.scrollLeft=t.offsetLeft-b.offsetLeft-20});
   frame.hidden=mode!=='preview';$('#codeView').hidden=mode!=='code';$('#liveBox').hidden=mode!=='live';$('#ptabLive').hidden=!liveOn();$('#panelMap').hidden=mode!=='experts';const pj=projOf(cur);app.dataset.panel=pj&&(mode==='thread'||mode==='context'||mode==='changes')?'project':'';$('#panelThread').hidden=mode!=='thread'||!side;$('#panelList').hidden=mode!=='thread'||!!side;$('#panelCtx').hidden=mode!=='context';$('#panelChg').hidden=mode!=='changes';if(mode==='changes')renderChg();$('#ptabChg').hidden=!pj?.folder;$('#ptabThread').hidden=$('#ptabCtx').hidden=$('#addThread').hidden=!pj;$('#ptabMap').hidden=!!pj;$('#ptabPrev').hidden=!panelHTML;$('#ptabCode').hidden=!panelHTML;
   if(mode==='experts')LM.full();setTimeout(()=>{M.x=M.mode==='idle'?home():clampX(M.x)},260)}
 $$('.ptab').forEach(b=>b.onclick=()=>openPanel(b.dataset.ptab));
-$('#reloadBtn').onclick=()=>{if(panelMode==='live'){const f=$('#liveBox iframe');if(f)f.src=f.src;return}if(panelHTML)frame.srcdoc=panelHTML};
+$('#reloadBtn').onclick=()=>{if(panelMode==='live'){const f=$('#liveBox iframe');if(f)f.src=f.src;return}if(panelHTML)showFrame()};
 $('#fullBtn').onclick=()=>{const c=document.querySelector('.artifact-content');if(c.requestFullscreen)c.requestFullscreen()};
 $('#closePreview').onclick=()=>{side=null;app.dataset.preview='closed';panelMode='preview';setTimeout(()=>{M.x=home()},260)};
 $('#mapBtn').onclick=()=>{if(app.dataset.preview==='open'&&panelMode==='experts'){app.dataset.preview='closed';panelMode='preview'}else openPanel('experts')};

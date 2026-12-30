@@ -76,7 +76,7 @@ who can reach the proxy may use the key.
   a restart of the server stops the turns at work. A project can have a folder: its threads then
   list, read, search, write and edit files in it and run commands (`tools.py`), each asked for first,
   edits allowed, or everything allowed. Commands run with the rights of the user who started the
-  server: they are **not** in a sandbox. `.git`, `.github` and editor folders are always asked for.
+  server: they are **not** in a sandbox. `.git`, `.github`, `.claude` and editor folders are always asked for.
   "Security tools" adds `extract_iocs`, `decode_text`, `parse_email`, `cve_lookup` (NVD, EPSS, CISA KEV)
   and `file_facts` (`soctools.py`). The coordinator and the threads can use different models; the engine
   holds one at a time, so it is restarted between them. It needs a model that calls tools well.
@@ -156,7 +156,8 @@ who can reach the proxy may use the key.
   only the Responses API: `responses_shim.py` translates it to the gateway's chat API.
 - **Web search**: with it on, the model can search and read pages before it answers
   (`web.py`), and decides itself when and what to search; a small model does so more often
-  with reasoning on. Results from a SearXNG instance when `--searx URL` or `COLIBRI_SEARX`
+  with reasoning on. An address that neither you nor a search named is asked for first: it
+  could carry out what the model has read. Results from a SearXNG instance when `--searx URL` or `COLIBRI_SEARX`
   names one, else DuckDuckGo's plain HTML results (no key), its lite page where the first
   answers with its bot check; the pages' readable text only, at public addresses only.
 - **Mascot**: the hummingbird follows the turn (reading, reasoning, writing, done, stopped).

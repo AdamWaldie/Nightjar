@@ -92,6 +92,8 @@ What to know:
 - **The administrator of the server can read everything** in the volumes, connector keys included.
 - **Containers reach the internet** and what the server reaches. If a client's network is reachable from it, limit that
   with a firewall. They share the server's kernel: apply its updates.
+- **On a cloud machine, close the metadata address to the containers**: a command there could ask it for the machine's own
+  identity. `iptables -I DOCKER-USER -d 169.254.169.254 -j DROP`, kept over restarts by your firewall's own means.
 - **Chats of the Chat tab are kept in the browser**, not on the server. Projects and sessions are on the server.
 - There is no sharing of a project between people: use a Git repository.
 

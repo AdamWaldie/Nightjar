@@ -180,6 +180,8 @@ def write(path, text, mode):
 def main(path):
     folder = os.path.dirname(os.path.abspath(path))
     s, people = read(path)
+    if os.name == "posix" and os.stat(path).st_mode & 0o077:
+        print("Other users of this server can read %s, which holds the client secret: chmod 600 it" % path, file=sys.stderr)
     k = keys(os.path.join(folder, "keys.json"), people)
     write(os.path.join(folder, "keys.json"), json.dumps(k, indent=1), 0o600)
     write(os.path.join(folder, "compose.json"), compose(s, people, k, folder), 0o600)

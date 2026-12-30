@@ -24,7 +24,7 @@ answers only this page on this machine, and only when the gateway is on this mac
 Streams (chat in SSE) are passed through chunk by chunk. A confirmed client reset
 or failed response write closes upstream. A client that only closes its request
 write side can still read its response."""
-import argparse, hmac, ipaddress, json, os, secrets, sys, threading, time, urllib.parse
+import argparse, base64, hashlib, hmac, ipaddress, json, os, re, secrets, sys, threading, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -42,6 +42,21 @@ LOGIN_COOKIE = "coli_ui_login"
 LOGIN_S = 12 * 3600
 PASSWORD_MIN = 12
 # what a reverse proxy adds to the requests it relays (#3382)
+BODY_MAX = max(64 << 20, int(os.environ.get("COLI_MAX_BODY") or 0))     # of a request passed on; the gateway has its own, smaller for JSON
+# The page may run only its own scripts, so text of a model that got into it as HTML could not press a button of the
+# user's. connect-src is open: the engine's address can be typed in Settings
+PAGE_CSP = ("default-src 'self'; script-src %s; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: "
+            "https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' http: https:; "
+            "frame-src 'self' http://localhost:* http://127.0.0.1:* https://localhost:* https://127.0.0.1:*; "
+            "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+# /frame shows a page a model wrote: any script, no origin of its own, and nothing it could send to somebody. Libraries
+# come from the usual places; the page's frame-src keeps it from going to another address
+CDN = "https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://cdn.tailwindcss.com"
+FRAME_CSP = ("sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' %s; style-src 'unsafe-inline' %s "
+             "https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com %s; img-src data: blob:; media-src data: blob:; "
+             "frame-ancestors 'self'" % (CDN, CDN, CDN))
+FRAME = ("<!doctype html><script>onmessage=e=>{if(e.source===parent){document.open();document.write(e.data);document.close()}};"
+         "parent.postMessage('ready','*')</script>")
 PROXY_HEADERS = ("Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "X-Real-IP")
 
 
@@ -73,6 +88,7 @@ class Handler(BaseHTTPRequestHandler):
     proxy_key = ""           # COLI_UI_PROXY_KEY: what a proxy that has signed the user in proves itself with (docker/team.py)
     logins = {}              # a login cookie's value -> when it ends
     failed = {}              # an address -> when its last wrong passwords came
+    login_lock = threading.Lock()
     bench_lock = threading.Lock()   # one speed test at a time: two would measure each other
 
     def _gateway_key(self):
@@ -156,7 +172,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
-            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
             self.end_headers()
             return self.wfile.write(body)
         n = responses_shim.body_length(self)
@@ -170,13 +186,19 @@ class Handler(BaseHTTPRequestHandler):
             given = str(b.get("password") or "") if isinstance(b, dict) else ""
         except ValueError:
             given = ""
-        tries = [t for t in self.failed.get(peer, []) if t > now - 60]
-        if len(tries) >= 10:
-            return self._json(429, {"error": "Too many attempts. Wait a minute."})
-        if not hmac.compare_digest(given.encode("utf-8", "replace"), self.password.encode("utf-8", "replace")):
-            self.failed[peer] = tries + [now]
+        with self.login_lock:       # many at once count one by one
+            for old in [a for a, tries in self.failed.items() if tries[-1] < now - 60]:
+                del self.failed[old]
+            tries = [t for t in self.failed.get(peer, []) if t > now - 60]
+            if len(tries) >= 10:
+                return self._json(429, {"error": "Too many attempts. Wait a minute."})
+            good = hmac.compare_digest(given.encode("utf-8", "replace"), self.password.encode("utf-8", "replace"))
+            if not good:
+                self.failed[peer] = tries + [now]
+        if not good:
             self.log_error("wrong password")
             return self._json(401, {"error": "Wrong password."})
+        self.log_message("logged in")
         for old in [t for t, end in list(self.logins.items()) if end < now]:
             self.logins.pop(old, None)
         token = secrets.token_urlsafe(32)
@@ -186,6 +208,15 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.send_header("Set-Cookie", "%s=%s; HttpOnly; SameSite=Strict; Path=/; Max-Age=%d%s" % (
             LOGIN_COOKIE, token, LOGIN_S, "; Secure" if https else ""))
+        self.end_headers()
+
+    def _logout(self):
+        self.logins.pop(self._cookie_value(LOGIN_COOKIE), None)
+        self.log_message("logged out")
+        self.close_connection = True      # a body may be unread
+        self.send_response(204)
+        self.send_header("Content-Length", "0")
+        self.send_header("Set-Cookie", LOGIN_COOKIE + "=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0")
         self.end_headers()
 
     def _same_origin(self):
@@ -310,7 +341,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, agents.detect())
         if path == "/agents/refresh" and post:
             # the page sends '{}': read it, or it becomes the next request line on this connection
-            n = int(self.headers.get("Content-Length") or 0)
+            n = responses_shim.body_length(self)
+            if n is None:
+                return
             if 0 < n <= 4096:
                 self.rfile.read(n)
             else:
@@ -335,20 +368,32 @@ class Handler(BaseHTTPRequestHandler):
         return self._json(404, {"error": "no such route"})
 
     def log_message(self, fmt, *args):
-        sys.stderr.write("[ui] %s - %s\n" % (self.address_string(), fmt % args))
+        line = re.sub(r"(/projects/login\?)\S*", r"\1...", fmt % args)      # the code and the state of a connector's login
+        line = re.sub(r"[\x00-\x1f\x7f-\x9f]", lambda m: "\\x%02x" % ord(m[0]), line)      # a caller does not write to the terminal
+        sys.stderr.write("[ui] %s - %s\n" % (self.address_string(), line))
+
+    def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        super().end_headers()
 
     def _static(self):
         path = urllib.parse.urlparse(self.path).path
-        name = "index.html" if path in ("/", "/index.html") else None
-        if name is None:
+        if path == "/frame":
+            body, policy = FRAME.encode(), FRAME_CSP
+        elif path in ("/", "/index.html"):
+            with open(os.path.join(HERE, "index.html"), "rb") as f:
+                body = f.read().replace(b"\r\n", b"\n")      # as the browser reads it, or the hashes differ
+            policy = PAGE_CSP % " ".join("'sha256-%s'" % base64.b64encode(hashlib.sha256(s).digest()).decode()
+                                         for s in re.findall(rb"<script>(.*?)</script>", body, re.S))
+        else:
             self.send_error(404)
             return
-        with open(os.path.join(HERE, name), "rb") as f:
-            body = f.read()
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Security-Policy", policy)
+        self.send_header("Referrer-Policy", "same-origin")
         self._session_cookie()
         self.end_headers()
         self.wfile.write(body)
@@ -366,9 +411,12 @@ class Handler(BaseHTTPRequestHandler):
         length = responses_shim.body_length(self)
         if length is None:
             return
+        if length > BODY_MAX:
+            self.close_connection = True
+            return self._json(413, {"error": {"message": "too large"}})
         body = self.rfile.read(length) if length else None
         headers = {k: v for k, v in self.headers.items()
-                   if k.lower() not in HOP and k.lower() not in ("origin", "cookie")}
+                   if k.lower() not in HOP and k.lower() not in ("origin", "cookie", "x-nightjar-proxy-key", "x-nightjar-user")}
         if is_gateway:
             auth = self._session_auth_header()
             if auth:
@@ -462,7 +510,9 @@ class Handler(BaseHTTPRequestHandler):
         page ends the test at its next step (the stream's write fails)."""
         # The request's body is read first, whatever the answer: a connection closed with bytes still unread is
         # reset by the system, and the client loses the answer it was reading (macOS CI, ConnectionResetError).
-        n = int(self.headers.get("Content-Length") or 0)
+        n = responses_shim.body_length(self)
+        if n is None:
+            return
         if n > 1 << 20:
             self.close_connection = True
             return self._json(413, {"error": "richiesta troppo grande"})
@@ -511,7 +561,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(403, {"error": "solo dalla pagina di colibri su questa macchina"})
         if self.app is None:
             return self._json(404, {"error": "no launch control on this server (the gateway is on another machine)"})
-        n = int(self.headers.get("Content-Length") or 0)
+        n = responses_shim.body_length(self)
+        if n is None:
+            return
         if n > 65536:
             return self._json(413, {"error": "richiesta troppo grande"})
         u = urllib.parse.urlparse(self.path)
@@ -552,7 +604,8 @@ class Handler(BaseHTTPRequestHandler):
         """/brand (its name: the login page shows it too; a POST changes it), /brand/logo and /speech"""
         if self.command == "GET":
             if path == "/brand":
-                return self._json(200, dict(brand.brand(), **({"user": self.headers.get("X-Nightjar-User") or "?"} if self._by_proxy() else {})))
+                who = {"user": self.headers.get("X-Nightjar-User") or "?"} if self._by_proxy() else {"login": True} if self._logged_in() else {}
+                return self._json(200, dict(brand.brand(), **who))
             if path == "/speech":
                 return self._json(200, speech.status())
             if path != "/brand/logo":
@@ -637,6 +690,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(401, {"error": "log in first"})
             if self._logged_in() and self.command != "GET" and not self._same_origin():
                 return self._origin_refused()
+            if path == "/logout" and self.command == "POST":
+                return self._logout()
         elif path == "/login":
             self.path = path = "/"
         if (path.startswith(PROXIED) or path == "/v1/responses") and not (self.password or self._api_host_ok()):

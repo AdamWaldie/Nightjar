@@ -40,6 +40,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   colours, and the name can be changed in Settings.
 - **For a team.** Everyone signs in with Microsoft Entra ID and has a container of their own, the engine shared
   (`docker/team.py`, `docs/cloud.md`).
+- **Harder to misuse.** A web address the model made up is asked for before it is opened; a repository's own git settings
+  run nothing when its folder is opened; a page a model wrote can send nothing out, and this page runs only its own
+  scripts; a connector can ask for a login to itself only; hidden characters show in what you approve; sign out.
 - **On a server.** `docker/compose.app.yml` runs the page with a password (`COLI_UI_PASSWORD`, `docs/cloud.md`).
 - **The user's language.** The model is told it: the page's, or an answer language chosen in Settings.
 - **Skills and more documents in the chat page.** `/name` turns an Agent Skill on for the conversation, and Excel,

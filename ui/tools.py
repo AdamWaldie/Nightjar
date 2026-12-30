@@ -29,7 +29,8 @@ DIFF_MAX = 20000
 OUT_MAX = 50 << 20       # a command that writes more than this is ended
 SHOWN_MAX = 8000         # of a command's output on the page
 SKIP = {".git", "node_modules", "__pycache__", ".venv", "venv", ".mypy_cache", ".pytest_cache"}
-GUARDED = {".git", ".vscode", ".idea", ".husky", ".github", ".envrc"}
+GUARDED = {".git", ".gitmodules", ".gitconfig", ".vscode", ".idea", ".husky", ".github", ".envrc", ".claude", ".agents", ".cursor",
+           ".devcontainer", ".mcp.json", ".bashrc", ".bash_profile", ".profile", ".zshrc", ".zprofile"}
 SECRETS = ("COLI_API_KEY", "COLI_UI_PASSWORD", "COLI_UI_PROXY_KEY", "HF_TOKEN", "HUGGING_FACE_HUB_TOKEN")
 DOCUMENTS = (".pdf", ".docx", ".odt", ".pptx", ".xlsx", ".ods", ".odp", ".epub", ".rtf")
 
@@ -82,6 +83,11 @@ def cut(text, n):
         return text
     head = n * 2 // 3
     return "%s\n[... %d characters cut ...]\n%s" % (text[:head], len(text) - n, text[len(text) - (n - head):])
+
+
+def plain(text):
+    """what the user is asked about, with the characters that hide or turn around a part of it written out"""
+    return re.sub("[\x00-\x08\x0b-\x1f\x7f-\x9f\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]", lambda m: "<U+%04X>" % ord(m[0]), text)
 
 
 def shell_words():
@@ -139,6 +145,7 @@ def kill(proc):
 class Call:
     def __init__(self, risk, go, key="", **shown):
         self.risk, self.go, self.key, self.shown = risk, go, key, shown
+        shown.update({k: plain(shown[k]) for k in ("command", "diff") if k in shown})
 
 
 def number(args, key, default, low, high):
@@ -313,7 +320,7 @@ def change(args, folder, new, make=None):
             os.unlink(tmp)
             raise
         return "Saved " + rel
-    guarded = any(part.lower().rstrip(". ") in GUARDED for part in rel.split(os.sep))
+    guarded = any(part.lower().partition(":")[0].rstrip(". ") in GUARDED for part in rel.split(os.sep))
     call = Call("guard" if guarded else "edit", go, label=rel, diff=cut(diff, DIFF_MAX), new=before is None)
     return call
 
@@ -369,7 +376,7 @@ def run_command(args, folder):
     if not command:
         raise ValueError("command: empty")
     limit = number(args, "timeout", 120, 1, 600)
-    call = Call("run", None, key=command, label=command.splitlines()[0][:200], command=command)
+    call = Call("run", None, key=command, label=plain(command.splitlines()[0][:200]), command=command)
 
     def start(R):
         import jobs

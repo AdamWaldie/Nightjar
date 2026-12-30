@@ -38,8 +38,10 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 import threading
 import time
+import urllib.parse
 import urllib.request
 import uuid
 
@@ -713,7 +715,7 @@ def new_task(R, i, args, step):
                 mode="ask" if mode_of(p) == "all" else mode_of(p))      # nobody watches it: it asks again
     t = schedule.save(task, dry=True)
     with COND:
-        step.update(risk="task", label="%s · %s %s" % (t["title"], t["every"], (t["next"] or "").replace("T", " ")), command=t["prompt"])
+        step.update(risk="task", label="%s · %s %s" % (t["title"], t["every"], (t["next"] or "").replace("T", " ")), command=tools.plain(t["prompt"]))
     said = ask(R, i, step, lambda: None)
     if said is not True:
         step["err"] = "refused"
@@ -795,9 +797,9 @@ def tell(t, message, key):
     t["notify"] = True
     t.pop("archived", None)
     if t["id"] in RUNS:
-        t.setdefault("queue", []).append({"content": message})
+        t.setdefault("queue", []).append({"content": message, "told": True})
         return touch(t)
-    t["messages"].append({"role": "user", "content": message, "t": now_ms()})
+    t["messages"].append({"role": "user", "content": message, "t": now_ms(), "told": True})
     touch(t, len(t["messages"]) - 1)
     begin(t, key)
 
@@ -841,7 +843,7 @@ def allowed(R, i, step, call):
         return True
     if call.risk == "edit":
         return mode == "edits" or ask(R, i, step, lambda: (R.conv if R.conv.get("mode") else p).update(mode="edits"))
-    if call.risk in ("run", "connector"):
+    if call.risk in ("run", "connector", "web"):
         return call.key in (p.get("allow") or []) or ask(R, i, step, lambda: p.setdefault("allow", []).append(call.key))
     return ask(R, i, step, lambda: None)
 
@@ -868,7 +870,7 @@ def run_tool(R, a, i, x):
         elif x["name"] in OWN_NAMES and c is not p:
             out = own_tool(R, i, x["name"], args, step)
         elif x["name"] in ("search", "open") and (p.get("opts") or {}).get("web"):
-            out = web_tool(x["name"], args, a, step)
+            out = web_tool(R, i, x["name"], args, a, step)
         else:
             changes_ok = may_change(c)
             call = (connectors.prepare(x["name"], args, p.get("connectors"), not changes_ok) if c is not p else None) or tools.prepare(
@@ -910,7 +912,22 @@ def may_change(c):
         c.get("agent") and plugins.agents(p.get("folder")).get(c["agent"], {}).get("reads"))
 
 
-def web_tool(name, args, a, step):
+def named(c, url):
+    """whether the user wrote this address, or a search or a page brought it. One the model made up can carry what it read
+    here to somebody else, so it is asked for.
+    shortcut: a page can name many addresses and learn from which are opened; count them if that is ever seen"""
+    p, said = project_of(c), []
+    for x in [p] + threads_of(p):
+        for m in x["messages"]:
+            if m["role"] == "user" and not m.get("told"):
+                said += [m.get("content") or ""] + [str(d.get("text") or "") for d in m.get("docs") or []]
+            said += [s["url"] for s in m.get("sources") or []]
+            said += [str(t["content"]) for t in m.get("trace") or [] if t["role"] == "tool" and t.get("name") in ("search", "open")]
+    bare = re.sub(r"^https?://", "", url).rstrip("/")
+    return bool(re.search(r"(?<![\w.@-])" + re.escape(bare) + r"/?(?![\w/?#&=%~+@:-]|\.\w)", "\n".join(said + [p.get("instructions") or ""])))
+
+
+def web_tool(R, i, name, args, a, step):
     with COND:
         step.update(kind=name, q=str(args.get("query") or args.get("q") or ""), url=str(args.get("url") or ""), results=[])
 
@@ -933,6 +950,15 @@ def web_tool(name, args, a, step):
             "\n\n".join(lines) or 'No results for "%s".' % step["q"])
     if not re.match(r"https?://", step["url"]):
         raise ValueError("invalid link")
+    if not named(R.conv, step["url"]):
+        with COND:
+            step.update(kind="tool", risk="web", label=tools.plain(step["url"]))
+        yes = allowed(R, i, step, tools.Call("web", None, key="web:" + urllib.parse.urlsplit(step["url"]).netloc.lower()))
+        if yes is not True:
+            step["err"] = "refused"
+            return yes
+        with COND:
+            step.update(kind=name)
     d = web.page(step["url"], 6000)
     with COND:
         n = cite(d["url"], d["title"])
@@ -1038,6 +1064,8 @@ def go_on(a, made):
 def joined(waited):
     """the messages that waited, as one"""
     out = {"content": "\n\n".join(m["content"] for m in waited if m.get("content"))}
+    if any(m.get("told") for m in waited):      # some of it the coordinator's words, not the user's (see named)
+        out["told"] = True
     for k in ("images", "docs"):
         rows = [x for m in waited for x in m.get(k) or []]
         if rows:
@@ -1114,10 +1142,11 @@ def restore(p, rows):
             if before is None:
                 os.remove(path)
             else:
-                with gzip.open(os.path.join(files_kept(p), before)) as f, open(path + ".coli-new", "wb") as new:
+                fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".coli-")      # a new file: never through a link
+                with gzip.open(os.path.join(files_kept(p), before)) as f, os.fdopen(fd, "wb") as new:
                     shutil.copyfileobj(f, new)
-                shutil.copymode(path, path + ".coli-new")
-                os.replace(path + ".coli-new", path)
+                shutil.copymode(path, tmp)
+                os.replace(tmp, path)
             done.append(rel)
         except (OSError, ValueError):
             left.append(rel)

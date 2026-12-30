@@ -76,7 +76,7 @@ def quiet():
 
 
 def work(job, timeout=4 * 3600):
-    env = {k: v for k, v in os.environ.items() if k not in ("COLI_API_KEY", "COLI_UI_PASSWORD")}
+    env = {k: v for k, v in os.environ.items() if k.upper() not in tools.SECRETS}
     try:
         r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "speech_worker.py"), lib(job["do"])],
                            input=json.dumps(job).encode(), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
