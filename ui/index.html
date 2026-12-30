@@ -595,6 +595,7 @@ math{font-family:math,'Cambria Math','STIX Two Math','Latin Modern Math',serif;f
 .mbest{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .mbest__c{display:flex;flex-direction:column;gap:8px;min-width:0}
 .mbest__c.is-empty{opacity:.7}
+.mbest__c.is-rec{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-tint)}
 .mbest__tier{font-size:12.5px;font-weight:700;color:var(--accent-text)}
 .mbest__name{font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .mbest__why{margin:0;font-size:12.5px;color:var(--ink-muted);line-height:1.5}
@@ -4080,10 +4081,13 @@ function machineHTML(m){const b=m.bench||{},g=(m.gpus||[])[0];
   return `<div class="mach__facts"><span><svg class="ic ic--sm"><use href="#i-chip"/></svg><b>${esc((m.cpu||'').replace(/ w\/.*$/,''))}</b> · ${m.cores||'?'} thread</span><span><svg class="ic ic--sm"><use href="#i-mem"/></svg>RAM <b>${gbf(m.ram_total_gb)} GB</b> · libera ${gbf(m.ram_avail_gb)}</span><span><svg class="ic ic--sm"><use href="#i-bolt"/></svg>${g?`<b>${esc(g.name.replace(/ \(.*\)$/,''))}</b> · ${g.kind==='integrated'?'integrata, usa la RAM':gbf(g.vram_gb)+' GB VRAM'}`:'nessuna GPU'}</span><span><svg class="ic ic--sm"><use href="#i-disk"/></svg>Disco <b>${gbf(m.disk_free_gb)} GB</b> liberi</span></div>
     <div class="mach__bench"><span title="Lettura in parallelo dalla RAM, misurata qui">banda RAM ${benchV(b,'ram_bw_gbs')}</span><span title="Letture casuali da 1 MiB fuori dalla cache, 16 in volo, misurate qui">SSD ${benchV(b,'disk_gbs',2)}</span>${b.at?`<small>misurate ${esc(b.at)}</small>`:''}<button class="sbtn sbtn--xs" id="mMeasure">Rimisura</button></div>`}
 function bestCards(){if(!MCAT)return '';const all=[...MCAT.catalog,...MCAT.installed];const pick=id=>all.find(r=>r.id===id);
+  // the one to pick for this computer: a fast way (RAM/GPU) wins over streaming from the SSD, the most capable among those
+  const cand=['ram','gpu','ssd'].map(k=>({k,r:pick(MCAT.best[k])})).filter(x=>x.r),fast=cand.filter(x=>x.k!=='ssd'),pool=fast.length?fast:cand;
+  const rec=pool.length?pool.slice().sort((a,b)=>(b.r.rank||0)-(a.r.rank||0)||(a.k==='gpu'?-1:1))[0].k:null;
   return ['ram','gpu','ssd'].map(k=>{const r=pick(MCAT.best[k]);const head=`<div class="mbest__tier">${TIERNAME[k]}</div>`;
     if(!r)return `<div class="card mbest__c is-empty">${head}<p class="sub" style="margin:0">${k==='gpu'&&!(MCAT.machine.gpus||[]).length?'Nessuna GPU su questa macchina.':'Nessun modello del catalogo gira così qui.'}</p></div>`;
     const t=Object.assign({mtp:r.tiers.mtp},r.tiers[k]),sp=speedOf(t,k,(r.measured||{})[k]);
-    return `<div class="card mbest__c">${head}<div class="mbest__name">${esc(r.name)}${r.installed?'<span class="badge badge--plain">sul disco</span>':''}</div>${speedHTML(sp)}<p class="mbest__why">${esc(t.why)}</p><div class="row">${actHTML(r,k)}</div></div>`}).join('')}
+    return `<div class="card mbest__c${k===rec?' is-rec':''}">${head}<div class="mbest__name">${esc(r.name)}${k===rec?'<span class="lxb star">★ consigliato</span>':''}${r.installed?'<span class="badge badge--plain">sul disco</span>':''}</div>${speedHTML(sp)}<p class="mbest__why">${esc(t.why)}</p><div class="row">${actHTML(r,k)}</div></div>`}).join('')}
 function rowHTML(r){const ini=(r.name||'?').replace(/[^A-Za-z0-9]/g,'').slice(0,1).toUpperCase();
   return `<div class="mrow mrow--m"><span class="mrow__icon">${ini}</span><div><div class="mrow__name">${esc(r.name)}${r.ours?' <span class="badge badge--accent badge--plain">colibri</span>':''}${r.gguf?' <span class="badge badge--plain">GGUF</span>':''}</div><div class="mrow__sub">${esc(r.summary||r.path||'')}${r.error?` · ${esc(r.error)}`:''}${r.license_note?` · ${esc(r.license_note)}`:''}</div></div>
     <div class="mrow__tags">${tierBadges(r)||((x=>x?`<span class="badge badge--plain">${esc(x)}</span>`:'')(r.kind==='image'?'immagini':r.kind==='decision'?'decisioni':r.reason))}</div><div class="mrow__size">${r.download_gb?gbf(r.download_gb)+' GB':r.bytes?gbf(r.bytes/1e9)+' GB':''}</div><div class="mrow__act">${actHTML(r)}</div></div>`}
