@@ -79,6 +79,27 @@ class ModelJobIdentityTests(unittest.TestCase):
             self.assertEqual(hub.call_count, 3)
             self.assertEqual([v['quant'] for v in models.gguf_variants('o/A-GGUF')[0]], ['Q2_K', 'Q4_K_M', 'Q8_0'])
 
+    def test_the_picker_prefers_a_version_that_runs_quickly(self):
+        import launch_models
+        rows = [SimpleNamespace(key='sec-q', repo='o/Q-GGUF', name='Q', summary='', default='Q8_0')]
+        listing = [{'path': n, 'size': b} for n, b in (('Q-Q2_K.gguf', 10), ('Q-Q4_K_M.gguf', 40), ('Q-Q8_0.gguf', 80))]
+        # the default Q8_0 and the mid quant only stream from the SSD (2-4 tok/s); the small one runs in RAM (15)
+        fast = {10: {'disk_ok': True, 'ram': {'fits': True, 'est': 15}},
+                40: {'disk_ok': True, 'ram': {'fits': False}, 'ssd': {'fits': True, 'est_lo': 4}},
+                80: {'disk_ok': True, 'ram': {'fits': False}, 'ssd': {'fits': True, 'est_lo': 2}}}
+        slow = {b: {'disk_ok': True, 'ram': {'fits': False}, 'ssd': {'fits': True, 'est_lo': 2}} for b in (10, 40, 80)}
+        def run(speed):
+            with tempfile.TemporaryDirectory() as tmp, patch.object(launch_models, 'SOURCES', rows), \
+                    patch.object(models, 'roots', return_value=[tmp]), patch.dict(models.CAL, {'from': 'x'}), \
+                    patch.object(models, 'gguf_tiers', side_effect=lambda repo, v, mtp: ({}, speed[v['bytes']])), \
+                    patch.object(models.setup_download, 'list_repo_files', return_value=listing):
+                models._picks.clear(); self.addCleanup(models._picks.clear)
+                return models.picks('security')[0]
+        row = run(fast)      # downshifts past the slow SSD quants to the small one that runs quickly in RAM
+        self.assertEqual((row['quant'], row['quick'], row['tok_s'], row['fits']), ('Q2_K', True, 15, True))
+        row = run(slow)      # nothing clears the floor: offers the largest that runs at all, marked not-quick
+        self.assertEqual((row['quant'], row['quick'], row['fits']), ('Q8_0', False, True))
+
     def test_http_downloads_in_same_millisecond_list_and_cancel_independently(self):
         parked = threading.Event()
         condition = threading.Condition()

@@ -1116,6 +1116,11 @@ def security_models():
 PICKS = {"security": ("sec-",), "abliterated": ("huihui", "abl-", "sec-cyber-9b"),
          "general": ("qwen35-4b", "lfm3-gguf", "qwen38-27b", "qwen36-gguf", "qwen3-coder", "olmoe")}
 PICK_TRIES = 3
+# A pick "runs relatively quickly" at this decode speed or faster. Below it the picker keeps looking
+# for a smaller quant that clears it, and only if none does offers the largest that runs at all, marked
+# slow. 5 tok/s is about reading pace: RAM-resident small models clear it (12-30 tok/s measured here),
+# giants streamed from the SSD do not (1-3 tok/s).
+QUICK_TOK_S = 5
 _picks = {}
 
 
@@ -1133,6 +1138,7 @@ def picks(group):
         try:
             variants, mtp = gguf_variants(s.repo)
             usual = next((i for i, v in enumerate(variants) if v["stem"].lower().endswith(s.default.lower())), len(variants) // 2)
+            fallback = first = None     # the largest that runs at all, and the first tried, for when none run quickly
             for v in variants[usual::-1][:PICK_TRIES]:
                 got = dict(quant=v["quant"], stem=v["stem"], bytes=v["bytes"], dest=gguf_dest(s.repo, v))
                 try:
@@ -1140,15 +1146,21 @@ def picks(group):
                 except Exception:   # noqa: BLE001 - its header cannot be read now: judged by its size, and again next time
                     guess = True
                     fits = v["bytes"] * 1.2 < usable_ram()
-                    got["tiers"] = {"disk_ok": True, "ram": {"fits": fits}}
-                row.setdefault("stem", None)
-                if row["stem"] is None or runs(got["tiers"]):
+                    got["tiers"] = {"disk_ok": True, "ram": {"fits": fits, "est": None}}
+                got["tok_s"] = pick_speed(got["tiers"])
+                first = first or got
+                if runs(got["tiers"]) and fallback is None:
+                    fallback = got
+                if (got["tok_s"] or 0) >= QUICK_TOK_S:   # the largest quant that runs quickly here: take it
                     row.update(got)
-                if runs(got["tiers"]):
                     break
+            else:                                        # none clears the floor: the largest that runs, left slow
+                if fallback or first:
+                    row.update(fallback or first)
         except Exception as e:   # noqa: BLE001 - the Hub is not there, or not for this one
             row["error"] = "Hugging Face riceve troppe richieste da qui: riprova tra qualche minuto" if "429" in str(e) else str(e)[:200]
         row["fits"] = runs(row.get("tiers"))
+        row["quick"] = bool(row["fits"] and (row.get("tok_s") or 0) >= QUICK_TOK_S)
         if "error" not in row and not guess:
             _picks[s.repo] = row, time.time() + 1800
         return row
@@ -1158,6 +1170,20 @@ def picks(group):
 
 def runs(tiers):
     return bool(tiers and tiers.get("disk_ok") and any((tiers.get(k) or {}).get("fits") for k in ("ram", "gpu", "ssd")))
+
+
+def pick_speed(tiers):
+    """Best realistic decode tok/s across the ways this version runs here, or None if none fit or the
+    speed is not known. SSD uses its streaming (low) estimate: that is the speed you get once the
+    expert cache misses, which is what makes a model that only 'fits' there too slow to use."""
+    if not (tiers and tiers.get("disk_ok")):
+        return None
+    cands = [(tiers.get(k) or {}).get("est") for k in ("ram", "gpu") if (tiers.get(k) or {}).get("fits")]
+    ssd = tiers.get("ssd") or {}
+    if ssd.get("fits"):
+        cands.append(ssd.get("est_lo"))
+    cands = [c for c in cands if c]
+    return max(cands) if cands else None
 
 
 def hf_search(q, limit=40):
