@@ -1168,7 +1168,7 @@ cat a.log   # non toccare
         """a model that makes a mistake it can mend (a number), one it cannot (the code), and doubts the meaning of one line"""
         if system == skillbook.REVIEW:
             return next((m[1] for m in re.finditer(r"(?m)^(\d+)\| original: Chiedi", words)), "none")
-        again, out = "was wrong" in system, []
+        again, out = "was wrong" in words, []
         for n, src in re.findall(r"(?m)^(\d+)\| (.*)$", words):
             said = self.WORDS[src].replace("`tail -f`", "`tail`")
             if "20" in src and not again:
@@ -1191,6 +1191,17 @@ cat a.log   # non toccare
         block = "```text\n\u2192 \u4e0d\u8981 run it\nkeep this one as it is\n```\n```sh\necho '\u4e0d\u8981'  # \u4e0d\u8981\n```"
         self.assertEqual([p["src"] for p in skillbook.split(block) if isinstance(p, dict)], ["\u4e0d\u8981 run it", "\u4e0d\u8981"])
         self.assertEqual(skillbook.join(skillbook.split(block)), block)
+
+    def test_a_text_partly_in_english_already(self):
+        asked = []
+
+        def ask(system, words, tokens):
+            asked.append((system, words))
+            return "none" if system == skillbook.REVIEW else "1| Rules\uff08all of them\uff09\uff1a`a\uff0cb`\u3001x\uff1f"
+        out, look = skillbook.translate("# Step 1\uff1aRecon\n\nRead the log.\n\n- \u89c4\u5219\uff08\u5168\u90e8\uff09\uff1a`a\uff0cb`\u3001x\uff1f\n", "English", ask)
+        self.assertEqual((out, look), ("# Step 1: Recon\n\nRead the log.\n\n- Rules (all of them): `a\uff0cb`, x?\n", []))
+        self.assertEqual([w.count("| ") for _, w in asked], [1, 2])      # only the line that is not in English
+        self.assertEqual({s for s, _ in asked}, {skillbook.SYSTEM % {"lang": "English"}, skillbook.REVIEW})     # the engine keeps what it read of them
 
     def test_reading_saving_and_removing(self):
         def made(name):

@@ -8796,6 +8796,8 @@ def tune_child_env(env, arch):
     ``coli chat`` already supplies these values, but users also launch this file
     directly.  Keep setdefault semantics so every explicit operator setting wins.
     """
+    if arch == "qwen36":     # short instructions repeated with each question (a translator's, a title's) are kept too: 256 is longer than they are
+        env.setdefault("COLI_PREFIX_STORE_BLOCK", "64")
     if arch != "deepseek_v4":
         return env
     if not env.get("COLI_NO_OMP_TUNE"):
