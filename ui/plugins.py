@@ -20,6 +20,7 @@ import re
 import shutil
 import stat
 import sys
+import tempfile
 import urllib.error
 import urllib.request
 import zipfile
@@ -30,6 +31,7 @@ import tools
 MAX_ZIP = 60 << 20        # downloaded or sent
 MAX_FILES, MAX_BYTES = 3000, 60 << 20      # taken out of one
 MAX_SKILLS = 60           # of one plugin: a model reads every name
+MAX_MARKET_PLUGINS = 500  # a marketplace may list
 AGENT_MAX = 32 << 10
 NAME = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")
 
@@ -102,7 +104,7 @@ def installed():
 
 def listing():
     return {"catalog": [{k: p[k] for k in ("id", "name", "about", "repo", "license")} | {"skills": len(p["skills"])}
-                        for p in CATALOG], "installed": installed()}
+                        for p in CATALOG], "installed": installed(), "marketplaces": marketplaces()}
 
 
 def agents(folder=""):
@@ -261,6 +263,99 @@ def remove(pid, missing_ok=False):
         if c.get("from") == pid:
             connectors.remove(c["id"])
     shutil.rmtree(path)
+
+
+def _markets_file():
+    import brand
+    return os.path.join(brand.home(), "marketplaces.json")
+
+
+def marketplaces():
+    """the marketplaces the user added: [{id, name, repo, commit, plugins:[{name, about, url}]}]"""
+    try:
+        with open(_markets_file(), encoding="utf-8") as f:
+            rows = json.load(f)
+        return rows if isinstance(rows, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def _markets_store(rows):
+    path = _markets_file()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path))
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(rows, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, path)
+
+
+def _gh_repo_url(url, ref=None):
+    found = re.search(r"github\.com[/:]([\w-]+/[\w.-]+?)(?:\.git)?/?$", str(url))
+    return found and "github.com/%s%s" % (found[1], "/tree/%s" % ref if ref and re.fullmatch(r"[\w.-]+", str(ref)) else "")
+
+
+def market_url(repo, commit, source):
+    """a GitHub link add({"url"}) can install, or None for a source colibri cannot fetch (npm, a local path, a non-GitHub git)"""
+    if isinstance(source, str):
+        if "://" in source or source.startswith("git@"):
+            return _gh_repo_url(source)
+        sub = source.strip().strip("/")
+        sub = re.sub(r"^\./", "", sub)
+        if any(p in ("", ".", "..") for p in sub.split("/") if sub):
+            return None
+        return "github.com/%s/tree/%s%s" % (repo, commit, "/" + sub if sub else "")
+    if isinstance(source, dict):
+        kind = source.get("source")
+        if kind in ("url", "git"):
+            return _gh_repo_url(source.get("url"), source.get("ref"))
+        if kind == "github" and source.get("repo"):
+            return market_url(str(source["repo"]), source.get("ref") or "HEAD",
+                              "./" + str(source.get("path") or "").strip("/")) if source.get("path") else _gh_repo_url(
+                                  "github.com/" + str(source["repo"]), source.get("ref"))
+    return None
+
+
+def marketplace_add(b):
+    """add a marketplace: a public GitHub repository (`url`) holding .claude-plugin/marketplace.json"""
+    found = re.fullmatch(r"(?:https://)?github\.com/([\w-]+/[\w.-]+?)(?:\.git)?/?(?:/tree/([\w.-]+))?/?", str(b.get("url") or "").strip())
+    if not found:
+        raise ValueError("a link like https://github.com/owner/repository")
+    repo, ref = found[1], found[2] or "HEAD"
+    z, files = files_of(github_zip(repo, ref))
+    try:
+        raw = z.read(files[".claude-plugin/marketplace.json"])
+    except KeyError:
+        raise ValueError("no .claude-plugin/marketplace.json in that repository") from None
+    if len(raw) > 1 << 20:
+        raise ValueError("the marketplace file is too large")
+    try:
+        doc = json.loads(raw)
+    except ValueError:
+        raise ValueError("the marketplace file is not valid JSON") from None
+    rows = doc.get("plugins") if isinstance(doc, dict) else None
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("that marketplace lists no plugins")
+    if len(rows) > MAX_MARKET_PLUGINS:
+        raise ValueError("that marketplace lists too many plugins")
+    commit = z.comment.decode("ascii", "replace")[:64] or ref
+    out = [{"name": str(p.get("name"))[:80], "about": str(p.get("description") or "")[:400],
+            "url": market_url(repo, commit, p.get("source"))}
+           for p in rows if isinstance(p, dict) and p.get("name")]
+    if not any(p["url"] for p in out):
+        raise ValueError("that marketplace lists no plugins colibri can install")
+    mid = re.sub(r"[^a-z0-9]+", "-", str(doc.get("name") or repo.rpartition("/")[2]).lower()).strip("-")[:60] or "marketplace"
+    kept = [m for m in marketplaces() if m.get("id") != mid]
+    kept.append({"id": mid, "name": str(doc.get("name") or mid)[:80], "repo": repo, "commit": commit, "plugins": out})
+    _markets_store(kept)
+    return {"id": mid, "plugins": sum(bool(p["url"]) for p in out)}
+
+
+def marketplace_remove(mid):
+    rows = marketplaces()
+    kept = [m for m in rows if m.get("id") != mid]
+    if len(kept) == len(rows):
+        raise ValueError("no such marketplace")
+    _markets_store(kept)
 
 
 def licences(z, files):

@@ -842,6 +842,25 @@ class PluginTest(Served):
                 self.assertEqual(len(self.call("/projects/plugin_add", {"id": p["id"]})[1]["skills"]), len(p["skills"]))
         self.assertEqual(hub.call_args[0], (p["repo"], p["commit"]))
 
+    def test_a_marketplace_and_its_plugins(self):
+        doc = json.dumps({"name": "My Shop", "plugins": [
+            {"name": "logs", "description": "For logs", "source": "./skills/logs"},
+            {"name": "ext", "source": {"source": "url", "url": "https://github.com/o/r.git"}},
+            {"name": "np", "source": {"source": "npm", "package": "x"}}]})
+        files = {"shop-main/.claude-plugin/marketplace.json": doc, "shop-main/skills/logs/SKILL.md": self.SKILL % "logs"}
+        with mock.patch.object(plugins, "github_zip", return_value=self.zip(files)):
+            self.assertEqual(self.call("/projects/marketplace_add", {"url": "evil.example/github.com/me/shop"})[0], 400)
+            code, d = self.call("/projects/marketplace_add", {"url": "https://github.com/me/shop"})
+            self.assertEqual((code, d), (200, {"id": "my-shop", "plugins": 2}))      # npm plugin is not installable
+            m = self.call("/projects/plugins")[1]["marketplaces"]
+            self.assertEqual([m[0]["name"], len(m[0]["plugins"]), m[0]["plugins"][2]["url"]], ["My Shop", 3, None])
+            self.assertTrue(m[0]["plugins"][0]["url"].endswith("/me/shop/tree/HEAD/skills/logs"))
+            self.assertEqual(self.call("/projects/plugin_add", {"url": m[0]["plugins"][0]["url"]})[1]["skills"], ["logs"])
+        self.assertIn("logs", tools.skills().discover())
+        self.assertEqual(self.call("/projects/marketplace_remove", {"id": "nope"})[0], 400)
+        self.assertEqual(self.call("/projects/marketplace_remove", {"id": "my-shop"})[1], {"ok": True})
+        self.assertEqual(self.call("/projects/plugins")[1]["marketplaces"], [])
+
 
 MCP = r"""
 import json, sys
