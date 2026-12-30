@@ -2071,7 +2071,7 @@ def server_status(cfg):
     if alive and not ours and serving and mine and not same_path(serving, mine):
         other = {"pid": pid, "model": serving}
         alive = False
-    shown = "127.0.0.1" if host in ("0.0.0.0", "") else host
+    shown = "127.0.0.1" if host in ("0.0.0.0", "::", "") else host
     key = api_key(cfg)
     code, health = (None, None) if other else _get_json(f"http://{shown}:{port}/health", require_colibri=True, key=key)
     if code == 200 and isinstance(health, dict) and health.get("status") == "ok":
