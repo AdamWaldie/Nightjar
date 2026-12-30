@@ -1,0 +1,8 @@
+{
+ "ignoreRules": [
+  "hover-only",
+  "status-dot",
+  "template-punctuation"
+ ],
+ "ignorePaths": []
+}
