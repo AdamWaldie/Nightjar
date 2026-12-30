@@ -22,7 +22,7 @@ A thread can have a mode of its own.
     GET  /projects/undo?id=ID&i=N              the files a rewind to message N could put back
     GET  /projects/skillbook, /skill, /skill_job; POST /projects/skill_save, /skill_remove, /skill_translate, /skill_stop
                                                (skillbook.py)
-    GET  /projects/plugins; POST /projects/plugin_add, /plugin_remove     (plugins.py)
+    GET  /projects/plugins; POST /projects/plugin_add, /plugin_remove, /marketplace_add, /marketplace_remove   (plugins.py)
     GET  /projects/connectors, /connector_tools; POST /projects/connector_*              (connectors.py)
     GET  /projects/tasks; POST /projects/task_*                                          (schedule.py)
     GET  /projects/git|gitdiff|checks?id=ID; POST /projects/git_commit, /git_push, /git_pr   (gitwork.py)
@@ -1581,6 +1581,9 @@ def handle(method, path, query, body, key=""):
                 return 200, chat_model(b, key) if op == "engine" else release(b)
             if op in ("plugin_add", "plugin_remove"):
                 return 200, plugins.add(b) if op == "plugin_add" else {"ok": plugins.remove(b.get("id") or "") is None}
+            if op in ("marketplace_add", "marketplace_remove"):
+                return 200, plugins.marketplace_add(b) if op == "marketplace_add" else {
+                    "ok": plugins.marketplace_remove(b.get("id") or "") is None}
             if op == "skill_translate":
                 model = str(b.get("model") or "")
                 if model and not (CFG["models"] and CFG["models"].under_roots(os.path.realpath(model))):

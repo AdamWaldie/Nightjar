@@ -842,6 +842,25 @@ class PluginTest(Served):
                 self.assertEqual(len(self.call("/projects/plugin_add", {"id": p["id"]})[1]["skills"]), len(p["skills"]))
         self.assertEqual(hub.call_args[0], (p["repo"], p["commit"]))
 
+    def test_a_marketplace_and_its_plugins(self):
+        doc = json.dumps({"name": "My Shop", "plugins": [
+            {"name": "logs", "description": "For logs", "source": "./skills/logs"},
+            {"name": "ext", "source": {"source": "url", "url": "https://github.com/o/r.git"}},
+            {"name": "np", "source": {"source": "npm", "package": "x"}}]})
+        files = {"shop-main/.claude-plugin/marketplace.json": doc, "shop-main/skills/logs/SKILL.md": self.SKILL % "logs"}
+        with mock.patch.object(plugins, "github_zip", return_value=self.zip(files)):
+            self.assertEqual(self.call("/projects/marketplace_add", {"url": "evil.example/github.com/me/shop"})[0], 400)
+            code, d = self.call("/projects/marketplace_add", {"url": "https://github.com/me/shop"})
+            self.assertEqual((code, d), (200, {"id": "my-shop", "plugins": 2}))      # npm plugin is not installable
+            m = self.call("/projects/plugins")[1]["marketplaces"]
+            self.assertEqual([m[0]["name"], len(m[0]["plugins"]), m[0]["plugins"][2]["url"]], ["My Shop", 3, None])
+            self.assertTrue(m[0]["plugins"][0]["url"].endswith("/me/shop/tree/HEAD/skills/logs"))
+            self.assertEqual(self.call("/projects/plugin_add", {"url": m[0]["plugins"][0]["url"]})[1]["skills"], ["logs"])
+        self.assertIn("logs", tools.skills().discover())
+        self.assertEqual(self.call("/projects/marketplace_remove", {"id": "nope"})[0], 400)
+        self.assertEqual(self.call("/projects/marketplace_remove", {"id": "my-shop"})[1], {"ok": True})
+        self.assertEqual(self.call("/projects/plugins")[1]["marketplaces"], [])
+
 
 MCP = r"""
 import json, sys
@@ -1168,7 +1187,7 @@ cat a.log   # non toccare
         """a model that makes a mistake it can mend (a number), one it cannot (the code), and doubts the meaning of one line"""
         if system == skillbook.REVIEW:
             return next((m[1] for m in re.finditer(r"(?m)^(\d+)\| original: Chiedi", words)), "none")
-        again, out = "was wrong" in system, []
+        again, out = "was wrong" in words, []
         for n, src in re.findall(r"(?m)^(\d+)\| (.*)$", words):
             said = self.WORDS[src].replace("`tail -f`", "`tail`")
             if "20" in src and not again:
@@ -1191,6 +1210,19 @@ cat a.log   # non toccare
         block = "```text\n\u2192 \u4e0d\u8981 run it\nkeep this one as it is\n```\n```sh\necho '\u4e0d\u8981'  # \u4e0d\u8981\n```"
         self.assertEqual([p["src"] for p in skillbook.split(block) if isinstance(p, dict)], ["\u4e0d\u8981 run it", "\u4e0d\u8981"])
         self.assertEqual(skillbook.join(skillbook.split(block)), block)
+
+    def test_a_text_partly_in_english_already(self):
+        short = "# \u72e9\u730e\u73af\n\nHypothesis, Data, Query, Investigate, Detect\n\n\u6bcf\u8f6e\u8f93\u51fa\uff1aconfirmed or rejected, and the Evidence ID, in one table"
+        self.assertEqual((skillbook.english(short), skillbook.english("Read the logs of the client \u5ba2 and say what is wrong")), (False, True))
+        asked = []
+
+        def ask(system, words, tokens):
+            asked.append((system, words))
+            return "none" if system == skillbook.REVIEW else "1| Rules\uff08all of them\uff09\uff1a`a\uff0cb`\u3001x\uff1f"
+        out, look = skillbook.translate("# Step 1\uff1aRecon\n\nRead the log.\n\n- \u89c4\u5219\uff08\u5168\u90e8\uff09\uff1a`a\uff0cb`\u3001x\uff1f\n", "English", ask)
+        self.assertEqual((out, look), ("# Step 1: Recon\n\nRead the log.\n\n- Rules (all of them): `a\uff0cb`, x?\n", []))
+        self.assertEqual([w.count("| ") for _, w in asked], [1, 2])      # only the line that is not in English
+        self.assertEqual({s for s, _ in asked}, {skillbook.SYSTEM % {"lang": "English"}, skillbook.REVIEW})     # the engine keeps what it read of them
 
     def test_reading_saving_and_removing(self):
         def made(name):
