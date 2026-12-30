@@ -15,13 +15,14 @@ A thread can have a mode of its own.
 
     GET  /projects/watch?rev=N&conv=ID:N,...   what changed since revision N; waits up to WATCH_S for it
     GET  /projects/skills                      the Agent Skills a thread can use
+    POST /projects/skill_others {"on"}         use the ones of Claude Code and Codex too
     GET  /projects/changes|files|file?id=ID    what the threads saved; the folder's names (q); one file's text (path)
     POST /projects/<op>                        create, update, delete, thread, send, stop, regen, rewind, unqueue,
                                                results, answer, seen
     GET  /projects/undo?id=ID&i=N              the files a rewind to message N could put back
     GET  /projects/skillbook, /skill, /skill_job; POST /projects/skill_save, /skill_remove, /skill_translate, /skill_stop
                                                (skillbook.py)
-    GET  /projects/plugins; POST /projects/plugin_add, /plugin_remove, /plugin_hooks     (plugins.py)
+    GET  /projects/plugins; POST /projects/plugin_add, /plugin_remove     (plugins.py)
     GET  /projects/connectors, /connector_tools; POST /projects/connector_*              (connectors.py)
     GET  /projects/tasks; POST /projects/task_*                                          (schedule.py)
     GET  /projects/git|gitdiff|checks?id=ID; POST /projects/git_commit, /git_push, /git_pr   (gitwork.py)
@@ -48,7 +49,6 @@ import uuid
 
 import connectors
 import gitwork
-import hooks
 import jobs
 import plugins
 import skillbook
@@ -602,6 +602,13 @@ def skill_names(p=None):
         return []
 
 
+def makes_skills(c, msgs):
+    """whether skill-creator is on, or was read in this conversation: only then is save_skill worth its place"""
+    return "skill-creator" in (c.get("skills") or []) or any(
+        x["function"]["name"] == "use_skill" and '"skill-creator"' in x["function"]["arguments"]
+        for m in msgs for x in m.get("tool_calls") or [])
+
+
 def report_text(reports, still=()):
     return ("[Still at work: %s]\n\n" % ", ".join(still) if still else "") + "\n\n---\n\n".join('[Thread t%d "%s" %s]\n\n%s' % (r["n"], r["title"], STATE_EN.get(r["state"], r["state"]), r["text"])
                               for r in reports)
@@ -884,14 +891,11 @@ def run_tool(R, a, i, x):
             with COND:
                 step.update(call.shown, risk=call.risk)
                 touch(c, i)
-            no = hooks.fire(R, "PreToolUse", p.get("folder"), x["name"], tool_input=args)[0]
-            yes = "Refused: " + no if no else allowed(R, i, step, call)
+            yes = allowed(R, i, step, call)
             if yes is True:
                 out = call.go(R)
                 with COND:
                     step.update(call.shown, at=now_ms())
-                said = hooks.fire(R, "PostToolUse", p.get("folder"), x["name"], tool_input=args, tool_response=tools.cut(out, 20000))
-                out += "".join("\n\n[%s]" % s for s in said if s)
             else:
                 out, step["err"] = yes, "refused"
         with COND:
@@ -968,22 +972,15 @@ def turn(R, a, i):
         with COND:
             p = project_of(c)
             msgs = [{"role": "system", "content": system_text(c)}] + history(c)
-            asked = c["messages"][i - 1] if i and c["messages"][i - 1]["role"] == "user" else {}
-        if asked.get("content"):
-            for event in (["SessionStart"] if i == 1 else []) + ["UserPromptSubmit"]:
-                no, more = hooks.fire(R, event, p.get("folder"), prompt=asked["content"], source="startup")
-                if no and event == "UserPromptSubmit":
-                    raise RuntimeError(no)
-                if more:
-                    msgs[0]["content"] += "\n\n" + more
-        stops, seen, idle = 0, set(), 0
+        seen, idle = set(), 0
         for n in range(ROUNDS + 1):
             R.check()
             planning = c is not p and mode_of(c) == "plan"
             schemas = ((THREAD_TOOLS if c is p else ASK_USER + (PLAN if planning else []))
                        + tools.schemas(p.get("folder"), bool(p.get("soc")), may_change(c))
                        + (connectors.schemas(ENGINE["context"], p.get("connectors"), not may_change(c)) if c is not p else [])
-                       + (tools.WEB if (p.get("opts") or {}).get("web") else []) + (tools.SKILL if skill_names(p) else []))
+                       + (tools.WEB if (p.get("opts") or {}).get("web") else []) + (tools.SKILL if skill_names(p) else [])
+                       + (tools.SAVE_SKILL if makes_skills(c, msgs) else []))
             if not R.holds:
                 take(R)
             try:
@@ -995,17 +992,7 @@ def turn(R, a, i):
                     give(R)         # starts would take every slot, or change the model, before it says what it started
             R.check()               # a stop closes the stream, which can look like the answer's end
             if not calls or n == ROUNDS:
-                again = "" if c is p or n == ROUNDS or stops == hooks.STOPS else hooks.fire(
-                    R, "Stop", p.get("folder"), stop_hook_active=stops > 0)[0]
-                if not again:
-                    break
-                stops += 1
-                made = [{"role": "assistant", "content": said}, {"role": "user", "content": again}]
-                with COND:
-                    go_on(a, made)
-                    touch(c, i)
-                msgs += made
-                continue
+                break
             made = [dict({"role": "assistant", "content": said, "tool_calls": [
                 {"id": x["id"] or "call_%d_%d" % (n, k), "type": "function",
                  "function": {"name": x["name"], "arguments": x["args"] or "{}"}} for k, x in enumerate(calls)]},
@@ -1583,7 +1570,8 @@ def handle(method, path, query, body, key=""):
             return 200, skillbook.view(query.get("name", ""))
         if method == "GET" and path == "/projects/skills":
             return 200, {"data": [{"name": s["name"], "description": s["description"]}
-                                  for s in tools.skills().discover().values()]}
+                                  for s in tools.skills().discover().values()],
+                         "others": tools.skills().others_on()}
         if method == "POST":
             b = json.loads(body or b"{}")
             if not isinstance(b, dict):
@@ -1600,8 +1588,8 @@ def handle(method, path, query, body, key=""):
                 return 200, skillbook.start(b, for_skills(key, model))
             if op in ("skill_save", "skill_remove", "skill_stop"):
                 return 200, skillbook.save(b) if op == "skill_save" else getattr(skillbook, op[6:])(b.get("name") or "")
-            if op == "plugin_hooks":
-                return 200, plugins.switch_hooks(b.get("id"), b.get("on"))
+            if op == "skill_others":
+                return 200, {"ok": tools.skills().set_others(b.get("on") is True) is None}
             if op == "diagram_lib":
                 return 200, diagram_lib(bool(b.get("get")))
             if op.startswith("connector_"):

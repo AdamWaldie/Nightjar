@@ -47,10 +47,10 @@ WEB = [schema("search", "Search the web.", query="the search words"),
        schema("open", "Read a web page from the results.", url="the page's full address")]
 SKILL = [schema("use_skill", "Read a skill's instructions, or one of the files it names.", name="the skill's name",
                 file="optional: a file inside the skill, as its instructions name it",
-                offset="optional: the character to start from, for a long text"),
-         schema("save_skill", "Create a skill, or replace one you saved. The user is shown it and says yes.",
-                name="lower case words joined by hyphens", description="what it does and when to use it",
-                instructions="the skill's text, in markdown")]
+                offset="optional: the character to start from, for a long text")]
+SAVE_SKILL = [schema("save_skill", "Create a skill, or replace one you saved. The user is shown it and says yes.",
+                     name="lower case words joined by hyphens", description="what it does and when to use it",
+                     instructions="the skill's text, in markdown")]
 READING = [
     schema("list_files", "List the files below a folder of the project.", path="optional: the folder, default the project's"),
     schema("read_file", "Read a text file, a document (PDF, Word, Excel, PowerPoint, ...) or the text in a picture, with line numbers.",
@@ -168,7 +168,7 @@ def skill_dirs(folder=""):
 
 def prepare(name, args, folder, soc, worker):
     """what a call would do, before it does it"""
-    offered = {t["function"]["name"] for t in schemas(folder, soc, worker) + SKILL}
+    offered = {t["function"]["name"] for t in schemas(folder, soc, worker) + SKILL + SAVE_SKILL}
     if name not in offered:
         raise ValueError("there is no tool %s. There are: %s" % (name, ", ".join(sorted(offered))))
     if name in ("use_skill", "save_skill"):

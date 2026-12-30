@@ -1099,6 +1099,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
           <div class="field"><label for="setAnswer">Lingua delle risposte</label><select class="select" id="setAnswer" data-noi18n></select><small class="muted">La chat e i thread la dicono al modello.</small></div>
           <div class="field"><span>Aspetto</span><div class="seg" id="segTheme"><button data-t="dark">Scuro</button><button data-t="light">Chiaro</button></div></div></div>
           <div class="row"><span style="font-size:13px;font-weight:700;color:var(--ink-soft)">Mostra Colibrì sopra la barra dei messaggi</span><span class="spacer"></span><button class="toggle" id="mascotToggle2" aria-label="Mostra Colibrì sopra la barra dei messaggi" role="switch" aria-checked="true"></button></div>
+          <div class="row" id="otherRow" hidden><span class="lx-lab">Usa anche le skill e gli agenti di Claude Code e Codex<small>quelli nelle cartelle di queste app su questo computer; molti chiedono strumenti che qui non ci sono</small></span><span class="spacer"></span><button class="toggle" type="button" id="otherSkills" role="switch" aria-checked="false" aria-label="Usa anche le skill e gli agenti di Claude Code e Codex"></button></div>
         </div>
         <div class="card form" id="st-brand"><h2 class="h2">Nome</h2>
           <div class="grid2"><div class="field"><label for="brandName">Nome</label><input class="input" id="brandName" maxlength="40"></div><div class="field"><label for="brandTag">Motto</label><input class="input" id="brandTag" maxlength="120"></div></div>
@@ -2216,11 +2217,8 @@ Object.assign(I18N["ru"],{"Test di velocità":"Тест скорости","Misur
   ["Usa uno strumento", "Using a tool", "Utilise un outil", "Nutzt ein Werkzeug", "Usando uma ferramenta", "Memakai alat", "正在使用工具", "正在使用工具", "Использует инструмент"],
   ["Cerca uno strumento", "Looks for a tool", "Cherche un outil", "Sucht ein Werkzeug", "Procura uma ferramenta", "Mencari alat", "查找工具", "尋找工具", "Ищет инструмент"],
   ["Sempre questo strumento", "Always allow this tool", "Toujours autoriser cet outil", "Dieses Werkzeug immer erlauben", "Sempre permitir esta ferramenta", "Selalu izinkan alat ini", "始终允许此工具", "一律允許此工具", "Всегда разрешать этот инструмент"],
-  ["Comandi che partono da soli", "Commands that run by themselves", "Commandes qui se lancent seules", "Befehle, die von selbst laufen", "Comandos que rodam sozinhos", "Perintah yang berjalan sendiri", "自动运行的命令", "自動執行的命令", "Команды, которые запускаются сами"],
-  ["Falli partire, con i miei permessi e senza chiedere", "Let them run, with my permissions and without asking", "Les laisser se lancer, avec mes droits et sans demander", "Ausführen lassen, mit meinen Rechten und ohne Rückfrage", "Deixar rodar, com as minhas permissões e sem perguntar", "Biarkan berjalan, dengan izin saya dan tanpa bertanya", "允许它们以我的权限运行，且不再询问", "允許它們以我的權限執行，且不再詢問", "Разрешить запуск с моими правами и без вопросов"],
   ["agenti", "agents", "agents", "Agenten", "agentes", "agen", "代理", "代理", "агенты"],
   ["connettori, spenti", "connectors, turned off", "connecteurs, désactivés", "Konnektoren, ausgeschaltet", "conectores, desligados", "konektor, nonaktif", "连接器（未启用）", "連接器（未啟用）", "коннекторы, выключены"],
-  ["comandi automatici, spenti", "automatic commands, turned off", "commandes automatiques, désactivées", "automatische Befehle, ausgeschaltet", "comandos automáticos, desligados", "perintah otomatis, nonaktif", "自动命令（未启用）", "自動命令（未啟用）", "автоматические команды, выключены"],
   ["Un compito che parte da solo alla sua ora, finché questo server è acceso. Se era spento, parte una volta quando si riaccende.", "A task that starts by itself at its time, while this server is on. If it was off, it runs once when it is back.", "Une tâche qui démarre seule à son heure, tant que ce serveur est allumé. S'il était éteint, elle part une fois à son retour.", "Eine Aufgabe, die zu ihrer Zeit von selbst startet, solange dieser Server läuft. War er aus, läuft sie einmal nach dem Neustart.", "Uma tarefa que começa sozinha na hora, enquanto este servidor está ligado. Se estava desligado, roda uma vez quando volta.", "Tugas yang mulai sendiri pada waktunya selama server ini menyala. Jika mati, tugas berjalan sekali saat menyala lagi.", "到时间自动开始的任务，前提是此服务器正在运行。若当时已关闭，恢复后会运行一次。", "到時間自動開始的工作，前提是此伺服器正在執行。若當時已關閉，恢復後會執行一次。", "Задача запускается сама в своё время, пока сервер включён. Если он был выключен, она выполнится один раз после включения."],
   ["Nuova attività", "New task", "Nouvelle tâche", "Neue Aufgabe", "Nova tarefa", "Tugas baru", "新建任务", "新增工作", "Новая задача"],
   ["Ancora niente in programma.", "Nothing scheduled yet.", "Rien de planifié pour l'instant.", "Noch nichts geplant.", "Nada agendado ainda.", "Belum ada yang dijadwalkan.", "尚无计划任务。", "尚無排程工作。", "Пока ничего не запланировано."],
@@ -2320,6 +2318,9 @@ Object.assign(I18N["ru"],{"Test di velocità":"Тест скорости","Misur
   ["Aiutami a migliorare questa skill", "Help me improve this skill", "Aide-moi à améliorer cette skill", "Hilf mir, diese Skill zu verbessern", "Me ajude a melhorar esta skill", "Bantu saya memperbaiki skill ini", "帮我改进这个技能", "幫我改進這個技能", "Помоги улучшить этот навык"],
   ["scarico il motore {s} (una volta sola)", "downloading the {s} engine (once)", "téléchargement du moteur {s} (une seule fois)", "lade die Engine {s} (einmalig)", "baixando o motor {s} (uma vez só)", "mengunduh mesin {s} (sekali saja)", "正在下载 {s} 引擎（仅一次）", "正在下載 {s} 引擎（僅一次）", "загружаю движок {s} (один раз)"],
   ["Riprova", "Try again", "Réessayer", "Erneut versuchen", "Tentar de novo", "Coba lagi", "重试", "重試", "Повторить"],
+  ["i comandi automatici non si usano", "automatic commands are not used", "les commandes automatiques ne sont pas utilisées", "automatische Befehle werden nicht verwendet", "os comandos automáticos não são usados", "perintah otomatis tidak dipakai", "不使用自动命令", "不使用自動命令", "автоматические команды не используются"],
+  ["Usa anche le skill e gli agenti di Claude Code e Codex", "Also use the skills and agents of Claude Code and Codex", "Utiliser aussi les skills et les agents de Claude Code et Codex", "Auch die Skills und Agenten von Claude Code und Codex verwenden", "Usar também as skills e os agentes do Claude Code e do Codex", "Pakai juga skill dan agen dari Claude Code dan Codex", "同时使用 Claude Code 和 Codex 的技能与智能体", "同時使用 Claude Code 與 Codex 的技能與代理", "Использовать также навыки и агентов Claude Code и Codex"],
+  ["quelli nelle cartelle di queste app su questo computer; molti chiedono strumenti che qui non ci sono", "those in these apps' folders on this computer; many need tools that are not here", "ceux des dossiers de ces applications sur cet ordinateur ; beaucoup demandent des outils absents ici", "die in den Ordnern dieser Apps auf diesem Computer; viele brauchen Werkzeuge, die es hier nicht gibt", "os das pastas desses apps neste computador; muitos precisam de ferramentas que não existem aqui", "yang ada di folder aplikasi itu di komputer ini; banyak yang butuh alat yang tidak ada di sini", "即本机上这些应用文件夹中的内容；其中许多需要这里没有的工具", "即本機上這些應用程式資料夾中的內容；其中許多需要這裡沒有的工具", "из папок этих приложений на этом компьютере; многим нужны инструменты, которых здесь нет"],
   ["Tutte le skill", "All skills", "Toutes les skills", "Alle Skills", "Todas as skills", "Semua skill", "所有技能", "所有技能", "Все навыки"],
   ["Scarica un modello", "Get a model", "Télécharger un modèle", "Modell herunterladen", "Baixar um modelo", "Unduh model", "下载模型", "下載模型", "Скачать модель"],
   ["Scarica altri modelli", "Get more models", "Télécharger d'autres modèles", "Weitere Modelle holen", "Baixar mais modelos", "Unduh model lain", "下载更多模型", "下載更多模型", "Скачать другие модели"],
@@ -3343,6 +3344,8 @@ async function generate(cont,conv=cur){
   const body={model,messages:msgs,temperature:ST.temp,...effortFields(conv),stream:true,stream_options:{include_usage:true}};
   if(ST.maxTok)body.max_completion_tokens=ST.maxTok;
   if(HEALTH&&HEALTH.kv_slots>1)body.cache_slot=ST.slot;
+  if(SKILLS&&conv.skills?.some(n=>!SKILLS.some(s=>s.name===n)))try{SKILLS=(await jget('/v1/skills')).data||[];   /* new here, or removed or turned off: the server refuses those */
+    conv.skills=conv.skills.filter(n=>SKILLS.some(s=>s.name===n));if(conv===cur)renderSkills()}catch(e){}
   if(HEALTH?.skills&&conv.skills?.length)body.skills=conv.skills;
   if(HEALTH&&HEALTH.context_compaction)body.context_compaction='auto';
   let outTot=0,sawUsage=false;
@@ -3649,6 +3652,8 @@ async function speech(kind){clearTimeout(speechTimer);let d;
     m.ready?'<span class="status" data-ok="true"><i></i>Installato</span>':`<button class="sbtn" type="button" data-speech="${k}"${busy?' disabled':''}>${m.installing?'Installo...':'Installa'}</button>`}</div>`).join('');
   if(busy)speechTimer=setTimeout(speech,3000)}
 $('#speechRows').onclick=e=>{const b=e.target.closest('[data-speech]');if(b)speech(b.dataset.speech)};
+const others=async on=>{try{if(on!=null){await pPost('skill_others',{on});loadSkills()}$('#otherSkills').setAttribute('aria-checked',String((await jget('/projects/skills')).others));$('#otherRow').hidden=false}catch(e){if(on!=null)say(e.message,5000)}};
+$('#otherSkills').onclick=e=>others(e.currentTarget.getAttribute('aria-checked')!=='true');
 const loadSkills=()=>jget('/v1/skills').then(j=>{SKILLS=j.data||[]},()=>{});
 
 /* ================================================= the model picker's downloads (GET /models/picks) and the plugins (plugins.py) */
@@ -3697,12 +3702,11 @@ document.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const m=$$('.mod
 let PLUG=null,plugBusy='';
 async function loadPlug(){try{PLUG=await jget('/projects/plugins')}catch(e){if(!PLUG)return notRead($('#plugList'),e,loadPlug);say(e.message,5000)}renderPlug()}
 function renderPlug(){if(!PLUG)return;const has=new Map(PLUG.installed.map(p=>[p.id,p]));
-  const row=(p,on)=>`<div class="getrow"><div class="getrow__t"><b data-noi18n>${esc(p.name)}</b><small data-noi18n>${esc(p.about||'')}</small><small data-noi18n>${on?.skills?on.skills.map(s=>'/'+esc(s)).join(' '):p.skills+' skills'}${p.repo?` · <a href="https://github.com/${esc(p.repo)}" target="_blank" rel="noopener">${esc(p.repo)}</a>`:''}${p.license?' · '+esc(p.license):''}</small>${on?.hooks?.length?`<details><summary><small>${tr('Comandi che partono da soli')} · ${on.hooks.length}</small></summary><pre class="hookcmds" data-noi18n>${on.hooks.map(h=>esc(h[0]+(h[1]?' ('+h[1]+')':'')+': '+h[2])).join('\n')}</pre><label class="contool"><input type="checkbox" data-hooks="${esc(p.id)}" ${on.hooks_on?'checked':''}><span>Falli partire, con i miei permessi e senza chiedere</span></label></details>`:''}</div>${plugBusy===p.id?'<span class="muted">Scarico...</span>':on?`<button class="sbtn" data-unplug="${esc(p.id)}">Togli</button>`:`<button class="sbtn" data-plug="${esc(p.id)}" ${plugBusy?'disabled':''}>Installa</button>`}</div>`;
+  const row=(p,on)=>`<div class="getrow"><div class="getrow__t"><b data-noi18n>${esc(p.name)}</b><small data-noi18n>${esc(p.about||'')}</small><small data-noi18n>${on?.skills?on.skills.map(s=>'/'+esc(s)).join(' '):p.skills+' skills'}${p.repo?` · <a href="https://github.com/${esc(p.repo)}" target="_blank" rel="noopener">${esc(p.repo)}</a>`:''}${p.license?' · '+esc(p.license):''}</small></div>${plugBusy===p.id?'<span class="muted">Scarico...</span>':on?`<button class="sbtn" data-unplug="${esc(p.id)}">Togli</button>`:`<button class="sbtn" data-plug="${esc(p.id)}" ${plugBusy?'disabled':''}>Installa</button>`}</div>`;
   putHTML($('#plugList'),PLUG.catalog.map(p=>row(p,has.get(p.id))).join('')+PLUG.installed.filter(p=>!PLUG.catalog.some(c=>c.id===p.id)).map(p=>row(p,p)).join(''))}
-async function plugDo(op,b,id){if(plugBusy)return;plugBusy=id;renderPlug();try{const d=await pPost(op,b);if(d.skills)say(tr('Skill aggiunte')+': '+d.skills.length+(d.agents?' · '+tr('agenti')+': '+d.agents:'')+(d.servers?' · '+tr('connettori, spenti')+': '+d.servers:'')+(d.hooks?' · '+tr('comandi automatici, spenti')+': '+d.hooks:''),8000);loadSkills();$('#plugUrl').value=''}catch(e){say(e.message,7000)}plugBusy='';loadPlug()}
+async function plugDo(op,b,id){if(plugBusy)return;plugBusy=id;renderPlug();try{const d=await pPost(op,b);if(d.skills)say(tr('Skill aggiunte')+': '+d.skills.length+(d.agents?' · '+tr('agenti')+': '+d.agents:'')+(d.servers?' · '+tr('connettori, spenti')+': '+d.servers:'')+(d.hooks?' · '+tr('i comandi automatici non si usano'):''),8000);loadSkills();$('#plugUrl').value=''}catch(e){say(e.message,7000)}plugBusy='';loadPlug()}
 $('#navPlug').onclick=()=>{$('#mPlug').classList.add('open');$('#mPlug [data-close]').focus();plugTab($('#conPane').hidden?'plug':'con')};
 $('#plugList').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.plug)plugDo('plugin_add',{id:b.dataset.plug},b.dataset.plug);else if(confirm(tr('Tolgo questo plugin?')))plugDo('plugin_remove',{id:b.dataset.unplug},b.dataset.unplug)};
-$('#plugList').addEventListener('change',e=>{const id=e.target.dataset.hooks;if(id)pDo('plugin_hooks',{id,on:e.target.checked}).then(loadPlug)});
 $('#plugForm').onsubmit=e=>{e.preventDefault();const v=$('#plugUrl').value.trim();if(v)plugDo('plugin_add',{url:v},'-')};
 $('#plugZip').onclick=()=>$('#plugFile').click();
 $('#plugFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>23e6)return say(tr('Lo zip è troppo grande: 23 MB al massimo'),5000);plugDo('plugin_add',{name:f.name,zip:(await readPicture(f)).split(',')[1]||''},'-')};
@@ -4478,7 +4482,7 @@ $('#srvModels').addEventListener('click',async e=>{const b=e.target.closest('[da
   b.disabled=true;try{const r=await appPost('/app/models/remove',{folder:b.dataset.srvdel});say(`${tr('Liberati')} ${gbf(r.gb)} GB`,3200);renderSrv(true)}catch(err){b.disabled=false;say(err.message,4800)}});
 
 /* ================================================= start */
-setTab(ST.tab==='code'?'code':'chat');newConv();brand();speech();watchProjects();
+setTab(ST.tab==='code'?'code':'chat');newConv();brand();speech();others();watchProjects();
 if(matchMedia('(min-width:1000px)').matches&&ST.nav!==false)app.dataset.nav='open';
 renderSettings();renderModelMenus();refresh().then(()=>{LM.full();loadLocal()});
 

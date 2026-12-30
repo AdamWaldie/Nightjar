@@ -67,6 +67,8 @@ who can reach the proxy may use the key.
   they are, with the text before (`.bak`) and the first one (`.orig`) beside them; one of a plugin, or a built-in one, is
   copied to yours first. **Create with the model** and **Improve with the model** open a project that writes, tries and
   saves the skill with you (`c/skills.d/skill-creator`, tool `save_skill`, saved in `~/.agents/skills` after your yes).
+  The skills and agents in Claude Code's and Codex's own folders are used only if you turn them on in Settings, and
+  after Nightjar's: many need tools that only those apps have.
 - **Translate a skill**, to English unless you choose another language, with the model on this computer. The program keeps
   headings, lists, tables, links and code as they are and gives the model only the sentences, and the comments and text
   blocks that are not in English. Each sentence is compared with its original (code, addresses, numbers, bold, length), a
@@ -94,10 +96,8 @@ who can reach the proxy may use the key.
   Microsoft 365, Entra and Azure; incident response and forensics; code review) come from one commit of two public
   repositories, and are refused if the files are not the ones whose hash is in `plugins.py`. A public GitHub link or
   a zip can be imported too: nobody has checked those. They are kept in `~/.agents/plugins`. A plugin's agents can be
-  given a thread; its connectors arrive turned off; its hooks (`hooks.py`: SessionStart, UserPromptSubmit, PreToolUse,
-  PostToolUse, Stop, in Claude Code's format) run only after you turn them on, with your rights. A hook can refuse a
-  step, never allow one. A repository that holds several plugins gives only its skills, and the hooks in a project
-  folder's own `.claude/settings.json` are not run.
+  given a thread; its connectors arrive turned off; its hooks (commands that start by themselves) are not run.
+  A repository that holds several plugins gives only its skills.
 - **Connectors** (`connectors.py`): the tools of another program or service over MCP, in threads and in chats. Eleven
   are listed (Microsoft Learn, GitHub, Atlassian, Microsoft Sentinel, CrowdStrike Falcon, Notion, Linear, Sentry,
   DeepWiki, Context7, Hugging Face); others by address, command or a `mcpServers` JSON. Each use is asked for unless

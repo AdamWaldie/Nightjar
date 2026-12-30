@@ -622,15 +622,14 @@ The web chat's paperclip attaches documents and images the same way.
 
 ## Skills (SKILL.md)
 
-The server reads the Agent Skills you already have for Claude Code, Codex and other
-agents. Each skill is a folder holding a `SKILL.md`: YAML front matter with `name` and
+The server reads Agent Skills. Each skill is a folder holding a `SKILL.md`: YAML front matter with `name` and
 `description`, then the instructions.
 
 The folders it looks in, in order (the first one wins when two skills share a name):
 1. the folders in `COLI_SKILLS_DIRS` (separated by `;` on Windows, `:` elsewhere);
-2. `~/.claude/skills`;
-3. `~/.codex/skills`;
-4. `~/.agents/skills`.
+2. `~/.agents/skills`;
+3. the plugins added in the app, then the skills that come with it;
+4. `~/.claude/skills` and `~/.codex/skills`, only once turned on in the page's Settings.
 
 `GET /v1/skills` lists them by name, description and folder. A chat request
 (`/v1/chat/completions`, `/v1/messages`) can turn skills on:

@@ -14,8 +14,9 @@ every turn while it is on. Only SKILL.md is read: a skill's scripts and other fi
 need an agent that can run them.
 
 Folders searched, first wins on a name: COLI_SKILLS_DIRS (os.pathsep-separated),
-then ~/.claude/skills, ~/.codex/skills, ~/.agents/skills, then the plugins added in
-the app (plugins_home), then the ones that come with colibri (skills.d). Standard library only.
+then ~/.agents/skills, then the plugins added in the app (plugins_home), then the ones that
+come with colibri (skills.d). ~/.claude/skills and ~/.codex/skills come last, and only once the user
+turned them on (others_on): many of those are written for tools that only that app has. Standard library only.
 """
 import os
 import re
@@ -44,14 +45,32 @@ def _plugin_dirs(root):
         return []
 
 
+def _others_mark(env=None, home=None):
+    return os.path.join(os.path.dirname(plugins_home(env, home)), "use-other-apps-skills")
+
+
+def others_on(env=None, home=None):
+    """Whether the skills and agents of Claude Code and Codex are used too."""
+    return os.path.isfile(_others_mark(env, home))
+
+
+def set_others(on):
+    mark = _others_mark()
+    if on:
+        os.makedirs(os.path.dirname(mark), exist_ok=True)
+        open(mark, "w").close()
+    elif os.path.exists(mark):
+        os.remove(mark)
+
+
 def skill_dirs(env=None, home=None):
     """The folders that hold skills, existing or not, in search order."""
     env = os.environ if env is None else env
     home = home or os.path.expanduser("~")
     extra = [p for p in (env.get("COLI_SKILLS_DIRS") or "").split(os.pathsep) if p.strip()]
-    return extra + [os.path.join(home, ".claude", "skills"), os.path.join(home, ".codex", "skills"),
-                    os.path.join(home, ".agents", "skills"), *_plugin_dirs(plugins_home(env, home)),
-                    os.path.join(os.path.dirname(os.path.abspath(__file__)), "skills.d")]
+    others = [os.path.join(home, d, "skills") for d in (".claude", ".codex")] if others_on(env, home) else []
+    return extra + [os.path.join(home, ".agents", "skills"), *_plugin_dirs(plugins_home(env, home)),
+                    os.path.join(os.path.dirname(os.path.abspath(__file__)), "skills.d")] + others
 
 
 def parse(text):

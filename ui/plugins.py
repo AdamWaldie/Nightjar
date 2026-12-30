@@ -2,9 +2,9 @@
 
 What is used of a plugin (the layout Claude Code's have) is its skills (<any folder>/SKILL.md, with the files beside it)
 and its commands (commands/*.md, each made a skill), and of one the user added its agents (agents/*.md, kinds of thread
-the coordinator can start), its hooks (hooks.py) and its MCP servers (connectors.py). A skill or an agent is text for the
-model; a script in it runs only as a command of a thread, by the project's permissions. Hooks and MCP servers are programs
-that run by themselves: they are added turned off, with their commands shown.
+the coordinator can start) and its MCP servers (connectors.py). A skill or an agent is text for the model; a script in it
+runs only as a command of a thread, by the project's permissions. An MCP server is a program that runs by itself: it is
+added turned off, with its command shown. A plugin's hooks are not run.
 
 A plugin of the list is one commit of its repository, and the files taken from it must have the hash written here: what
 is installed is what was looked at. To move one on, read the new commit's files and change `commit` and `sha256`
@@ -25,7 +25,6 @@ import urllib.request
 import zipfile
 
 import connectors
-import hooks
 import tools
 
 MAX_ZIP = 60 << 20        # downloaded or sent
@@ -95,7 +94,7 @@ def installed():
     for n in names:
         try:
             with open(os.path.join(root(), n, "plugin.json"), encoding="utf-8") as f:
-                out.append(dict(json.load(f), id=n, hooks=[r[:3] for r in hook_rows(n)]))
+                out.append(dict(json.load(f), id=n))
         except (OSError, ValueError):
             continue
     return out
@@ -106,37 +105,11 @@ def listing():
                         for p in CATALOG], "installed": installed()}
 
 
-def hook_rows(pid):
-    try:
-        with open(os.path.join(root(), pid, ".root", "hooks", "hooks.json"), encoding="utf-8") as f:
-            return hooks.rows(json.load(f))
-    except (OSError, ValueError, TypeError, AttributeError):
-        return []
-
-
-def hooks_on():
-    """(the plugin's files, a hook) for each hook of the plugins the user turned them on for"""
-    return [(os.path.join(root(), p["id"], ".root"), r) for p in installed() if p.get("hooks_on") for r in hook_rows(p["id"])]
-
-
-def switch_hooks(pid, on):
-    if all(p["id"] != pid for p in installed()):
-        raise ValueError("no such plugin")
-    path = os.path.join(root(), pid, "plugin.json")
-    with open(path, encoding="utf-8") as f:
-        about = json.load(f)
-    about["hooks_on"] = bool(on)
-    with open(path + ".new", "w", encoding="utf-8") as f:
-        json.dump(about, f, ensure_ascii=False, indent=1)
-    os.replace(path + ".new", path)
-    return {}
-
-
 def agents(folder=""):
-    """{name: {"about", "text", "reads"}}: the kinds of worker of the project's folder, the user's, and the plugins'"""
+    """{name: {"about", "text", "reads"}}: the kinds of worker of the project's folder, Claude Code's if turned on, and the plugins'"""
     out, parse = {}, tools.skills().parse
     for d in ([os.path.join(folder, ".claude", "agents")] if folder else []) + [
-            os.path.join(os.path.expanduser("~"), ".claude", "agents")] + [
+            os.path.join(os.path.expanduser("~"), ".claude", "agents")] * tools.skills().others_on() + [
             os.path.join(root(), p["id"], ".root", "agents") for p in installed()]:
         try:
             names = sorted(n for n in os.listdir(d) if n.endswith(".md"))
@@ -227,9 +200,9 @@ def take(z, files, picks=None):
 
 
 def whole(z, files):
-    """{file: bytes} of a plugin that has agents, hooks or MCP servers: a hook runs scripts from anywhere in it. Only one
+    """{file: bytes} of a plugin that has agents or MCP servers: a server runs scripts from anywhere in it. Only one
     whose own folder is at the top; a repository of many plugins is taken for its skills"""
-    if not any(p in ("hooks/hooks.json", ".mcp.json") or re.fullmatch(r"agents/[^/]+\.md", p) for p in files):
+    if not any(p == ".mcp.json" or re.fullmatch(r"agents/[^/]+\.md", p) for p in files):
         return {}
     if len(files) > MAX_FILES or sum(i.file_size for i in files.values()) > MAX_BYTES:
         raise ValueError("this plugin is too large")
@@ -339,7 +312,7 @@ def add(b):
     taken, more = take(z, files), whole(z, files)
     write(pid, dict(about, name=name[:80]), taken, licences(z, files), more)
     return {"id": pid, "skills": sorted(taken), "agents": sum(p.startswith("agents/") for p in more),
-            "hooks": len(hook_rows(pid)), "servers": servers(pid, more)}
+            "hooks": "hooks/hooks.json" in files, "servers": servers(pid, more)}
 
 
 if __name__ == "__main__":

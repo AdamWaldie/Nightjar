@@ -15,7 +15,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - **Chat and Code tabs.** Code holds the projects and the sessions; a session starts with its first message.
 - **Plugins.** Four sets of security and code skills installed with one click, pinned to a commit and a hash; others
   from a GitHub link or a zip.
-  A plugin's agents, connectors and hooks work too; the last two only once turned on.
+  A plugin's agents and connectors work too, the connectors only once turned on; its hooks are not run.
+- **Skills of Claude Code and Codex** (`~/.claude/skills`, `~/.codex/skills`) are used only once turned on in Settings,
+  after the other folders. Until now they were always on: move your own to `~/.agents/skills`, or turn them on.
 - **Connectors (MCP)** in threads and chats: eleven listed, others by address, command or JSON; each use is asked for.
 - **Scheduled tasks**: a session that starts by itself at its time.
 - **Sessions on a repository**: cloned from GitHub or beside a local one, each on its own branch; commit, push, pull

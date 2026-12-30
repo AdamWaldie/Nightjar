@@ -53,4 +53,4 @@ outside security audit.
 ## Your own name and skills
 
 The name typed in Settings is kept through updates. A skill of your own is a folder with a `SKILL.md`: put it in
-`~/.claude/skills`, `~/.agents/skills` or a folder named in `COLI_SKILLS_DIRS`, never in this public repository.
+`~/.agents/skills` or a folder named in `COLI_SKILLS_DIRS`, never in this public repository.

@@ -85,7 +85,8 @@ class Backend(BaseHTTPRequestHandler):
         if self.path.startswith("/v1/models"):
             return self.send_json({"object": "list", "data": [{"id": "fake-colibri", "object": "model"}]})
         if self.path.startswith("/v1/skills"):
-            return self.send_json({"data": [{"name": "house-style", "description": "How we write", "source": "user"}]})
+            return self.send_json({"data": [{"name": "house-style", "description": "How we write", "source": "user"}]
+                                   + tools.skills().listing()["data"]})
         self.send_json({})
 
     def chunk(self, delta, finish=None):
@@ -393,6 +394,12 @@ class EngineTest(Served):
     def test_a_skill_is_saved_after_a_yes(self):
         call = json.dumps({"name": "log-notes", "description": "Notes: on logs", "instructions": "# Notes\nBe brief."})
         t = self.worker("tool save_skill " + call, mode="all")
+        self.rest(self.tid)
+        self.assertNotIn("save_skill", [x["function"]["name"] for x in Backend.requests[0]["tools"]])      # only beside skill-creator
+        self.ok("send", id=self.tid, message={"content": 'tool use_skill {"name": "skill-creator"}'})
+        self.rest(self.tid)
+        self.assertIn("save_skill", [x["function"]["name"] for x in Backend.requests[-1]["tools"]])
+        self.ok("send", id=self.tid, message={"content": "tool save_skill " + call})
         self.rest(self.tid)
         self.assertEqual(self.state(self.tid), "done", t)
         self.assertEqual(self.call("/projects/skills")[1]["data"][-1]["name"][:0], "")
@@ -785,24 +792,22 @@ class PluginTest(Served):
             "top/agents/reader.md": "---\nname: reader\ndescription: Reads logs\ntools: Read, Grep\n---\nYou only read.",
             "top/hooks/hooks.json": json.dumps(self.HOOKS), "top/block.sh": "echo not today >&2; exit 2",
             "top/.mcp.json": json.dumps({"mcpServers": {"kit": {"command": "${CLAUDE_PLUGIN_ROOT}/run", "args": ["x"]}}})}))
-        self.assertEqual((code, d), (200, {"id": "log-kit", "skills": ["logs", "triage"], "agents": 1, "hooks": 1, "servers": 1}))
+        self.assertEqual((code, d), (200, {"id": "log-kit", "skills": ["logs", "triage"], "agents": 1, "hooks": True, "servers": 1}))
         home = self.home / "home" / "plugins"
         self.assertEqual(sorted(p.relative_to(home).as_posix() for p in home.rglob("*") if p.is_file() and ".root" not in p.parts),
                          ["log-kit/LICENSE", "log-kit/logs/SKILL.md", "log-kit/logs/ref/a.md", "log-kit/plugin.json", "log-kit/triage/SKILL.md"])
         self.assertIn("triage", tools.skills().discover())      # a thread and the / of a chat have them
         own = self.call("/projects/plugins")[1]["installed"][0]
-        self.assertEqual((own["about"], own["hooks"]), ("For logs", [["PreToolUse", "Write|Edit", 'sh "$CLAUDE_PLUGIN_ROOT/block.sh"']]))
+        self.assertEqual(own["about"], "For logs")
         kit = connectors.load()[0]      # its server is there, turned off, with the plugin's own folder in its command
         self.assertEqual((kit["on"], kit["command"][0]), (False, str(home / "log-kit" / ".root") + "/run"))
         self.assertTrue(plugins.agents()["reader"]["reads"])
-        self.assertEqual(plugins.hooks_on(), [])      # nothing runs before the user says so
         self.assertEqual(self.call("/projects/plugin_remove", {"id": "../projects"})[0], 400)
         self.assertEqual(self.call("/projects/plugin_remove", {"id": "log-kit"})[0], 200)
         self.assertNotIn("triage", tools.skills().discover())
         self.assertEqual(connectors.load(), [])
 
-    @unittest.skipIf(os.name == "nt", "a shell script")
-    def test_a_hook_refuses_and_an_agent_only_reads(self):
+    def test_an_agent_only_reads_and_no_hook_runs(self):
         self.add(self.zip({"skills/logs/SKILL.md": self.SKILL % "logs", "hooks/hooks.json": json.dumps(self.HOOKS), "block.sh": "echo not today >&2; exit 2",
                            "agents/reader.md": "---\nname: reader\ndescription: Reads\ntools: Read\n---\nYou only read."}), "guard.zip")
         write = {"content": 'tool write_file {"path": "a.txt", "content": "one"}'}
@@ -816,10 +821,6 @@ class PluginTest(Served):
             return projects.last_answer(projects.CONVS[tid])
         self.assertIn("there is no tool write_file", told(agent="reader"))
         self.assertIn("You only read.", text_of(Backend.requests[-1]["messages"][0]))
-        self.assertEqual(self.call("/projects/plugin_hooks", {"id": "guard", "on": True})[0], 200)
-        self.assertIn("not today", told())
-        self.assertFalse((self.home / "w" / "a.txt").exists())
-        self.call("/projects/plugin_hooks", {"id": "guard", "on": False})
         self.assertIn("Saved", told())
 
     def test_what_is_refused(self):
@@ -1698,6 +1699,24 @@ document.getElementById('x').textContent=['ran',window.lib,localStorage.getItem(
         p.locator("#skBack").click()
         self.assertTrue(p.locator('[data-sk="soc-triage"]').is_visible())
         self.assertFalse(p.locator("#skOne").is_visible())
+
+    def test_other_apps_skills_are_a_choice(self):
+        p, own = self.page, self.home / "user" / ".claude"
+        for path, name in (("skills/theirs/SKILL.md", "theirs"), ("agents/their-agent.md", "their-agent")):
+            (own / path).parent.mkdir(parents=True)
+            (own / path).write_text("---\nname: %s\ndescription: x\n---\nx" % name)
+        with mock.patch.dict(os.environ, HOME=str(self.home / "user"), USERPROFILE=str(self.home / "user")):
+            def there():
+                return "theirs" in tools.skills().discover(), "their-agent" in plugins.agents()
+            self.assertEqual(there(), (False, False))
+            p.evaluate("document.querySelector('[data-view=settings]').click()")
+            p.locator("#otherSkills").click()
+            p.locator('#otherSkills[aria-checked="true"]').wait_for()
+            self.assertEqual(there(), (True, True))
+            self.shot("other-skills")
+            p.locator("#otherSkills").click()
+            p.locator('#otherSkills[aria-checked="false"]').wait_for()
+            self.assertEqual(there(), (False, False))
 
     def test_every_view_opens(self):
         p = self.page
