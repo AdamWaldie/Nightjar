@@ -24,7 +24,7 @@ import re
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 MAX_SKILL_BYTES = 128 * 1024         # one SKILL.md
 MAX_TOTAL_BYTES = 192 * 1024         # every skill a request turns on, together
-MAX_SKILLS = 200                     # listed
+MAX_SKILLS = 2000                    # listed
 
 
 class SkillError(ValueError):
