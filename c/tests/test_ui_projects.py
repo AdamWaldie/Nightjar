@@ -1673,6 +1673,32 @@ document.getElementById('x').textContent=['ran',window.lib,localStorage.getItem(
         self.says("Plain: Hello")
         self.assertEqual(Backend.requests[-1]["skills"], ["guida"])
 
+    def test_a_window_keeps_the_focus_and_says_when_a_list_failed(self):
+        p = self.page
+        inside = "!!document.activeElement.closest('.modal.open')"
+        p.locator('[data-tab="code"]').click()
+        for name, nav, box, address in (("skills", "#navSkills", "#skList", "skillbook"), ("tasks", "#navTasks", "#taskList", "tasks"),
+                                        ("plugins", "#navPlug", "#plugList", "plugins")):
+            p.route(f"**/projects/{address}", lambda r: r.fulfill(status=500, json={"error": "disk not readable"}))
+            p.evaluate("n=>{const b=document.querySelector(n);b.focus();b.click()}", nav)
+            p.locator(box).filter(has_text="disk not readable").wait_for()     # and not "none found"
+            for _ in range(8):
+                p.keyboard.press("Tab")
+                self.assertTrue(p.evaluate(inside), name)
+            p.unroute(f"**/projects/{address}")
+            p.locator(f"{box} button").click()
+            p.locator(box).filter(has_not_text="disk not readable").wait_for()
+            p.keyboard.press("Escape")
+            self.until(lambda: "#" + p.evaluate("document.activeElement.id") == nav)
+        p.set_viewport_size({"width": 375, "height": 760})                     # a phone: the list or the skill, not both
+        p.evaluate("document.querySelector('#navSkills').click()")
+        p.locator('[data-sk="soc-triage"]').click()
+        p.locator("#skRead h1, #skRead h2, #skRead p").first.wait_for()
+        self.assertFalse(p.locator("#skList").is_visible())
+        p.locator("#skBack").click()
+        self.assertTrue(p.locator('[data-sk="soc-triage"]').is_visible())
+        self.assertFalse(p.locator("#skOne").is_visible())
+
     def test_every_view_opens(self):
         p = self.page
         p.route("**/profile", lambda r: r.fulfill(json={"turns": []}))
