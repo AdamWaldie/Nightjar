@@ -65,8 +65,26 @@ class Folders(unittest.TestCase):
 
     def test_default_folders(self):
         dirs = skills.skill_dirs(env={"COLI_SKILLS_DIRS": os.pathsep.join(["/a", "", "/b"])}, home="/h")
-        self.assertEqual(dirs, ["/a", "/b", os.path.join("/h", ".claude", "skills"),
-                                os.path.join("/h", ".codex", "skills"), os.path.join("/h", ".agents", "skills")])
+        self.assertEqual(dirs, ["/a", "/b", os.path.join("/h", ".agents", "skills"),
+                                os.path.join(os.path.dirname(os.path.abspath(skills.__file__)), "skills.d")])
+
+    def test_other_apps_skills_wait_for_a_yes_and_come_last(self):
+        with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, COLI_SETUP_HOME=home):
+            others = [os.path.join("/h", d, "skills") for d in (".claude", ".codex")]
+            self.assertFalse(set(others) & set(skills.skill_dirs(home="/h")))
+            skills.set_others(True)
+            self.assertEqual(skills.skill_dirs(home="/h")[-2:], others)
+            skills.set_others(False)
+            self.assertFalse(skills.others_on())
+
+    def test_a_plugin_s_skills_come_after_the_user_s(self):
+        with tempfile.TemporaryDirectory() as home:
+            for d in ("one", ".new-two", "loose"):
+                os.makedirs(os.path.join(home, "plugins", d))
+                if d != "loose":
+                    open(os.path.join(home, "plugins", d, "plugin.json"), "w").close()
+            dirs = skills.skill_dirs(env={"COLI_SETUP_HOME": home}, home="/h")
+        self.assertEqual(dirs[1:-1], [os.path.join(home, "plugins", "one")])
 
     def test_a_request_turns_skills_on(self):
         body = {"messages": [{"role": "system", "content": "Be brief."}, {"role": "user", "content": "hi"}],
@@ -99,7 +117,7 @@ class Folders(unittest.TestCase):
 
     def test_size_limits(self):
         make(self.claude, "huge", "x" * (skills.MAX_SKILL_BYTES + 10))
-        with self.assertRaisesRegex(skills.SkillError, "larger than 64 KB"):
+        with self.assertRaisesRegex(skills.SkillError, "larger than 128 KB"):
             skills.expand_body({"messages": [], "skills": ["huge"]}, self.dirs)
 
 

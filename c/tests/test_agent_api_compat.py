@@ -107,7 +107,7 @@ class MessagesCompaction(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as caught:
             self.post()
         self.assertEqual(caught.exception.code, 400)
-        self.assertIn("context", caught.exception.read().decode().lower())
+        self.assertIn("prompt is too long", caught.exception.read().decode().lower())
 
     def test_2_the_header_compacts_and_answers(self):
         start = len(self.prompts())
