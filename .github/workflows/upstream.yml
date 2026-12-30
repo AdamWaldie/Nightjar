@@ -1,0 +1,30 @@
+# Once a week: is there an upstream release this fork has not reviewed? It opens one issue for it and changes
+# nothing: taking it is a person's decision (docs/updates.md).
+name: upstream release
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mine=$(sed -n 's/^APPROVED_RELEASE = "\([0-9.]*\)".*/\1/p' c/setup_components.py)
+          theirs=$(gh api repos/JustVugg/colibri/releases/latest --jq .tag_name)
+          theirs=${theirs#v}
+          case "$theirs" in ''|*[!0-9.]*) echo "unexpected tag"; exit 1 ;; esac
+          [ "$(printf '%s\n' "$mine" "$theirs" | sort -V | tail -1)" = "$mine" ] && exit 0
+          title="Review upstream colibri $theirs"
+          [ "$(gh issue list --state all --search "\"$title\" in:title" --json number --jq length)" = 0 ] || exit 0
+          gh issue create --title "$title" --body "This build approves $mine. Changes: https://github.com/JustVugg/colibri/compare/v$mine...v$theirs - how to review and take them: docs/updates.md"

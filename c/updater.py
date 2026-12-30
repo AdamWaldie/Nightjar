@@ -29,7 +29,9 @@ if HERE not in sys.path:
 import setup_catalog  # noqa: E402
 import setup_flow  # noqa: E402
 
-RELEASES_PAGE = "https://github.com/JustVugg/colibri/releases/latest"
+#: this fork's own releases: upstream's reach it only through a reviewed merge (docs/updates.md)
+RELEASES_PAGE = "https://github.com/AdamWaldie/nightjar/releases/latest"
+RELEASES_API = "https://api.github.com/repos/AdamWaldie/nightjar/releases"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -108,7 +110,7 @@ def pull_command(root):
 
 def latest_release(getter=None, api=None):
     """{"tag", "version", "url"} of the latest published release, or None."""
-    api = (api or os.environ.get("COLI_RELEASES_API") or setup_flow.RELEASES_API).rstrip("/")
+    api = (api or os.environ.get("COLI_RELEASES_API") or RELEASES_API).rstrip("/")
     getter = getter or setup_flow._api_get
     try:
         data = getter(f"{api}/latest")

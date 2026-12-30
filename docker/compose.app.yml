@@ -1,0 +1,27 @@
+# colibri and its page on a server (docs/cloud.md):
+#   COLI_UI_PASSWORD='a long password' docker compose -f docker/compose.app.yml up -d --build
+# Then http://127.0.0.1:8790 on that machine, through an SSH tunnel or a reverse proxy with HTTPS.
+services:
+  colibri:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.app
+    image: colibri-app
+    ports:
+      - "${COLIBRI_BIND:-127.0.0.1}:8790:8790"      # not 0.0.0.0 without HTTPS in front: the password would travel in clear
+    volumes:
+      - colibri-data:/data
+    environment:
+      COLI_UI_PASSWORD: "${COLI_UI_PASSWORD:?set COLI_UI_PASSWORD, at least 12 characters}"
+      COLIBRI_MODEL: "${COLIBRI_MODEL:-RedSage-Qwen3-8B}"
+      COLIBRI_PARALLEL: "${COLIBRI_PARALLEL:-2}"
+      COLIBRI_CONTEXT: "${COLIBRI_CONTEXT:-auto}"
+      TZ: "${TZ:-UTC}"
+    # an NVIDIA card (with the NVIDIA Container Toolkit): remove the # below
+    # gpus: all
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    shm_size: "2gb"
+    restart: unless-stopped
+volumes:
+  colibri-data:

@@ -267,7 +267,7 @@ class ResponsesShim(unittest.TestCase):
         content = responses_shim._user_content([
             {"type": "input_text", "text": "read this"},
             {"type": "input_file", "filename": "spec.md", "file_data": data_url("text/markdown", b"# Spec")}])
-        self.assertEqual(content[1], {"type": "file", "file": {"filename": "spec.md", "file_id": None,
+        self.assertEqual(content[1], {"type": "file", "file": {"filename": "spec.md",
                                                                 "file_data": data_url("text/markdown", b"# Spec")}})
         documents.expand_messages([{"role": "user", "content": content}])
         self.assertIn("# Spec", content[1]["text"])

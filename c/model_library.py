@@ -8,7 +8,7 @@ Where it looks:
                   default ~/colibri-models, and <drive>:\\colibri-models on every
                   fixed drive; each model is a subfolder with config.json (or the
                   gguf.json of an imported GGUF)
-    Ollama        its own store (OLLAMA_MODELS, else ~/.ollama/models): the
+    Ollama        its own store (OLLAMA_MODELS, else ~/.ollama/models) and <drive>:\\ollama: the
                   manifests name each model ("qwen3-coder:30b") and point at a blob
                   that is a GGUF file
     LM Studio     ~/.lmstudio/models and the older ~/.cache/lm-studio/models
@@ -163,6 +163,14 @@ def ollama_root(env=None, home=None):
     return env.get("OLLAMA_MODELS") or os.path.join(home or os.path.expanduser("~"), ".ollama", "models")
 
 
+def ollama_roots(env=None, home=None, drives=None):
+    """Ollama's own store, and <drive>\\ollama on every fixed drive (a store moved off C:)."""
+    out = [ollama_root(env, home)]
+    for drive in (setup_hw.windows_fixed_drives() if drives is None else drives):
+        out += [os.path.join(drive, "ollama"), os.path.join(drive, "ollama", "models")]
+    return _unique(out)
+
+
 def other_roots(env=None, home=None):
     """[(source, folder)] for the GGUF stores of other tools."""
     env = os.environ if env is None else env
@@ -305,16 +313,33 @@ def gguf_row(source, name, path, arches, size=None):
             "size": int(size or 0), "runs": runs, "why": why, "arch": arch}
 
 
+def ollama_name(path):
+    """"qwen3.5:4b" for a blob of an Ollama store, whose own file name is only its hash; None for any other file."""
+    blobs = os.path.dirname(os.path.abspath(path))
+    if os.path.basename(blobs) != "blobs" or not os.path.basename(path).startswith("sha256-"):
+        return None
+    return next((r["name"] for r in ollama_models(os.path.dirname(blobs), ())
+                 if os.path.basename(r["path"]) == os.path.basename(path)), None)
+
+
+def elsewhere(env=None, home=None, drives=None):
+    """The GGUFs other tools keep on this computer."""
+    arches, rows = supported_arches(), []
+    for root in ollama_roots(env, home, drives):
+        rows += ollama_models(root, arches)
+    for source, root in other_roots(env, home):
+        if os.path.isdir(root):
+            rows += gguf_files(root, source, arches)
+    return rows
+
+
 def scan(extra_folders=(), cfg=None, env=None, home=None, drives=None):
     """Everything found: what runs now first, then what runs after Import, then the rest."""
     arches = supported_arches()
     rows = []
     for root in colibri_roots(cfg, drives):
         rows += colibri_models(root)
-    rows += ollama_models(ollama_root(env, home), arches)
-    for source, root in other_roots(env, home):
-        if os.path.isdir(root):
-            rows += gguf_files(root, source, arches)
+    rows += elsewhere(env, home, drives)
     for folder in extra_folders:
         if os.path.isdir(folder):
             rows += colibri_models(folder)
