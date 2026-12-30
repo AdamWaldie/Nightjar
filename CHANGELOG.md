@@ -38,6 +38,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   NLLB-200 gives a project's threads a translation tool (its licence is non-commercial).
 - **Its own name and look.** It is called Nightjar (the command is still `colibri`), with the Cybanetix logo and
   colours, and the name can be changed in Settings.
+- **For a team.** Everyone signs in with Microsoft Entra ID and has a container of their own, the engine shared
+  (`docker/team.py`, `docs/cloud.md`).
 - **On a server.** `docker/compose.app.yml` runs the page with a password (`COLI_UI_PASSWORD`, `docs/cloud.md`).
 - **The user's language.** The model is told it: the page's, or an answer language chosen in Settings.
 - **Skills and more documents in the chat page.** `/name` turns an Agent Skill on for the conversation, and Excel,

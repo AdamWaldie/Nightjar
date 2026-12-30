@@ -81,7 +81,8 @@ who can reach the proxy may use the key.
   and `file_facts` (`soctools.py`). The coordinator and the threads can use different models; the engine
   holds one at a time, so it is restarted between them. It needs a model that calls tools well.
 - **A password**: `COLI_UI_PASSWORD` (12 characters or more) puts a login before everything. Projects answer
-  only this machine or a login, whatever `--allow-remote-ui` says.
+  only this machine or a login, whatever `--allow-remote-ui` says. It is one login for all: a team signs in with
+  Microsoft Entra ID and has a container each (`docker/team.py`, `docs/cloud.md`).
 - **Plugins** (`plugins.py`): sets of Agent Skills, installed with one click. The four of the list (SOC and hunting;
   Microsoft 365, Entra and Azure; incident response and forensics; code review) come from one commit of two public
   repositories, and are refused if the files are not the ones whose hash is in `plugins.py`. A public GitHub link or

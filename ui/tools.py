@@ -30,7 +30,7 @@ OUT_MAX = 50 << 20       # a command that writes more than this is ended
 SHOWN_MAX = 8000         # of a command's output on the page
 SKIP = {".git", "node_modules", "__pycache__", ".venv", "venv", ".mypy_cache", ".pytest_cache"}
 GUARDED = {".git", ".vscode", ".idea", ".husky", ".github", ".envrc"}
-SECRETS = ("COLI_API_KEY", "COLI_UI_PASSWORD", "HF_TOKEN", "HUGGING_FACE_HUB_TOKEN")
+SECRETS = ("COLI_API_KEY", "COLI_UI_PASSWORD", "COLI_UI_PROXY_KEY", "HF_TOKEN", "HUGGING_FACE_HUB_TOKEN")
 DOCUMENTS = (".pdf", ".docx", ".odt", ".pptx", ".xlsx", ".ods", ".odp", ".epub", ".rtf")
 
 

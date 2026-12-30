@@ -653,6 +653,17 @@ class LoginTest(Served):
             self.call("/login", {"password": "wrong"})
         self.assertEqual(self.call("/login", {"password": self.password})[0], 429)
 
+    def test_a_proxy_that_signed_the_user_in(self):
+        key = "k" * 40
+        me = {"X-Nightjar-Proxy-Key": key, "X-Nightjar-User": "alex@example.com"}
+        self.assertEqual(self.call("/projects/create", {"title": "x"}, me)[0], 401)      # none is set: the header says nothing
+        with mock.patch.object(Handler, "proxy_key", key):
+            self.assertEqual(self.call("/projects/create", {"title": "x"}, me)[0], 200)
+            self.assertEqual(self.call("/brand", None, me)[1]["user"], "alex@example.com")
+            self.assertNotIn("user", self.call("/brand", None, dict(me, **{"X-Nightjar-Proxy-Key": "k"}))[1])
+            self.assertEqual(self.call("/projects/create", {"title": "x"}, dict(me, **{"X-Nightjar-Proxy-Key": "k"}))[0], 401)
+            self.assertEqual(self.call("/projects/create", {"title": "x"}, dict(me, Origin="http://evil.example"))[0], 403)
+
 
 class SpeechTest(Served):
     def installed(self, kind):

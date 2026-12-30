@@ -70,6 +70,7 @@ class Handler(BaseHTTPRequestHandler):
     api_key = ""             # gateway API key (COLI_API_KEY); never sent to the browser (#2063)
     session_token = secrets.token_urlsafe(32)   # per-process HttpOnly cookie token for local dashboard loads
     password = ""            # COLI_UI_PASSWORD: one password for everyone who may use this server
+    proxy_key = ""           # COLI_UI_PROXY_KEY: what a proxy that has signed the user in proves itself with (docker/team.py)
     logins = {}              # a login cookie's value -> when it ends
     failed = {}              # an address -> when its last wrong passwords came
     bench_lock = threading.Lock()   # one speed test at a time: two would measure each other
@@ -136,7 +137,13 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
 
+    def _by_proxy(self):
+        given = self.headers.get("X-Nightjar-Proxy-Key") or ""
+        return bool(self.proxy_key) and hmac.compare_digest(given.encode("utf-8", "replace"), self.proxy_key.encode())
+
     def _logged_in(self):
+        if self._by_proxy():
+            return True
         token = self._cookie_value(LOGIN_COOKIE)
         return bool(self.password and token) and self.logins.get(token, 0) > time.time()
 
@@ -545,7 +552,7 @@ class Handler(BaseHTTPRequestHandler):
         """/brand (its name: the login page shows it too; a POST changes it), /brand/logo and /speech"""
         if self.command == "GET":
             if path == "/brand":
-                return self._json(200, brand.brand())
+                return self._json(200, dict(brand.brand(), **({"user": self.headers.get("X-Nightjar-User") or "?"} if self._by_proxy() else {})))
             if path == "/speech":
                 return self._json(200, speech.status())
             if path != "/brand/logo":
@@ -609,6 +616,11 @@ class Handler(BaseHTTPRequestHandler):
     def _route(self):
         path = urllib.parse.urlparse(self.path).path
         if self.password:
+            if path == "/login" and self._by_proxy():
+                self.send_response(303)
+                self.send_header("Location", "/")
+                self.send_header("Content-Length", "0")
+                return self.end_headers()
             if path == "/login":
                 return self._login()
             # the browser back from a connector's login brings no cookie (SameSite), but the login's own secret
@@ -837,7 +849,10 @@ def main():
     Handler.proxied_local = a.proxied_as_local
     Handler.api_key = os.environ.get("COLI_API_KEY") or ""
     Handler.session_token = secrets.token_urlsafe(32)
-    Handler.password = os.environ.get("COLI_UI_PASSWORD") or ""
+    Handler.proxy_key = os.environ.get("COLI_UI_PROXY_KEY") or ""
+    if Handler.proxy_key and len(Handler.proxy_key) < 32:
+        ap.error("COLI_UI_PROXY_KEY: at least 32 characters")
+    Handler.password = os.environ.get("COLI_UI_PASSWORD") or Handler.proxy_key
     if Handler.password and len(Handler.password) < PASSWORD_MIN:
         ap.error("COLI_UI_PASSWORD: at least %d characters" % PASSWORD_MIN)
     if a.allow_remote_ui and not Handler.password and a.host.strip("[]").lower() not in LOOPBACK:
