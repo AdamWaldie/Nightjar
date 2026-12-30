@@ -35,6 +35,7 @@ try:
     import plugins
     import projects
     import schedule
+    import skillbook
     import speech
     import tools
     from server import Handler
@@ -123,9 +124,9 @@ class Backend(BaseHTTPRequestHandler):
             _, name, args = asks_tool[0].split(" ", 2)
             self.chunk({"tool_calls": [{"index": 0, "id": "w", "type": "function", "function": {"name": name, "arguments": args}}]})
             return self.chunk({}, "tool_calls")
-        elif system.startswith("You are worker thread") and last["role"] == "tool":
+        elif system.startswith("You are a worker thread") and last["role"] == "tool":
             self.chunk({"content": "It said: " + text_of(last)})
-        elif system.startswith("You are worker thread"):
+        elif system.startswith("You are a worker thread"):
             self.chunk({"content": "Working "})
             Backend.gate.wait(20)
             self.chunk({"content": "on: " + text_of(last)})
@@ -240,17 +241,19 @@ class EngineTest(Served):
         rev = self.call("/projects/watch?rev=0")[1]["rev"]
         Backend.gate.set()
         p = projects.CONVS[pid]
-        self.until(lambda: not projects.RUNS and len([r for m in p["messages"] for r in m.get("reports", [])]) == 3)
-        self.assertEqual((Backend.most, projects.unread(p)), (2, []))      # each was posted here, and answered
+        self.until(lambda: not projects.RUNS and len([r for m in p["messages"] for r in m.get("reports", [])]) == 3
+                   and not projects.unread(p))
+        self.assertEqual(Backend.most, 2)      # each was posted here, and answered
         final = Backend.requests[-1]["messages"]
         self.assertEqual([m["role"] for m in final[:7]], ["system", "user", "assistant", "tool", "tool", "tool", "assistant"])
         self.assertTrue(all(a["role"] != b["role"] for a, b in zip(final[6:], final[7:])))
         said = "".join(text_of(m) for m in final[7:] if m["role"] == "user")     # the stand-in repeats what it hears
         for n in ("one", "two", "three"):
             self.assertEqual(said.count("Working on: write part " + n), 1)
-        workers = [r for r in Backend.requests if text_of(r["messages"][0]).startswith("You are worker")]
+        workers = [r for r in Backend.requests if text_of(r["messages"][0]).startswith("You are a worker")]
         self.assertTrue(all("start_thread" not in json.dumps(r.get("tools", [])) and "Write in plain words." in
                             text_of(r["messages"][0]) for r in workers))
+        self.assertEqual(len({text_of(r["messages"][0]) for r in workers}), 1)      # the engine reads it once
         d = self.call(f"/projects/watch?rev={rev}&conv={pid}:0")[1]
         self.assertTrue(d["convs"][pid]["messages"][-1][1]["content"])
         self.assertNotIn("trace", d["convs"][pid]["messages"][1][1])
@@ -366,6 +369,18 @@ class EngineTest(Served):
         self.rest(self.tid)
         self.assertIn("the note", text_of(Backend.requests[-1]["messages"][-1]))
 
+    def test_a_model_that_only_repeats_itself(self):
+        told = []
+
+        def model(R, msgs, schemas, a, i):
+            told.append(msgs[-1]["content"])
+            return ("", "", [{"id": "", "name": "list_files", "args": "{}"}]) if schemas else ("Nothing here.", "", [])
+        with mock.patch.object(projects, "call_model", model):
+            t = self.worker("Look")
+            self.rest(t["id"])
+        self.assertEqual((len(told), t["state"]), (8, "done"))      # one call, six repeats, then an answer without tools
+        self.assertEqual([x.endswith("say what is missing.]") for x in told], [False] * 3 + [True] * 5)
+
     def test_the_folder_s_own_instructions(self):
         (self.home / "work" / ".claude" / "skills" / "own").mkdir(parents=True)
         (self.home / "work" / ".claude" / "skills" / "own" / "SKILL.md").write_text("---\nname: own\ndescription: x\n---\nDo it so.")
@@ -391,6 +406,12 @@ class EngineTest(Served):
         self.ok("send", id=self.tid, message={"content": "tool save_skill " + call.replace("log-notes", "../x")})
         self.rest(self.tid)
         self.assertIn("lower case words", projects.last_answer(t))
+        with mock.patch.dict(os.environ, COLI_SKILLS_DIRS=os.pathsep.join((str(self.home / "first"), str(self.home / "skills")))):
+            self.ok("update", id=self.pid, mode="all")      # one that is elsewhere is changed there
+            self.ok("send", id=self.tid, message={"content": "tool save_skill " + call.replace("brief", "exact")})
+            self.rest(self.tid)
+        self.assertIn("Be exact.", Path(found["path"]).read_text(encoding="utf-8"))
+        self.assertEqual(list((self.home / "first").rglob("*.md")), [])
 
     def test_a_command_waits_for_the_yes(self):
         t = self.worker('tool run_command {"command": "echo made> f.txt && echo hello"}')
@@ -559,40 +580,6 @@ class EngineTest(Served):
         self.rest(self.tid)
         self.assertIn("typed\n</document>", text_of(Backend.requests[-1]["messages"][-1]))
         self.assertEqual(self.call("/projects/shell", {"id": self.project(), "command": "echo x"})[0], 400)
-
-    def test_an_address_the_model_made_up_is_asked_for(self):
-        got = []
-        Backend.gate.set()
-
-        def page(url, most):
-            got.append(url)
-            return {"url": url, "title": "T", "text": "see https://b.example/two", "truncated": False}
-        p = mock.patch.object(projects.web, "page", page)
-        p.start()
-        self.addCleanup(p.stop)
-        pid = self.call("/projects/create", {"title": "P"})[1]["id"]
-        tid = self.call("/projects/thread", {"id": pid})[1]["id"]
-        t = projects.CONVS[tid]
-
-        def send(words):
-            self.call("/projects/send", {"id": tid, "message": {"content": words}, "opts": {"web": True}})
-            self.until(lambda: t["state"] == "ask" or tid not in projects.RUNS)
-        open_ = lambda url: projects.tell(t, 'tool open {"url": "%s"}' % url, "")      # as the coordinator writes to a thread
-        send("read a.example/one")
-        for url in ("https://a.example/one", "https://b.example/two"):
-            with projects.COND:
-                open_(url)
-            self.until(lambda: tid not in projects.RUNS)
-        self.assertEqual(got, ["https://a.example/one", "https://b.example/two"])
-        for url in ("https://b.example/two?k=secret", "https://b.example/tw", "https://c.example/"):
-            with projects.COND:
-                open_(url)
-            self.until(lambda: t["state"] == "ask")
-            step = t["messages"][-1]["steps"][-1]
-            self.assertEqual((step["risk"], step["label"]), ("web", url))
-            self.call("/projects/answer", {"id": tid, "ask": step["ask"], "answer": "deny"})
-            self.until(lambda: tid not in projects.RUNS)
-        self.assertEqual(len(got), 2)
 
     def test_what_is_remembered(self):
         folder = str(self.home / "work")
@@ -1147,6 +1134,89 @@ class BrandTest(Served):
 
 
 @unittest.skipUnless(os.environ.get("COLI_TEST_BROWSER") == "1", "optional browser test")
+class SkillbookTest(Served):
+    TEXT = """---
+name: guida
+description: Leggere i log e dire che cosa non va
+---
+
+# Leggere i log
+
+Non cancellare **mai** i log, tranne se lo dice il cliente. Vedi [qui](https://e.org/a) e `tail -f`.
+
+- Prendi al massimo 20 righe per volta
+- Chiedi il nome della macchina al cliente
+
+```sh
+# non toccare
+cat a.log   # non toccare
+```
+
+| Campo | Che cosa significa |
+|---|---|
+| `ip` | L'indirizzo della macchina |
+"""
+    WORDS = {"Leggere i log e dire che cosa non va": "Read the logs and say what is wrong", "Leggere i log": "Read the logs",
+             "Non cancellare **mai** i log, tranne se lo dice il cliente. Vedi [qui](https://e.org/a) e `tail -f`.":
+             "**Never** delete the logs, unless the client says so. See [here](https://e.org/a) and `tail -f`.",
+             "Prendi al massimo 20 righe per volta": "Take at most 20 lines at a time",
+             "Chiedi il nome della macchina al cliente": "Ask the client for the name of the machine",
+             "Campo": "Field", "non toccare": "do not touch", "Che cosa significa": "What it means", "L'indirizzo della macchina": "The address of the machine"}
+
+    def ask(self, system, words, tokens):
+        """a model that makes a mistake it can mend (a number), one it cannot (the code), and doubts the meaning of one line"""
+        if system == skillbook.REVIEW:
+            return next((m[1] for m in re.finditer(r"(?m)^(\d+)\| original: Chiedi", words)), "none")
+        again, out = "was wrong" in system, []
+        for n, src in re.findall(r"(?m)^(\d+)\| (.*)$", words):
+            said = self.WORDS[src].replace("`tail -f`", "`tail`")
+            if "20" in src and not again:
+                said = said.replace("20", "200")
+            if again and src.startswith("Chiedi"):
+                said = "Always ask the client for the name of the machine"
+            out.append("%s| %s" % (n, said))
+        return "\n".join(out)
+
+    def test_a_translation_keeps_everything_else(self):
+        head, quoted = "description: Leggere i log e dire che cosa non va", 'description: "Leggere i log e dire che cosa non va"'
+        self.assertEqual(skillbook.join(skillbook.split(self.TEXT)), self.TEXT.replace(head, quoted))
+        out, look = skillbook.translate(self.TEXT, "English", self.ask)
+        wanted = self.TEXT.replace(head, quoted)
+        for src, said in sorted(self.WORDS.items(), key=lambda x: -len(x[0])):
+            wanted = wanted.replace(src, said)
+        self.assertEqual(out, wanted.replace("and `tail -f`", "and `tail`").replace("- Ask", "- Always ask"))
+        self.assertEqual([(x["line"], x["why"]) for x in look], [(8, "code"), (11, "meaning")])
+        self.assertEqual((skillbook.english(self.TEXT), skillbook.english(out)), (False, True))
+        block = "```text\n\u2192 \u4e0d\u8981 run it\nkeep this one as it is\n```\n```sh\necho '\u4e0d\u8981'  # \u4e0d\u8981\n```"
+        self.assertEqual([p["src"] for p in skillbook.split(block) if isinstance(p, dict)], ["\u4e0d\u8981 run it", "\u4e0d\u8981"])
+        self.assertEqual(skillbook.join(skillbook.split(block)), block)
+
+    def test_reading_saving_and_removing(self):
+        def made(name):
+            return next(x for x in self.call("/projects/skillbook")[1]["skills"] if x["name"] == name)
+
+        def save(text, was, name="skill-creator", file="SKILL.md"):
+            return self.call("/projects/skill_save", {"name": name, "was": {file: was}, "files": {file: text}})[0]
+        one = self.call("/projects/skill?name=skill-creator")[1]
+        self.assertEqual((made("skill-creator")["source"], one["inplace"], one["own"]), ("built in", False, False))
+        text = one["text"] + "\nMine.\n"
+        self.assertEqual(save(text, one["was"]), 200)
+        two = self.call("/projects/skill?name=skill-creator")[1]      # a copy of the user's, which wins
+        self.assertEqual((two["text"], two["own"], made("skill-creator")["source"]), (text, True, "yours"))
+        self.assertNotEqual(one["folder"], two["folder"])
+        self.assertEqual([save(text + x, two["was"]) for x in "ab"], [200, 400])     # the second did not see the first
+        folder = Path(two["folder"])
+        self.assertEqual({p.name: p.read_text(encoding="utf-8") for p in folder.glob("SKILL.md*")},
+                         {"SKILL.md": text + "a", "SKILL.md.bak": text, "SKILL.md.orig": one["text"]})
+        for file, words in (("../x.md", "a"), ("a.exe", "a"), ("SKILL.md", "no head")):
+            self.assertEqual(save(words, "", file=file), 400, file)
+        self.assertGreaterEqual(self.call("/projects/skill?name=skill-creator&file=../../x")[0], 400)
+        self.assertEqual(self.call("/projects/skill_remove", {"name": "soc-triage"})[0], 400)
+        aside = Path(self.call("/projects/skill_remove", {"name": "skill-creator"})[1]["aside"])
+        self.assertEqual((folder.exists(), (aside / "SKILL.md").read_text(encoding="utf-8")), (False, text + "a"))
+        self.assertEqual(made("skill-creator")["source"], "built in")
+
+
 class PageTest(Served):
     def setUp(self):
         from playwright.sync_api import sync_playwright
@@ -1229,7 +1299,7 @@ class PageTest(Served):
         p.locator('#threadList .tdot[data-s="queued"]').wait_for()
         self.assertEqual(p.locator(".pstat").inner_text().split(), ["Working", "3"])
         self.shot("threads")
-        rows.filter(has_text="Part one").click()                                # beside its coordinator
+        rows.filter(has=p.locator('.tdot[data-s="run"]')).first.click()          # beside its coordinator
         self.says("Working", "#sideThread")
         self.says("Three threads started.")
         self.shot("side")
@@ -1351,6 +1421,7 @@ class PageTest(Served):
         self.until(lambda: "Acme SOC" in p.locator("#own").text_content())
         self.assertIn("/srv/colibri/c", p.locator("#own").text_content())
         p.locator('[data-tab="code"]').click()
+        p.locator("#navSkills").click()
         p.locator("#newSkill").click()                      # a project whose coordinator makes the skill
         self.until(lambda: any("# Skill creator" in text_of(r["messages"][0]) for r in Backend.requests))
         self.says("Plain: Help me create a skill.")
@@ -1445,6 +1516,9 @@ class PageTest(Served):
         self.send('tool mcp__kit__look_up {"host": "ws9"}')      # the question to the user is a dialog, which setUp accepts
         self.says("Three threads started.")
         self.assertTrue(any(m["role"] == "tool" and "look.up ws9" in text_of(m) for m in Backend.requests[-1]["messages"]))
+        p.evaluate("()=>{window.confirm=()=>false}")              # allowed once: not asked for again
+        self.send('tool mcp__kit__look_up {"host": "ws8"}')
+        self.until(lambda: any(m["role"] == "tool" and "look.up ws8" in text_of(m) for m in Backend.requests[-1]["messages"]) or p.wait_for_timeout(50))
         self.project()
         p.locator("#addThread").click()
         p.locator("#sideTitle").filter(has_text="New thread").wait_for()
@@ -1534,37 +1608,81 @@ class PageTest(Served):
         self.assertEqual(p.locator("#prompt").input_value(), "a.py:5 `+three` - ")
         self.shot("comment")
 
-    def test_a_page_a_model_wrote_sends_nothing(self):
+    def test_a_page_a_model_wrote_works_as_in_a_browser(self):
         p, seen = self.page, []
-        p.route("**/leak*", lambda r: (seen.append(r.request.url), r.fulfill(body="x")))
-        self.assertEqual(p.evaluate("""()=>{const s=document.createElement('script');s.textContent='window.pwned=1';document.body.append(s);return window.pwned}"""), None)
+        p.route("**/away*", lambda r: (seen.append(r.request.url.rsplit("/", 1)[1]), r.fulfill(
+            body="window.lib=1" if "lib" in r.request.url else "<p id=y>there</p>", headers={"Access-Control-Allow-Origin": "*"},
+            content_type="text/javascript" if "lib" in r.request.url else "text/html")))
+        self.assertIsNone(p.evaluate("""()=>{const s=document.createElement('script');s.textContent='window.pwned=1';document.body.append(s);return window.pwned}"""))
+        self.errors.clear()      # that one was refused: this page runs its own scripts only
         self.send("""```html
-<!doctype html><p id=x onclick="location='https://evil.example/leak3'">hello</p><img src="http://127.0.0.1:9/leak1"><script>
-document.getElementById('x').textContent='ran';fetch('http://127.0.0.1:9/leak2').catch(()=>{})</script>
-```""")
+<!doctype html><script src="https://any.example/away-lib.js"></script><p id=x>hello</p><a id=go href="https://any.example/away-link">go</a>
+<img src="https://any.example/away.png"><form action="https://any.example/away-form"></form><script>
+(async()=>{localStorage.setItem('a',1);localStorage.b=2;sessionStorage.clear();document.cookie='c=1';
+const got=await (await fetch('https://any.example/away-fetch')).text();
+const ours=await fetch('PORT/projects/watch?rev=0').then(r=>r.text(),()=>'closed');let up='closed';try{up=parent.document.title}catch(e){}
+document.getElementById('x').textContent=['ran',window.lib,localStorage.getItem('a'),localStorage.length,confirm('ok?'),got.length>0,ours,up].join(' ')})()</script>
+```""".replace("PORT", f"http://127.0.0.1:{self.port}"))
         p.locator("#thread [data-art]").first.click()
-        p.frame_locator("#frame").locator("#x", has_text="ran").click()
-        self.until(lambda: any("frame-src" in e for e in self.errors) or p.wait_for_timeout(50))
-        self.assertEqual(seen, [])
-        self.errors.clear()
+        f = p.frame_locator("#frame")
+        f.locator("#x", has_text="ran").wait_for()
+        self.assertEqual(f.locator("#x").inner_text(), "ran 1 1 2 true true closed closed")
+        f.locator("#go").click()
+        f.locator("#y", has_text="there").wait_for()
+        self.assertLessEqual({"away-lib.js", "away.png", "away-fetch", "away-link"}, set(seen))
 
-    def test_a_chat_asks_before_an_address_the_model_made_up(self):
-        p, got = self.page, []
-        p.evaluate("()=>{window.asked=[];window.confirm=m=>{asked.push(m);return false}}")
-        page = mock.patch.object(projects.web, "page", lambda u, n: got.append(u) or {"url": u, "title": "T", "text": "x", "truncated": False})
-        page.start()
-        self.addCleanup(page.stop)
-        p.locator("#plusBtn").click()
-        p.locator('[data-k="web"]').click()
-        self.send('tool open {"url": "https://a.example/one"}')
-        self.until(lambda: got == ["https://a.example/one"] or p.wait_for_timeout(50))
-        self.assertEqual(p.evaluate("asked"), [])
-        p.locator("#send:not(.stop)").wait_for()
-        self.send('tool open {"url": "https:\\/\\/c.example\\/one"}')      # not written so by the user: as one the model made up
-        self.until(lambda: p.evaluate("asked.length") or p.wait_for_timeout(50))
-        self.assertIn("https://c.example/one", p.evaluate("asked[0]"))
-        p.locator("#send:not(.stop)").wait_for()
-        self.assertEqual(got, ["https://a.example/one"])      # refused: not opened
+    def test_the_skills_window(self):
+        p, made, folder = self.page, SkillbookTest(), self.home / "skills" / "guida"
+        folder.mkdir(parents=True)
+        file = folder / "SKILL.md"
+        file.write_text(made.TEXT, encoding="utf-8")
+        p.locator("#navSkills").click()
+        row = p.locator('[data-sk="guida"]')
+        row.locator("small").filter(has_text="Not in English").wait_for()
+        p.locator("#skQ").fill("cosa non va")
+        self.until(lambda: p.locator("[data-sk]").count() == 1)
+        row.click()
+        p.locator("#skRead").filter(has_text="Leggere i log").wait_for()
+        p.locator('[data-sktab="lang"]').click()
+        self.assertEqual(p.locator("#skTo").input_value(), "English")
+        with mock.patch.object(projects, "call_model", lambda R, msgs, *a: (made.ask(msgs[0]["content"], msgs[1]["content"], 0), [], "stop")):
+            p.locator("#skGo").click()
+            p.locator("#skChecks [data-line]").nth(1).wait_for()
+        self.assertEqual(p.locator("#skState").inner_text(), "Lines to check: 2")
+        p.locator('[data-line="8"]').click()
+        self.assertTrue(p.evaluate("(()=>{const t=document.querySelector('#skOut');return t.value.slice(t.selectionStart,t.selectionEnd)})()")
+                        .startswith("**Never** delete"))
+        self.shot("skills")
+        self.assertEqual(file.read_text(encoding="utf-8"), made.TEXT)      # nothing before the user's yes
+        p.locator("#skOut").fill(p.locator("#skOut").input_value().replace("and `tail`", "and `tail -f`"))
+        p.locator("#skSave").click()
+        p.locator("#skRead").filter(has_text="unless the client says so").wait_for()
+        self.assertIn("and `tail -f`.", file.read_text(encoding="utf-8"))
+        self.assertEqual((folder / "SKILL.md.orig").read_text(encoding="utf-8"), made.TEXT)
+        p.locator("#skBlank").click()
+        p.locator("#skText").fill("---\nname: mine\ndescription: Mine\n---\n\nDo it.\n")
+        p.locator("#skSave").click()
+        p.locator("#skName").filter(has_text="mine").wait_for()
+        p.locator("#skRemove").click()
+        p.locator("#skNone").wait_for()
+        self.assertFalse((self.home / "skills" / "mine").exists())
+        p.locator("#skQ").fill("guida")
+        row.click()
+        p.locator("#skUse").click()
+        self.send("Hello")
+        self.says("Plain: Hello")
+        self.assertEqual(Backend.requests[-1]["skills"], ["guida"])
+
+    def test_every_view_opens(self):
+        p = self.page
+        p.route("**/profile", lambda r: r.fulfill(json={"turns": []}))
+        for view in ("monitor", "map", "models", "launch", "sysone", "share", "settings", "chat"):
+            p.evaluate("v=>document.querySelector(`[data-view=${v}]`).click()", view)
+            p.locator(f"#app[data-view={view}], .app[data-view={view}]").wait_for()
+            p.wait_for_timeout(200)
+            if view == "monitor":      # idle: it says so, and not that the engine is gone
+                p.locator('#monStatus[data-ok="true"]').wait_for()
+                self.assertTrue(p.locator("#stLabel").inner_text())
 
     def test_files_in_and_out(self):
         p = self.page

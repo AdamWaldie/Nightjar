@@ -37,6 +37,7 @@ import urllib.parse
 import urllib.request
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from types import SimpleNamespace
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 _UP = os.path.dirname(HERE)
@@ -1001,7 +1002,8 @@ def installed():
             man = setup_download.read_manifest(d) or {}
             cfg = jload(os.path.join(d, "config.json"), {})
             gg = cfg.get("colibri_gguf") if isinstance(cfg.get("colibri_gguf"), dict) else {}
-            rows.append({"path": os.path.realpath(d), "name": gg.get("name") or name,
+            said = str(gg.get("name") or "")      # some converters write a name of their own making into the file
+            rows.append({"path": os.path.realpath(d), "name": name if not said or re.match(r"unsloth[_-]gguf[_-]|(source|model|unknown|merged|output)$", said, re.I) else said,
                          "arch": (cfg.get("architectures") or [cfg.get("model_type") or ("image" if has["model_index.json"] else "")])[0],
                          "gguf": has["gguf.json"], "bytes": None if has["gguf.json"] else dir_bytes(d),
                          "repo": man.get("repo"), "complete": man.get("complete", True)})
@@ -1127,12 +1129,18 @@ def picks(group):
     def one(s):
         if s.repo in _picks and _picks[s.repo][1] > time.time():
             return _picks[s.repo][0]
-        row = {"repo": s.repo, "name": s.name, "summary": s.summary}
+        row, guess = {"repo": s.repo, "name": s.name, "summary": s.summary}, False
         try:
             variants, mtp = gguf_variants(s.repo)
             usual = next((i for i, v in enumerate(variants) if v["stem"].lower().endswith(s.default.lower())), len(variants) // 2)
             for v in variants[usual::-1][:PICK_TRIES]:
-                got = dict(quant=v["quant"], stem=v["stem"], bytes=v["bytes"], dest=gguf_dest(s.repo, v), tiers=gguf_tiers(s.repo, v, bool(mtp))[1])
+                got = dict(quant=v["quant"], stem=v["stem"], bytes=v["bytes"], dest=gguf_dest(s.repo, v))
+                try:
+                    got["tiers"] = gguf_tiers(s.repo, v, bool(mtp))[1]
+                except Exception:   # noqa: BLE001 - its header cannot be read now: judged by its size, and again next time
+                    guess = True
+                    fits = v["bytes"] * 1.2 < usable_ram()
+                    got["tiers"] = {"disk_ok": True, "ram": {"fits": fits}}
                 row.setdefault("stem", None)
                 if row["stem"] is None or runs(got["tiers"]):
                     row.update(got)
@@ -1141,7 +1149,7 @@ def picks(group):
         except Exception as e:   # noqa: BLE001 - the Hub is not there, or not for this one
             row["error"] = "Hugging Face riceve troppe richieste da qui: riprova tra qualche minuto" if "429" in str(e) else str(e)[:200]
         row["fits"] = runs(row.get("tiers"))
-        if "error" not in row:
+        if "error" not in row and not guess:
             _picks[s.repo] = row, time.time() + 1800
         return row
     with ThreadPoolExecutor(3) as pool:
@@ -1577,6 +1585,29 @@ def _switch_by_launch(path, slots, default, force=False):
     return job
 
 
+def need_engine(d, env, job):
+    """the engine of a model's family, found as `coli` started with `env` finds it, else fetched or built"""
+    binary = os.path.join(COLI_DIR, d.engine_artifact)
+    if os.path.exists(binary) or os.path.exists(binary + ".exe"):
+        return
+    if env.get("COLIBRI_TERMINAL") == "1":      # the installer's copy: engines are signed packages of the release
+        import setup_components
+        import setup_flow
+        if setup_components.find_engine(d.engine_artifact) is None:
+            job.update(state="building", msg="scarico il motore %s (una volta sola)" % d.engine_artifact)
+            asked = "cpu" if gateway_tier() == "ram" else "auto"
+            setup_flow.engine_from_package(SimpleNamespace(say=lambda *a: None), d, setup_hw.detect(COLI_DIR), asked)
+        return
+    if not (os.path.exists(os.path.join(COLI_DIR, "Makefile")) and shutil.which("make")):
+        raise RuntimeError("manca il motore %s in %s" % (d.engine_artifact, COLI_DIR))
+    job.update(state="building", msg="compilo il motore %s (una volta sola)" % d.build_target)
+    extra = ["METAL=1"] if DARWIN and d.build_target == "qwen38" and os.uname().machine == "arm64" else []
+    r = subprocess.run(["make", "-j%d" % max(1, (os.cpu_count() or 2) // 2), d.build_target] + extra,
+                       cwd=COLI_DIR, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if r.returncode or not os.path.exists(binary):
+        raise RuntimeError("make %s non riuscito: %s" % (d.build_target, (r.stderr or r.stdout)[-300:]))
+
+
 def switch_model(path, force=False, tier=None, slots=None, default=False):
     """Restart the gateway on another model of this disk, the way it was started (its command,
     folder and environment) with --model changed; `tier` ram or gpu also turns the GPU off or
@@ -1620,16 +1651,7 @@ def switch_model(path, force=False, tier=None, slots=None, default=False):
             import family_registry
             # what can fail before the old server stops: the user keeps a working model
             d = family_registry.resolve_model(path).descriptor
-            binary = os.path.join(COLI_DIR, d.engine_artifact)
-            if not os.path.exists(binary) and not os.path.exists(binary + ".exe"):
-                if not (os.path.exists(os.path.join(COLI_DIR, "Makefile")) and shutil.which("make")):
-                    raise RuntimeError("manca il motore %s in %s" % (d.engine_artifact, COLI_DIR))
-                job.update(state="building", msg="compilo il motore %s (una volta sola)" % d.build_target)
-                extra = ["METAL=1"] if DARWIN and d.build_target == "qwen38" and os.uname().machine == "arm64" else []
-                r = subprocess.run(["make", "-j%d" % max(1, (os.cpu_count() or 2) // 2), d.build_target] + extra,
-                                   cwd=COLI_DIR, capture_output=True, text=True, stdin=subprocess.DEVNULL)
-                if r.returncode or not os.path.exists(binary):
-                    raise RuntimeError("make %s non riuscito: %s" % (d.build_target, (r.stderr or r.stdout)[-300:]))
+            need_engine(d, old["env"] if old and old["coli"] else os.environ, job)
             if old and old["coli"]:
                 argv, cwd, env = serve_argv(old["argv"]), old["cwd"], dict(old["env"])
                 at = argv.index("serve") + 1

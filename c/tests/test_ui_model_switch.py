@@ -314,6 +314,26 @@ class ModelSwitchTests(unittest.TestCase):
         self.assertIsNone(self.owned[self.current['pid']].poll())
 
 
+class InstalledEngineTests(unittest.TestCase):
+    """the installer's copy: engines are packages of their own, not files beside coli"""
+
+    def test_the_package_is_found_or_fetched(self):
+        import setup_components
+        import setup_flow
+        d = SimpleNamespace(engine_artifact='fixture-engine', build_target='fixture-engine')
+        with tempfile.TemporaryDirectory() as home, patch.object(models, 'COLI_DIR', home), \
+                patch.object(models, 'gateway_tier', return_value='ram'), \
+                patch.object(setup_flow, 'engine_from_package') as fetch, patch.object(models.setup_hw, 'detect', return_value={}):
+            for there, fetched in (('/e/fixture-engine', 0), (None, 1)):
+                job = {}
+                with patch.object(setup_components, 'find_engine', return_value=there):
+                    models.need_engine(d, {'COLIBRI_TERMINAL': '1'}, job)
+                self.assertEqual((fetch.call_count, bool(job)), (fetched, bool(fetched)))
+            self.assertEqual(fetch.call_args[0][1:], (d, {}, 'cpu'))
+            with self.assertRaisesRegex(RuntimeError, 'fixture-engine'):      # a copy with neither
+                models.need_engine(d, {}, {})
+
+
 class SwitchByLaunchTests(unittest.TestCase):
     """Windows: the setup's launch is run again with the other model, and the one before it when that fails"""
 

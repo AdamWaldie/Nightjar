@@ -27,7 +27,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - **Get a model**, from any model menu: security, abliterated and general models or a Hugging Face search.
 - **More in and out.** Text read from pictures and scanned PDFs (installed on request), dictation, reading aloud,
   pasted files and long texts as attachments; answers and thread files as Word, PowerPoint, Excel, Markdown, JSON.
-- **Create a skill** in the app: a guided project that writes, tries and saves an Agent Skill.
+- **Skills window.** Read, search, edit, write and remove skills; create or improve one with the model, in a project that
+  writes, tries and saves it; translate one with the local model, to English by default, with every doubtful line listed.
 - **Security work.** Tools for indicators, encoded text, emails, CVEs and files; eleven skills for SOC and code work
   that come with colibri (`c/skills.d`); five security models on the Models page and in `colibri launch`.
 - **Reviewed updates.** The engines come only from the release named in `APPROVED_RELEASE`; the installers install the
@@ -40,9 +41,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   colours, and the name can be changed in Settings.
 - **For a team.** Everyone signs in with Microsoft Entra ID and has a container of their own, the engine shared
   (`docker/team.py`, `docs/cloud.md`).
-- **Harder to misuse.** A web address the model made up is asked for before it is opened; a repository's own git settings
-  run nothing when its folder is opened; a page a model wrote can send nothing out, and this page runs only its own
-  scripts; a connector can ask for a login to itself only; hidden characters show in what you approve; sign out.
+- **Harder to misuse.** A repository's own git settings run nothing when its folder is opened; a page a model wrote has the
+  whole web and cannot reach this page or its login, which runs only its own scripts; a connector can ask for a login to itself only;
+  hidden characters show in what you approve; sign out.
 - **On a server.** `docker/compose.app.yml` runs the page with a password (`COLI_UI_PASSWORD`, `docs/cloud.md`).
 - **The user's language.** The model is told it: the page's, or an answer language chosen in Settings.
 - **Skills and more documents in the chat page.** `/name` turns an Agent Skill on for the conversation, and Excel,

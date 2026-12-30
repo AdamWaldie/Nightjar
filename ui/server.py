@@ -47,16 +47,19 @@ BODY_MAX = max(64 << 20, int(os.environ.get("COLI_MAX_BODY") or 0))     # of a r
 # user's. connect-src is open: the engine's address can be typed in Settings
 PAGE_CSP = ("default-src 'self'; script-src %s; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: "
             "https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' http: https:; "
-            "frame-src 'self' http://localhost:* http://127.0.0.1:* https://localhost:* https://127.0.0.1:*; "
+            "frame-src 'self' http: https:; "
             "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
-# /frame shows a page a model wrote: any script, no origin of its own, and nothing it could send to somebody. Libraries
-# come from the usual places; the page's frame-src keeps it from going to another address
-CDN = "https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://cdn.tailwindcss.com"
-FRAME_CSP = ("sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' %s; style-src 'unsafe-inline' %s "
-             "https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com %s; img-src data: blob:; media-src data: blob:; "
-             "frame-ancestors 'self'" % (CDN, CDN, CDN))
-FRAME = ("<!doctype html><script>onmessage=e=>{if(e.source===parent){document.open();document.write(e.data);document.close()}};"
-         "parent.postMessage('ready','*')</script>")
+# /frame shows a page a model wrote, as a browser would: any script, picture, library or request. It has no origin of
+# ours, so it cannot use this page's login or press its buttons; what a page keeps is kept until it is shown again
+FRAME_CSP = ("sandbox allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads "
+             "allow-pointer-lock; frame-ancestors 'self'")
+FRAME = """<!doctype html><script>
+for(const k of ['localStorage','sessionStorage'])Object.defineProperty(window,k,{value:Object.create({
+  getItem(k){return Object.hasOwn(this,k)?this[k]:null},setItem(k,v){this[k]=String(v)},removeItem(k){delete this[k]},
+  clear(){for(const k of Object.keys(this))delete this[k]},key(i){return Object.keys(this)[i]??null},get length(){return Object.keys(this).length}})});
+Object.defineProperty(document,'cookie',{value:'',writable:true});
+onmessage=e=>{if(e.source===parent){onmessage=null;document.open();document.write(e.data);document.close()}};
+parent.postMessage('ready','*')</script>"""
 PROXY_HEADERS = ("Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "X-Real-IP")
 
 

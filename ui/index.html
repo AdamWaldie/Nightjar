@@ -251,6 +251,7 @@ code.inl{font-family:var(--mono);font-size:.86em;padding:2px 6px;border-radius:6
 .draftbar{display:flex;align-items:center;gap:8px;max-width:930px;margin:0 auto 8px;font-size:13px;color:var(--ink-muted)}.draftbar .input{flex:1;min-width:0;height:34px}.draftbar label{display:flex;gap:6px;align-items:center;cursor:pointer;flex:none}
 @media(max-width:700px){.draftbar{flex-wrap:wrap}}
 .pane{display:flex;flex-direction:column;gap:14px}.pane[hidden],#mTasks [hidden],.draftbar [hidden]{display:none}.contool{display:flex;gap:8px;align-items:baseline;font-size:12.5px;padding:3px 0;cursor:pointer}.contool span{min-width:0;overflow-wrap:anywhere}.conneeds{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.conneeds .input{flex:1 1 180px;min-width:0}.hookcmds{white-space:pre-wrap;font:400 12px var(--mono);margin:4px 0}.linkbtn{border:0;background:none;padding:0;color:var(--accent-text);font:inherit;cursor:pointer;text-decoration:underline}.gitbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-bottom:10px}.gitbar b{font:500 12.5px var(--mono);overflow-wrap:anywhere}.gitpr{margin-bottom:10px;font-size:13.5px}.gitpr summary{cursor:pointer}.gitpr form{display:flex;flex-direction:column;gap:8px;padding:8px 0;align-items:flex-start}.gitpr .input,.gitpr .area{width:100%}
+.skb{width:min(1180px,100%);height:calc(100vh - 48px);display:flex;flex-direction:column;overflow:hidden}.skb [hidden]{display:none!important}.skb__body{flex:1;min-height:0;display:grid;grid-template-columns:270px minmax(0,1fr)}.skb__list{overflow:auto;border-right:1px solid var(--line);padding:14px 10px}.skb__list h4{margin:14px 8px 4px;font-size:12px;color:var(--ink-muted)}.skb__list button{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;font-size:13.5px;padding:7px 8px;border-radius:8px;cursor:pointer;overflow-wrap:anywhere}.skb__list button:hover,.skb__list button[aria-current="true"]{background:var(--surface-2)}.skb__list button small{display:block;color:var(--warn,var(--ink-muted))}.skb__one{min-width:0;overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:12px}.skb__top{flex-wrap:wrap}#skFrom{order:9;flex-basis:100%;overflow-wrap:anywhere}.skb__top .select{width:auto;max-width:260px;height:34px}.skb__read{flex:1;overflow-wrap:anywhere}.area.skb__text{flex:1;min-height:320px;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;resize:none}.skb #skLang{flex:1}.skb__two{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:320px}#skChecks{max-height:190px;overflow:auto}#skChecks button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line-soft);background:none;color:inherit;font:inherit;font-size:13px;padding:7px 4px;cursor:pointer;overflow-wrap:anywhere}#skChecks button:hover{background:var(--surface-2)}@media(max-width:760px){.skb{overflow:auto}.skb .sheet__head{flex-wrap:wrap}.skb__body{display:block}.skb__list{max-height:34vh;border-right:0;border-bottom:1px solid var(--line)}.skb__two{grid-template-columns:1fr}}
 .getlist{display:flex;flex-direction:column}.getrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line-soft)}.getrow__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:13.5px;overflow-wrap:anywhere}.getrow__t small{color:var(--ink-muted);font-size:12px}.getrow .sbtn{flex:none}.getrow a{color:var(--accent-text)}.getrow__t .getrow__bad{color:var(--danger,#e5604d)}.getvers{padding-left:16px;border-left:2px solid var(--line)}
 .ptabs{display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
 .ptab{flex:none;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 13px;border:0;border-radius:11px;background:transparent;color:var(--ink-muted);font-size:13px;font-weight:500;cursor:pointer}
@@ -745,7 +746,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
 .app[data-panel="project"][data-preview="open"],.app[data-nav="open"][data-panel="project"][data-preview="open"],.app,.app[data-nav="open"],.app[data-preview="open"],.app[data-nav="open"][data-preview="open"]{grid-template-columns:var(--rail) minmax(0,1fr)}
 .nav{position:fixed;top:0;bottom:0;left:var(--rail);width:min(var(--nav-w),calc(100vw - var(--rail)));z-index:40;box-shadow:var(--sh-pop)}
 .nav__scroll,.nav__foot{min-width:0}
-.navviews>:not(#navPlug):not(#newSkill){display:none}
+.navviews>:not(#navPlug):not(#navSkills){display:none}
 .app:not([data-nav="open"]) .nav{display:none}
 .artifact-panel{position:fixed;inset:0;z-index:45;border-left:0}
 .artifact-panel__head,.artifact-content{min-width:0}
@@ -864,7 +865,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
       <div class="navviews">
         <button class="navitem" data-view="launch" data-app-only><svg class="ic"><use href="#i-play"/></svg><span class="navitem__text">Avvia un modello</span></button>
         <button class="navitem" data-view="share" data-app-only><svg class="ic"><use href="#i-share"/></svg><span class="navitem__text">Condividi e collega</span></button>
-        <button class="navitem code-only" id="newSkill"><svg class="ic"><use href="#i-spark2"/></svg><span class="navitem__text">Crea una skill</span></button>
+        <button class="navitem" id="navSkills"><svg class="ic"><use href="#i-spark2"/></svg><span class="navitem__text">Skill</span></button>
         <button class="navitem" id="navPlug"><svg class="ic"><use href="#i-gridm"/></svg><span class="navitem__text">Plugin e connettori</span></button>
         <button class="navitem" data-view="models"><svg class="ic"><use href="#i-cube"/></svg><span class="navitem__text">Modelli</span></button>
         <details><summary class="navitem"><svg class="ic"><use href="#i-pulse"/></svg><span class="navitem__text">Motore</span><svg class="ic ic--sm chev"><use href="#i-chev"/></svg></summary>
@@ -1162,7 +1163,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
       <button class="btn-icon" id="fullBtn" title="Pagina intera"><svg class="ic"><use href="#i-expand"/></svg></button>
       <button class="btn-icon" id="closePreview" title="Chiudi il pannello"><svg class="ic"><use href="#i-panel-r"/></svg></button>
     </div>
-    <div class="artifact-content"><iframe id="frame" title="pagina.html" sandbox="allow-scripts"></iframe><div id="liveBox" hidden></div><pre class="artifact-code" id="codeView" hidden></pre>
+    <div class="artifact-content"><iframe id="frame" title="pagina.html" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads allow-pointer-lock" allow="fullscreen; clipboard-write; autoplay"></iframe><div id="liveBox" hidden></div><pre class="artifact-code" id="codeView" hidden></pre>
       <div id="panelList" hidden><label class="navsearch tsearch"><svg class="ic ic--sm"><use href="#i-search"/></svg><input id="threadSearch" placeholder="Cerca nei thread" aria-label="Cerca nei thread"></label><div id="jobList" aria-live="polite"></div><div id="threadList"></div></div>
       <div id="panelChg" hidden></div>
       <div id="panelCtx" hidden></div>
@@ -1207,6 +1208,21 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
     <div class="pane" id="conPane" hidden><p class="sub" style="margin:0">Un connettore dà ai thread e alle chat gli strumenti di un altro programma o servizio (MCP). Prima di usarne uno ti viene chiesto.</p><div class="getlist" id="conList" aria-live="polite"></div>
       <form class="field" id="conForm"><label for="conAt">Aggiungi il tuo <small>un indirizzo https, un comando, o il JSON mcpServers di un'altra app</small></label><textarea class="area" id="conAt" rows="2" spellcheck="false"></textarea><div class="row"><input class="input" id="conKey" type="password" autocomplete="off" style="flex:1" placeholder="Token di accesso, se serve" aria-label="Token di accesso, se serve"><button class="sbtn">Aggiungi</button></div></form>
       <p class="sub" style="margin:0">Quello che uno strumento riceve arriva al suo servizio. Un comando è un programma che gira con i tuoi permessi.</p></div></div></div></div>
+<div class="modal" id="mSkills" role="dialog" aria-modal="true" aria-labelledby="mSkillsTitle"><div class="sheet skb">
+  <div class="sheet__head"><h2 id="mSkillsTitle">Skill</h2><button type="button" class="sbtn" id="newSkill">Creane una con il modello</button><button type="button" class="sbtn" id="skBlank">Scrivine una</button><button type="button" class="btn-icon" data-close title="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="skb__body"><div class="skb__list"><input class="input" id="skQ" type="search" placeholder="Cerca una skill" aria-label="Cerca una skill"><div id="skList"></div></div>
+    <div class="skb__one" id="skNone"><p class="sub" style="margin:0">Una skill è un foglio di istruzioni che il modello legge quando un compito lo richiede. Scegline una per leggerla, modificarla o tradurla.</p></div>
+    <div class="skb__one" id="skOne" hidden>
+      <div class="row skb__top"><b id="skName" data-noi18n></b><small class="muted" id="skFrom" data-noi18n></small><span class="spacer"></span><button class="sbtn sbtn--sm" id="skUse">Usa in chat</button><button class="sbtn sbtn--sm" id="skImprove">Migliora con il modello</button><button class="sbtn sbtn--sm" id="skRemove">Togli</button></div>
+      <div class="row skb__top"><div class="seg" id="skTabs"><button data-sktab="read">Leggi</button><button data-sktab="edit">Modifica</button><button data-sktab="lang">Traduzione</button></div><select class="select" id="skFile" aria-label="File della skill" data-noi18n></select></div>
+      <div class="skb__read" id="skRead" data-noi18n></div>
+      <textarea class="area skb__text" id="skText" spellcheck="false" aria-label="Testo della skill"></textarea>
+      <div class="pane" id="skLang"><div class="row skb__top"><label for="skTo">Traduci in</label><select class="select" id="skTo" data-noi18n></select><select class="select" id="skModel" aria-label="Modello che traduce" data-noi18n></select><button class="sbtn sbtn--primary" id="skGo">Traduci</button><button class="sbtn" id="skStop">Ferma</button><span class="muted" id="skState" role="status"></span></div>
+        <p class="sub" style="margin:0" id="skHint">La traduce il modello su questo computer, con tutti i suoi file .md. Titoli, elenchi, tabelle, indirizzi e codice restano com'erano. Niente si salva finché non lo dici tu.</p>
+        <div class="skb__two" id="skTwo"><textarea class="area skb__text" id="skSrc" readonly spellcheck="false" aria-label="Originale"></textarea><textarea class="area skb__text" id="skOut" spellcheck="false" aria-label="Traduzione"></textarea></div>
+        <div id="skChecks"></div></div>
+      <div class="row"><small class="muted" id="skNote" style="flex:1"></small><button class="sbtn sbtn--primary" id="skSave">Salva</button></div>
+    </div></div></div></div>
 <div class="modal" id="mArts" role="dialog" aria-modal="true" aria-labelledby="mArtsTitle"><div class="sheet" style="width:min(620px,100%)">
   <div class="sheet__head"><h2 id="mArtsTitle">Pagine create</h2><button type="button" class="btn-icon" data-close title="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="sheet__body"><p class="sub" style="margin:0">Le pagine e i disegni nelle risposte delle chat di questo browser.</p><div class="getlist" id="artList"></div></div></div></div>
@@ -2263,9 +2279,45 @@ Object.assign(I18N["ru"],{"Test di velocità":"Тест скорости","Misur
   ["Commenta", "Comment", "Commenter", "Kommentieren", "Comentar", "Komentari", "评论", "評論", "Комментировать"],
   ["Commenta questo file: clicca una riga per commentare quella", "Comment on this file: click a line to comment on that one", "Commenter ce fichier : cliquez sur une ligne pour la commenter", "Diese Datei kommentieren: eine Zeile anklicken, um diese zu kommentieren", "Comentar este arquivo: clique em uma linha para comentá-la", "Komentari berkas ini: klik satu baris untuk mengomentarinya", "评论此文件：点击某一行可评论该行", "評論此檔案：點擊某一行可評論該行", "Комментировать файл: щёлкните строку, чтобы прокомментировать её"],
   ["Esci", "Sign out", "Se déconnecter", "Abmelden", "Sair", "Keluar", "退出登录", "登出", "Выйти"],
-  ["Apre la pagina", "Opens the page", "Ouvre la page", "Öffnet die Seite", "Abre a página", "Membuka halaman", "打开网页", "開啟網頁", "Открывает страницу"],
-  ["Sempre questo sito", "Always allow this site", "Toujours autoriser ce site", "Diese Website immer erlauben", "Sempre permitir este site", "Selalu izinkan situs ini", "始终允许此网站", "一律允許此網站", "Всегда разрешать этот сайт"],
-  ["Il modello vuole aprire un indirizzo che non viene da te né da una ricerca. Consenti?", "The model wants to open an address that came neither from you nor from a search. Allow it?", "Le modèle veut ouvrir une adresse qui ne vient ni de vous ni d'une recherche. Autoriser ?", "Das Modell möchte eine Adresse öffnen, die weder von Ihnen noch aus einer Suche stammt. Erlauben?", "O modelo quer abrir um endereço que não veio de você nem de uma pesquisa. Permitir?", "Model ingin membuka alamat yang bukan dari Anda maupun dari pencarian. Izinkan?", "模型想打开一个既非您提供也非搜索得到的网址。允许吗？", "模型想開啟一個既非您提供也非搜尋得到的網址。允許嗎？", "Модель хочет открыть адрес, который не пришёл ни от вас, ни из поиска. Разрешить?"],
+  ["Creane una con il modello", "Create with the model", "Créer avec le modèle", "Mit dem Modell erstellen", "Criar com o modelo", "Buat dengan model", "用模型创建", "用模型建立", "Создать с моделью"],
+  ["Scrivine una", "Write one", "En écrire une", "Selbst schreiben", "Escrever uma", "Tulis sendiri", "自己编写", "自己撰寫", "Написать самому"],
+  ["Cerca una skill", "Search skills", "Chercher une skill", "Skill suchen", "Buscar uma skill", "Cari skill", "搜索技能", "搜尋技能", "Найти навык"],
+  ["Una skill è un foglio di istruzioni che il modello legge quando un compito lo richiede. Scegline una per leggerla, modificarla o tradurla.", "A skill is a sheet of instructions the model reads when a task needs it. Choose one to read, edit or translate it.", "Une skill est une fiche d’instructions que le modèle lit quand une tâche le demande. Choisissez-en une pour la lire, la modifier ou la traduire.", "Eine Skill ist ein Blatt mit Anweisungen, das das Modell liest, wenn eine Aufgabe es braucht. Wähle eine zum Lesen, Bearbeiten oder Übersetzen.", "Uma skill é uma folha de instruções que o modelo lê quando uma tarefa precisa. Escolha uma para ler, editar ou traduzir.", "Skill adalah lembar instruksi yang dibaca model saat tugas membutuhkannya. Pilih satu untuk dibaca, diubah, atau diterjemahkan.", "技能是一份说明，模型在任务需要时阅读。选择一个来阅读、编辑或翻译。", "技能是一份說明，模型在任務需要時閱讀。選擇一個來閱讀、編輯或翻譯。", "Навык — это лист инструкций, который модель читает, когда он нужен для задачи. Выберите навык, чтобы прочитать, изменить или перевести его."],
+  ["Usa in chat", "Use in chat", "Utiliser dans le chat", "Im Chat verwenden", "Usar no chat", "Gunakan di chat", "在聊天中使用", "在聊天中使用", "Использовать в чате"],
+  ["Migliora con il modello", "Improve with the model", "Améliorer avec le modèle", "Mit dem Modell verbessern", "Melhorar com o modelo", "Perbaiki dengan model", "用模型改进", "用模型改進", "Улучшить с моделью"],
+  ["Leggi", "Read", "Lire", "Lesen", "Ler", "Baca", "阅读", "閱讀", "Читать"],
+  ["File della skill", "Skill file", "Fichier de la skill", "Datei der Skill", "Arquivo da skill", "File skill", "技能文件", "技能檔案", "Файл навыка"],
+  ["Testo della skill", "Skill text", "Texte de la skill", "Text der Skill", "Texto da skill", "Teks skill", "技能文本", "技能文字", "Текст навыка"],
+  ["Traduci in", "Translate to", "Traduire en", "Übersetzen in", "Traduzir para", "Terjemahkan ke", "翻译为", "翻譯為", "Перевести на"],
+  ["Traduci", "Translate", "Traduire", "Übersetzen", "Traduzir", "Terjemahkan", "翻译", "翻譯", "Перевести"],
+  ["Modello che traduce", "Model that translates", "Modèle qui traduit", "Modell für die Übersetzung", "Modelo que traduz", "Model penerjemah", "翻译所用模型", "翻譯所用模型", "Модель для перевода"],
+  ["La traduce il modello su questo computer, con tutti i suoi file .md. Titoli, elenchi, tabelle, indirizzi e codice restano com'erano. Niente si salva finché non lo dici tu.", "The model on this computer translates it, with all its .md files. Headings, lists, tables, addresses and code stay as they were. Nothing is saved until you say so.", "Le modèle sur cet ordinateur la traduit, avec tous ses fichiers .md. Titres, listes, tableaux, adresses et code restent tels quels. Rien n’est enregistré sans votre accord.", "Das Modell auf diesem Computer übersetzt sie mit allen .md-Dateien. Überschriften, Listen, Tabellen, Adressen und Code bleiben unverändert. Gespeichert wird erst, wenn du es sagst.", "O modelo neste computador traduz a skill com todos os arquivos .md. Títulos, listas, tabelas, endereços e código ficam como estavam. Nada é salvo até você mandar.", "Model di komputer ini menerjemahkannya beserta semua file .md. Judul, daftar, tabel, alamat, dan kode tetap sama. Tidak ada yang disimpan sebelum Anda menyimpannya.", "由本机上的模型翻译，包括它的所有 .md 文件。标题、列表、表格、地址和代码保持原样。在您保存之前不会写入任何内容。", "由本機上的模型翻譯，包括它的所有 .md 檔案。標題、清單、表格、位址和程式碼保持原樣。在您儲存之前不會寫入任何內容。", "Перевод делает модель на этом компьютере, вместе со всеми файлами .md. Заголовки, списки, таблицы, адреса и код остаются прежними. Ничего не сохраняется без вашей команды."],
+  ["Originale", "Original", "Original", "Original", "Original", "Asli", "原文", "原文", "Оригинал"],
+  ["Tue", "Yours", "Les vôtres", "Eigene", "Suas", "Milik Anda", "我的", "我的", "Ваши"],
+  ["Incluse", "Built in", "Incluses", "Mitgeliefert", "Incluídas", "Bawaan", "内置", "內建", "Встроенные"],
+  ["Traduzione in corso", "Translating", "Traduction en cours", "Wird übersetzt", "Traduzindo", "Sedang diterjemahkan", "正在翻译", "正在翻譯", "Переводится"],
+  ["Traduzione da rivedere", "Translation to review", "Traduction à relire", "Übersetzung zu prüfen", "Tradução para revisar", "Terjemahan perlu ditinjau", "翻译待审阅", "翻譯待審閱", "Перевод ждёт проверки"],
+  ["Non in inglese", "Not in English", "Pas en anglais", "Nicht auf Englisch", "Não está em inglês", "Bukan bahasa Inggris", "非英文", "非英文", "Не на английском"],
+  ["Nessuna skill trovata", "No skills found", "Aucune skill trouvée", "Keine Skills gefunden", "Nenhuma skill encontrada", "Skill tidak ditemukan", "未找到技能", "找不到技能", "Навыки не найдены"],
+  ["Fermata", "Stopped", "Arrêtée", "Angehalten", "Parada", "Dihentikan", "已停止", "已停止", "Остановлено"],
+  ["Righe da guardare", "Lines to check", "Lignes à vérifier", "Zu prüfende Zeilen", "Linhas para conferir", "Baris yang perlu dicek", "需要检查的行", "需要檢查的行", "Строки для проверки"],
+  ["Tutti i controlli superati", "All checks passed", "Tous les contrôles sont passés", "Alle Prüfungen bestanden", "Todas as verificações passaram", "Semua pemeriksaan lolos", "所有检查均通过", "所有檢查均通過", "Все проверки пройдены"],
+  ["Riga", "Line", "Ligne", "Zeile", "Linha", "Baris", "行", "行", "Строка"],
+  ["Il testo di prima resta accanto, come .bak", "The text before is kept beside it, as .bak", "Le texte précédent est gardé à côté, en .bak", "Der vorige Text bleibt daneben als .bak erhalten", "O texto anterior fica ao lado, como .bak", "Teks sebelumnya disimpan di sampingnya sebagai .bak", "之前的文本会以 .bak 保留在旁边", "先前的文字會以 .bak 保留在旁邊", "Прежний текст остаётся рядом как .bak"],
+  ["Questa skill non è tua: Salva ne fa una copia tra le tue, che vale al posto di questa", "This skill is not yours: Save makes a copy among yours, used in place of this one", "Cette skill n’est pas à vous : Enregistrer en fait une copie parmi les vôtres, utilisée à sa place", "Diese Skill gehört nicht dir: Speichern legt eine eigene Kopie an, die statt dieser gilt", "Esta skill não é sua: Salvar cria uma cópia entre as suas, usada no lugar desta", "Skill ini bukan milik Anda: Simpan membuat salinan milik Anda yang dipakai sebagai gantinya", "此技能不属于您：保存会在您的技能中创建副本并取代它", "此技能不屬於您：儲存會在您的技能中建立副本並取代它", "Этот навык не ваш: при сохранении создаётся ваша копия, которая его заменяет"],
+  ["non è stata tradotta", "it was not translated", "elle n’a pas été traduite", "wurde nicht übersetzt", "não foi traduzida", "belum diterjemahkan", "未翻译", "未翻譯", "не переведена"],
+  ["codice, un indirizzo o un segnaposto è diverso", "code, an address or a placeholder differs", "du code, une adresse ou un espace réservé diffère", "Code, eine Adresse oder ein Platzhalter weicht ab", "código, um endereço ou um marcador está diferente", "kode, alamat, atau placeholder berbeda", "代码、地址或占位符不同", "程式碼、位址或預留位置不同", "отличается код, адрес или подстановка"],
+  ["un numero è diverso", "a number differs", "un nombre diffère", "eine Zahl weicht ab", "um número está diferente", "ada angka yang berbeda", "数字不同", "數字不同", "отличается число"],
+  ["il grassetto è diverso", "the bold text differs", "le gras diffère", "die Fettschrift weicht ab", "o negrito está diferente", "teks tebal berbeda", "粗体不同", "粗體不同", "отличается жирный текст"],
+  ["è molto più corta o più lunga", "it is much shorter or longer", "elle est bien plus courte ou plus longue", "sie ist viel kürzer oder länger", "está muito mais curta ou mais longa", "jauh lebih pendek atau lebih panjang", "长度相差很大", "長度相差很大", "намного короче или длиннее"],
+  ["il significato potrebbe essere cambiato, rileggila", "the meaning may have changed, read it again", "le sens a pu changer, relisez-la", "der Sinn könnte sich geändert haben, bitte nachlesen", "o sentido pode ter mudado, releia", "maknanya mungkin berubah, baca ulang", "含义可能已改变，请重读", "含義可能已改變，請重讀", "смысл мог измениться, перечитайте"],
+  ["Le modifiche non salvate si perdono. Continuo?", "Unsaved changes will be lost. Continue?", "Les modifications non enregistrées seront perdues. Continuer ?", "Nicht gespeicherte Änderungen gehen verloren. Fortfahren?", "As alterações não salvas serão perdidas. Continuar?", "Perubahan yang belum disimpan akan hilang. Lanjutkan?", "未保存的更改将丢失。继续吗？", "未儲存的變更將遺失。要繼續嗎？", "Несохранённые изменения пропадут. Продолжить?"],
+  ["Cosa fa, e quando usarla.", "What it does, and when to use it.", "Ce qu’elle fait, et quand l’utiliser.", "Was sie tut und wann man sie verwendet.", "O que faz e quando usar.", "Apa yang dilakukan, dan kapan digunakan.", "它做什么，以及何时使用。", "它做什麼，以及何時使用。", "Что делает и когда использовать."],
+  ["Tolgo questa skill?", "Remove this skill?", "Retirer cette skill ?", "Diese Skill entfernen?", "Remover esta skill?", "Hapus skill ini?", "移除此技能？", "移除此技能？", "Убрать этот навык?"],
+  ["Spostata in", "Moved to", "Déplacée dans", "Verschoben nach", "Movida para", "Dipindahkan ke", "已移至", "已移至", "Перемещён в"],
+  ["Skill salvata", "Skill saved", "Skill enregistrée", "Skill gespeichert", "Skill salva", "Skill disimpan", "技能已保存", "技能已儲存", "Навык сохранён"],
+  ["Aiutami a migliorare questa skill", "Help me improve this skill", "Aide-moi à améliorer cette skill", "Hilf mir, diese Skill zu verbessern", "Me ajude a melhorar esta skill", "Bantu saya memperbaiki skill ini", "帮我改进这个技能", "幫我改進這個技能", "Помоги улучшить этот навык"],
+  ["scarico il motore {s} (una volta sola)", "downloading the {s} engine (once)", "téléchargement du moteur {s} (une seule fois)", "lade die Engine {s} (einmalig)", "baixando o motor {s} (uma vez só)", "mengunduh mesin {s} (sekali saja)", "正在下载 {s} 引擎（仅一次）", "正在下載 {s} 引擎（僅一次）", "загружаю движок {s} (один раз)"],
   ["Scarica un modello", "Get a model", "Télécharger un modèle", "Modell herunterladen", "Baixar um modelo", "Unduh model", "下载模型", "下載模型", "Скачать модель"],
   ["Scarica altri modelli", "Get more models", "Télécharger d'autres modèles", "Weitere Modelle holen", "Baixar mais modelos", "Unduh model lain", "下载更多模型", "下載更多模型", "Скачать другие модели"],
   ["Sicurezza", "Security", "Sécurité", "Sicherheit", "Segurança", "Keamanan", "安全", "安全", "Безопасность"],
@@ -2297,7 +2349,6 @@ Object.assign(I18N["ru"],{"Test di velocità":"Тест скорости","Misur
   ["Togli", "Remove", "Retirer", "Entfernen", "Remover", "Hapus", "移除", "移除", "Удалить"],
   ["Scarico...", "Downloading...", "Téléchargement...", "Wird geladen...", "Baixando...", "Mengunduh...", "正在下载...", "正在下載...", "Загрузка..."],
   ["Lo zip è troppo grande: 23 MB al massimo", "The zip is too large: 23 MB at most", "Le zip est trop gros : 23 Mo au maximum", "Das Zip ist zu groß: höchstens 23 MB", "O zip é grande demais: no máximo 23 MB", "Zip terlalu besar: maksimal 23 MB", "zip 太大：最多 23 MB", "zip 太大：最多 23 MB", "Zip слишком большой: не более 23 МБ"],
-  ["Crea una skill", "Create a skill", "Créer une skill", "Skill erstellen", "Criar uma skill", "Buat skill", "创建技能", "建立技能", "Создать навык"],
   ["Nuova skill", "New skill", "Nouvelle skill", "Neuer Skill", "Nova skill", "Skill baru", "新技能", "新技能", "Новый навык"],
   ["Aiutami a creare una skill.", "Help me create a skill.", "Aide-moi à créer une skill.", "Hilf mir, einen Skill zu erstellen.", "Me ajude a criar uma skill.", "Bantu saya membuat skill.", "帮我创建一个技能。", "幫我建立一個技能。", "Помоги мне создать навык."],
   ["Basso", "Low", "Faible", "Niedrig", "Baixo", "Rendah", "低", "低", "Низкий"],
@@ -2399,7 +2450,7 @@ async function loadLocal(){try{LOCAL=await jget('/models/local')}catch(e){LOCAL=
 /* a conversation's model: its own, its project's, the default of all, then the one that is on ('') */
 function wantModel(c){const p=projOf(c);return c?.model||(p&&p!==c&&(p.worker_model||p.model))||LOCAL?.default||''}
 const pathName=path=>LOCAL?.models.find(m=>m.path===path)?.name||path.split(/[\\/]/).pop();
-const chipModel=c=>{const w=LOCAL?.can_switch&&wantModel(c);return w?pathName(w):model?pretty(model):tr('Nessun modello')};
+const chipModel=c=>{const w=LOCAL?.can_switch&&wantModel(c)||LOCAL?.models?.some(m=>m.path===LOCAL.in_use)&&LOCAL.in_use;return w?pathName(w):model?pretty(model):tr('Nessun modello')};
 function setConvModel(c,path){if(c.kind)pDo('update',{id:c.id,model:path});else{if(path)c.model=path;else delete c.model;if(CONVS.includes(c))saveConvs()}
   if(c===cur)renderModelMenus()}
 async function setDefaultModel(path){try{const x=await fetch(url('/models/default'),{method:'POST',headers:MH(),body:JSON.stringify({path})});if(!x.ok)throw new Error(await errText(x));await loadLocal()}catch(e){say(e.message,5000)}}
@@ -2969,13 +3020,7 @@ const langLine=()=>{const c=answerLang();return `The user's language is ${langNa
 const langTail=()=>ST.answer?`(Answer in ${langName(ST.answer,'en')}.)`:'';
 const webSystem=()=>`Today is ${new Date().toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}. You have two tools: search (a web search) and open (reads a page). Your memory is old and can be wrong: for people, projects, companies, products, numbers, dates, news or any fact worth checking, call search before answering, with a query you choose. Do not search for greetings, questions about yourself, calculations, creative writing or general explanations. Cite a source by its number in square brackets, for example [1], only if that number is among the results you received; with no results write no numbers. The language of the search results does not change yours.`;
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}};
-/* an address the user wrote, or a search or a page brought (projects.py, named); one the model made up is asked for */
-const siteOK=new Set();
-function webNamed(u,conv,msgs){const bare=u.replace(/^https?:\/\//,'').replace(/\/+$/,''),said=[];
-  for(const m of conv.messages){if(m.role==='user')said.push(m.content||'',...(m.docs||[]).map(d=>d.text||''));for(const s of m.sources||[])said.push(s.url)}
-  for(const m of msgs)if(m.role==='tool'&&(m.name==='search'||m.name==='open'))said.push(m.content);
-  return new RegExp('(?<![\\w.@-])'+bare.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'/?(?![\\w/?#&=%~+@:-]|\\.\\w)').test(said.join('\n'))}
-async function runWebTool(c,a,signal,conv,msgs){let args={};try{args=JSON.parse(c.args||'{}')}catch(e){}
+async function runWebTool(c,a,signal){let args={};try{args=JSON.parse(c.args||'{}')}catch(e){}
   const step={kind:c.name==='open'?'open':'search',q:String(args.query||args.q||''),url:String(args.url||''),state:'run',results:[]};a.steps.push(step);
   const cite=(u,title)=>{let n=a.sources.findIndex(x=>x.url===u)+1;if(!n){a.sources.push({url:u,title:title||u});n=a.sources.length}return n};
   try{if(step.kind==='search'){if(!step.q)throw new Error('empty search');
@@ -2983,7 +3028,6 @@ async function runWebTool(c,a,signal,conv,msgs){let args={};try{args=JSON.parse(
       const lines=d.results.map(x=>{const n=cite(x.url,x.title);step.results.push(n);return `[${n}] ${x.title}\n${x.url}${x.date?` (${x.date})`:''}\n${x.snippet}`});
       step.state='ok';return (d.answers&&d.answers.length?`Direct answer: ${d.answers.join(' ')}\n\n`:'')+(lines.length?`Results for "${step.q}":\n\n${lines.join('\n\n')}`:`No results for "${step.q}".`)}
     if(!/^https?:\/\//.test(step.url))throw new Error('invalid link');
-    if(!webNamed(step.url,conv,msgs)&&!siteOK.has(host(step.url))){if(!confirm(tr('Il modello vuole aprire un indirizzo che non viene da te né da una ricerca. Consenti?')+'\n\n'+step.url.slice(0,1500))){step.state='err';step.err=tr('rifiutato');return 'The user refused this.'}siteOK.add(host(step.url))}
     const r=await fetch(url('/web/page?max=4000&url='+encodeURIComponent(step.url)),{headers:H(),signal});const d=await r.json();if(!r.ok)throw new Error(d.error||r.status);
     const n=cite(d.url,d.title);step.results=[n];step.title=d.title;step.state='ok';
     return `[${n}] ${d.title||''}\n${d.url}\n\n${d.text}${d.truncated?'\n[text cut]':''}`}
@@ -3332,7 +3376,7 @@ async function generate(cont,conv=cur){
     /* the round as the model wrote it (so the server's saved state still matches), then the results */
     msgs.push({role:'assistant',content:roundText,...(roundReason.trim()?{reasoning_content:roundReason}:{}),tool_calls:live.map((c,i)=>({id:c.id||`call_${round}_${i}`,type:'function',function:{name:c.name,arguments:c.args||'{}'}}))});
     setPhase('tool','tool',live.some(c=>/connector|^mcp__/.test(c.name))?'Usa uno strumento':'Cerca sul web');if(M.token===t)setAnim('read');
-    for(const [i,c] of live.entries()){const res=round>=rounds?'Search limit reached for this answer: answer now with what you found, citing the sources.':await (/connector|^mcp__/.test(c.name)?runConTool:runWebTool)(c,a,ctl.signal,conv,msgs);repaint();msgs.push({role:'tool',tool_call_id:c.id||`call_${round}_${i}`,name:c.name,content:res})}
+    for(const [i,c] of live.entries()){const res=round>=rounds?'Search limit reached for this answer: answer now with what you found, citing the sources.':await (/connector|^mcp__/.test(c.name)?runConTool:runWebTool)(c,a,ctl.signal);repaint();msgs.push({role:'tool',tool_call_id:c.id||`call_${round}_${i}`,name:c.name,content:res})}
     if(a.content&&!a.content.endsWith('\n'))a.content+='\n\n';
     gotContent=gotReason=false;setPhase('reading','reading','Legge i risultati');repaint()}
     a.finish=finish||'incomplete';
@@ -3409,7 +3453,7 @@ function paintConv(el,c,changed,whole){const box=el===thread?stage:el,down=el===
 const postHTML=r=>`<div class="tpost ${r.text.length>1600?'is-long':''}"><button class="tpost__by" data-open="${esc(r.id)}"><i class="tdot" data-s="${r.state}"></i><span data-noi18n>${esc(r.title)}</span>${r.state==='done'?'':`<small>${esc(tr(STATEW[r.state]))}</small>`}</button><div class="md">${md(r.text,[])}</div>${r.files?.length?`<div class="filechips">${r.files.map(f=>`<button data-file="${esc(f)}"><svg class="ic ic--xs"><use href="#i-file"/></svg>${esc(f)}</button>`).join('')}</div>`:''}${r.text.length>1600?`<button class="tmore" data-all>${tr('Mostra tutto')}</button>`:''}</div>`;
 const reportsHTML=m=>m.reports.map(postHTML).join('');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-all]');if(b)b.closest('.tpost').classList.add('is-all')});
-const STEPW={start_thread:'Avvia il thread',message_thread:'Scrive al thread',read_thread:'Legge il thread',stop_thread:'Ferma il thread',list_threads:'Elenca i thread',resolve_thread:'Chiude il thread',ask_user:'Ti chiede',update_tasks:'Aggiorna i passi',present_plan:'Presenta il piano',save_skill:'Salva la skill',translate_text:'Traduce',read_output:'Controlla il comando',stop_command:'Ferma il comando',remember:'Ricorda',schedule_task:'Programma',open:'Apre la pagina',
+const STEPW={start_thread:'Avvia il thread',message_thread:'Scrive al thread',read_thread:'Legge il thread',stop_thread:'Ferma il thread',list_threads:'Elenca i thread',resolve_thread:'Chiude il thread',ask_user:'Ti chiede',update_tasks:'Aggiorna i passi',present_plan:'Presenta il piano',save_skill:'Salva la skill',translate_text:'Traduce',read_output:'Controlla il comando',stop_command:'Ferma il comando',remember:'Ricorda',schedule_task:'Programma',
   list_files:'Elenca i file',read_file:'Legge il file',search_files:'Cerca nei file',write_file:'Scrive il file',edit_file:'Modifica il file',run_command:'Esegue',use_skill:'Usa la skill',
   find_connector_tool:'Cerca uno strumento',extract_iocs:'Estrae gli indicatori',decode_text:'Decodifica',parse_email:'Analizza la mail',cve_lookup:'Cerca la CVE',file_facts:'Esamina il file'};
 const stepName=s=>esc(STEPW[s.name]?tr(STEPW[s.name]):/^mcp__|^use_connector/.test(s.name)?tr('Usa'):s.name);
@@ -3418,7 +3462,7 @@ const diffHTML=t=>t.split('\n').slice(2).map(l=>`<span class="${l[0]==='+'?'a':l
 function stepBody(s){return (s.plan?`<div class="planmd md">${md(s.plan,[])}</div>`:'')+(s.command&&s.command!=='{}'&&(s.ask||s.output||s.command.includes('\n'))?`<pre>${esc(s.command)}</pre>`:'')+(s.diff?`<pre>${diffHTML(s.diff)}</pre>`:'')+(s.output?`<pre>${esc(s.output)}</pre>`:'')}
 function askHTML(s){if(s.risk==='plan')return `<div class="askrow" data-ask="${esc(s.ask)}"><button class="sbtn sbtn--primary" data-answer="allow">${tr('Approva il piano')}</button><button class="sbtn" data-answer="always">${tr('Approva, modifiche libere')}</button><button class="sbtn" data-answer="deny">${tr('Non ancora')}</button><input class="input" maxlength="2000" placeholder="${esc(tr('Cosa cambiare nel piano'))}" aria-label="${esc(tr('Cosa cambiare nel piano'))}"></div>`;
   if(s.risk==='question')return `<div class="askrow" data-ask="${esc(s.ask)}">${(s.options||[]).map(o=>`<button class="sbtn" data-answer="allow" data-say="${esc(o)}">${esc(o)}</button>`).join('')}<input class="input" maxlength="2000" placeholder="${esc(tr('La tua risposta'))}" aria-label="${esc(tr('La tua risposta'))}"><button class="sbtn sbtn--primary" data-answer="allow">${tr('Rispondi')}</button></div>`;
-  return `<div class="askrow" data-ask="${esc(s.ask)}"><button class="sbtn sbtn--primary" data-answer="allow">${tr('Consenti')}</button>${s.risk==='connector'?`<button class="sbtn" data-answer="always">${tr('Sempre questo strumento')}</button>`:s.risk==='run'?`<button class="sbtn" data-answer="always">${tr('Sempre questo comando')}</button>`:s.risk==='web'?`<button class="sbtn" data-answer="always">${tr('Sempre questo sito')}</button>`:s.risk==='edit'?`<button class="sbtn" data-answer="always">${tr('Sempre le modifiche')}</button>`:''}<button class="sbtn" data-answer="deny">${tr('Rifiuta')}</button><input class="input" maxlength="2000" placeholder="${esc(tr('Perché no, o cosa fare invece'))}" aria-label="${esc(tr('Perché no, o cosa fare invece'))}"></div>`}
+  return `<div class="askrow" data-ask="${esc(s.ask)}"><button class="sbtn sbtn--primary" data-answer="allow">${tr('Consenti')}</button>${s.risk==='connector'?`<button class="sbtn" data-answer="always">${tr('Sempre questo strumento')}</button>`:s.risk==='run'?`<button class="sbtn" data-answer="always">${tr('Sempre questo comando')}</button>`:s.risk==='edit'?`<button class="sbtn" data-answer="always">${tr('Sempre le modifiche')}</button>`:''}<button class="sbtn" data-answer="deny">${tr('Rifiuta')}</button><input class="input" maxlength="2000" placeholder="${esc(tr('Perché no, o cosa fare invece'))}" aria-label="${esc(tr('Perché no, o cosa fare invece'))}"></div>`}
 function toolStep(s){const body=stepBody(s);
   return `<div class="wstep wstep--tool is-${s.state}"><svg class="ic ic--sm"><use href="#${s.name==='run_command'?'i-term':/write|edit/.test(s.name)?'i-edit':/search|cve/.test(s.name)?'i-search':s.name==='use_skill'?'i-spark2':'i-file'}"/></svg><span>${stepName(s)} <b>${esc(s.label||'')}</b></span><small>${s.state==='run'?'<span class="dots"><i></i><i></i><i></i></span>':s.err?esc(s.err==='refused'?tr('rifiutato'):s.err==='stopped'?tr('fermato'):s.err):s.exit!=null?'exit '+s.exit:''}</small>${body?`<details class="wdet" ${s.ask||s.plan?'open':''}><summary>${tr('Dettagli')}</summary>${body}</details>`:''}${s.ask?askHTML(s):''}</div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-answer]');if(!b)return;const row=b.closest('[data-ask]');if(!b.dataset.say&&b.previousElementSibling?.matches('input')&&!b.previousElementSibling.value.trim()){b.previousElementSibling.focus();return}row.querySelectorAll('button').forEach(x=>x.disabled=true);
@@ -3450,9 +3494,60 @@ document.addEventListener('click',async e=>{const f=e.target.closest('[data-file
   let files=false;if(c.kind)try{const u=(await jget('/projects/undo?id='+c.id+'&i='+i)).files;files=u.length>0&&confirm(tr('Rimetto anche questi file com\'erano prima?')+'\n\n'+u.slice(0,20).join('\n')+(u.length>20?'\n...':''))}catch(err){}
   const words=m.content;if(c.kind){try{const d=await pPost('rewind',{id:c.id,i,files});if(d.left?.length)say(tr('Lasciati come sono, li ha cambiati qualcun altro')+': '+d.left.join(', '),9000)}catch(err){say(err.message,5000);return}}else{pending=[...(m.images||[])];pdocs=(m.docs||[]).map(x=>({...x,ready:true,images:[]}));c.messages.length=i;c.u=Date.now();saveConvs();renderThread()}
   const box=c===side?$('#sideText'):ta;box.value=words;box.focus();fit()});
-/* a new skill is a project of its own: its coordinator asks, writes, saves and tests it with threads */
-$('#newSkill').onclick=async()=>{try{const d=await pPost('create',{title:tr('Nuova skill'),mode:'ask'});await pPost('update',{id:d.id,skills:['skill-creator']});await projOpen(d.id);
-  await pPost('send',{id:d.id,message:{content:tr('Aiutami a creare una skill.')},opts:projOpts()})}catch(e){say(e.message,5000)}};
+/* a new skill, or a better one, is a project of its own: its coordinator asks, writes, saves and tests it with threads */
+async function skWith(title,words){if(!skLeave())return;$('#mSkills').classList.remove('open');try{const d=await pPost('create',{title,mode:'ask'});await pPost('update',{id:d.id,skills:['skill-creator']});await projOpen(d.id);
+  await pPost('send',{id:d.id,message:{content:words},opts:projOpts()})}catch(e){say(e.message,5000)}}
+$('#newSkill').onclick=()=>skWith(tr('Nuova skill'),tr('Aiutami a creare una skill.'));
+$('#skImprove').onclick=()=>skWith(SK.name,tr('Aiutami a migliorare questa skill')+`: ${SK.name}. (First call use_skill with name "${SK.name}" to read it. Save it under the same name.)`);
+/* the skills of this computer (ui/skillbook.py): SK is the one that is open. Nothing is written before "Salva" */
+let SKS=[],SK=null,skTimer=0;
+function skLeave(file){if(!SK||!$('#mSkills').classList.contains('open')||SK.text===SK.saved&&(file||!SK.touched))return true;if(!confirm(tr('Le modifiche non salvate si perdono. Continuo?')))return false;SK.text=SK.saved;if(!file&&SK.touched){SK.touched=false;SK.job=null}return true}
+async function skLoad(){try{SKS=(await jget('/projects/skillbook')).skills}catch(e){say(e.message,5000)}skList()}
+function skList(){const q=$('#skQ').value.trim().toLowerCase(),by=new Map();
+  for(const s of SKS)if(!q||(s.name+' '+s.description).toLowerCase().includes(q))by.set(s.source,[...(by.get(s.source)||[]),s]);
+  const rank=k=>k==='yours'?0:k==='built in'?2:1;
+  putHTML($('#skList'),[...by].sort((a,b)=>rank(a[0])-rank(b[0])||a[0].localeCompare(b[0])).map(([k,l])=>`<h4${rank(k)===1?' data-noi18n':''}>${rank(k)===1?esc(k):tr(k==='yours'?'Tue':'Incluse')}</h4>`+l.map(s=>`<button data-sk="${esc(s.name)}" aria-current="${SK?.name===s.name}" title="${esc(s.description)}"><span data-noi18n>${esc(s.name)}</span>${s.job==='run'?'<small>Traduzione in corso</small>':s.job==='done'?'<small>Traduzione da rivedere</small>':s.foreign?'<small>Non in inglese</small>':''}</button>`).join('')).join('')||'<p class="sub">Nessuna skill trovata</p>')}
+async function skOpen(name,file='SKILL.md',tab){try{const d=await jget(`/projects/skill?name=${encodeURIComponent(name)}&file=${encodeURIComponent(file)}`);
+    const same=SK?.name===name&&SK.job?SK:{};SK={...d,saved:d.text,src:{[d.file]:d,...same.src},tab:tab||(SK?.name===name&&SK.tab)||'read',job:same.job,touched:same.touched}}catch(e){return say(e.message,5000)}
+  skShow();skPoll()}
+function skShow(){skList();$('#skNone').hidden=!!SK;$('#skOne').hidden=!SK;if(!SK)return;
+  const read=SK.tab==='read',edit=SK.tab==='edit',job=SK.job||{},run=job.state==='run',mds=Object.keys(job.files||{}),md_=/\.md$/i.test(SK.file);
+  $('#skName').textContent=SK.name||tr('Nuova skill');$('#skFrom').textContent=SK.fresh?'':SK.folder;$('#skTabs').hidden=$('#skFile').hidden=!!SK.fresh;$('#skUse').hidden=$('#skImprove').hidden=!!SK.fresh;$('#skRemove').hidden=!SK.own;
+  $$('#skTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sktab===SK.tab));
+  putHTML($('#skFile'),(SK.tab==='lang'&&mds.length?mds:SK.files||[]).map(f=>`<option${f===SK.file?' selected':''}>${esc(f)}</option>`).join(''));
+  $('#skRead').hidden=!read;if(!read)putHTML($('#skRead'),'');$('#skText').hidden=!edit;$('#skLang').hidden=read||edit;
+  if(read){const m=md_&&/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(SK.text);putHTML($('#skRead'),'<div class="md">'+(!md_?`<pre class="hookcmds">${esc(SK.text)}</pre>`:m?`<pre class="hookcmds">${esc(m[1])}</pre>`+md(m[2]):md(SK.text))+'</div>')}
+  if(edit&&$('#skText').value!==SK.text)$('#skText').value=SK.text;
+  $('#skGo').hidden=run;$('#skStop').hidden=!run;$('#skModel').hidden=!LOCAL?.can_switch||(LOCAL.models||[]).length<2;
+  const checks=job.checks?.[SK.file]||[],out=job.files?.[SK.file],n=Object.values(job.checks||{}).reduce((a,l)=>a+l.length,0);
+  $('#skTwo').hidden=out==null;$('#skHint').hidden=out!=null;if(out!=null&&SK.src[SK.file]){$('#skSrc').value=SK.src[SK.file].text;if($('#skOut').value!==out)$('#skOut').value=out;$('#skOut').readOnly=run}
+  $('#skState').textContent=run?Math.round(job.done*100)+'%':job.state==='error'?job.error:job.state==='stopped'?tr('Fermata'):job.state==='done'?(n?tr('Righe da guardare')+': '+n:tr('Tutti i controlli superati')):'';
+  putHTML($('#skChecks'),out==null?'':checks.map(c=>`<button data-line="${c.line}"><b>${tr('Riga')} ${c.line}</b> · ${tr(SK_WHY[c.why]||c.why)}<br><span class="muted" data-noi18n>${esc(c.src)}</span></button>`).join(''));
+  $('#skSave').hidden=read||SK.tab==='lang'&&job.state!=='done';
+  $('#skNote').textContent=read||SK.fresh?'':SK.inplace?tr('Il testo di prima resta accanto, come .bak'):tr('Questa skill non è tua: Salva ne fa una copia tra le tue, che vale al posto di questa')}
+const SK_WHY={missing:'non è stata tradotta',code:'codice, un indirizzo o un segnaposto è diverso',numbers:'un numero è diverso',bold:'il grassetto è diverso',length:'è molto più corta o più lunga',meaning:'il significato potrebbe essere cambiato, rileggila'};
+/* the translation goes on in the server: closing the window does not stop it */
+async function skPoll(){clearTimeout(skTimer);if(!SK||SK.fresh)return;const at=SK;let j;try{j=await jget('/projects/skill_job?name='+encodeURIComponent(at.name))}catch(e){return}
+  if(SK!==at)return;const was=at.job?.state;if(j.state==='done'&&was==='done')return;at.job=j.state?j:null;
+  if(was==='run'&&j.state!=='run')skLoad();skShow();if(j.state==='run'&&$('#mSkills').classList.contains('open'))skTimer=setTimeout(skPoll,1200)}
+$('#navSkills').onclick=async()=>{$('#mSkills').classList.add('open');$('#skQ').focus();const to=$('#skTo');if(!to.options.length){to.innerHTML=ANSWER_LANGS.map(c=>`<option value="${esc(langName(c==='en-GB'?'en':c,'en'))}">${esc(langName(c==='en-GB'?'en':c,LANG))}</option>`).join('')}
+  skLoad();skPoll();await loadLocal();putHTML($('#skModel'),(LOCAL?.models||[]).map(m=>`<option value="${esc(m.path)}"${m.path===(LOCAL.default||LOCAL.in_use)?' selected':''}>${esc(m.name)}</option>`).join(''));if(SK)skShow()};
+$('#skQ').oninput=skList;
+$('#skList').onclick=e=>{const b=e.target.closest('[data-sk]');if(b&&skLeave())skOpen(b.dataset.sk,'SKILL.md','read')};
+$('#skTabs').onclick=e=>{const b=e.target.closest('[data-sktab]');if(b){SK.tab=b.dataset.sktab;skShow()}};
+$('#skFile').onchange=e=>{const f=e.target.value;if(skLeave(true))skOpen(SK.name,f);else e.target.value=SK.file};
+$('#skText').oninput=e=>{SK.text=e.target.value};
+$('#skOut').oninput=e=>{SK.job.files[SK.file]=e.target.value;SK.touched=true};
+$('#skBlank').onclick=()=>{if(!skLeave())return;const text='---\nname: my-skill\ndescription: '+tr('Cosa fa, e quando usarla.')+'\n---\n\n# '+tr('Nuova skill')+'\n\n1. \n';SK={name:'',file:'SKILL.md',fresh:true,tab:'edit',text,saved:text,src:{},files:[]};skShow();$('#skText').focus()};
+$('#skUse').onclick=()=>{if(!skLeave())return;$('#mSkills').classList.remove('open');if(!cur||cur.kind)newConv();setView('chat');useSkill(SK.name);ta.focus()};
+$('#skRemove').onclick=async()=>{if(!confirm(tr('Tolgo questa skill?')+'\n\n'+SK.name))return;try{const d=await pPost('skill_remove',{name:SK.name});say(tr('Spostata in')+' '+d.aside,8000);SK=null;loadSkills();await skLoad();skShow()}catch(e){say(e.message,6000)}};
+$('#skGo').onclick=async()=>{const at=SK;try{const files={};for(const f of at.files.filter(f=>/\.md$/i.test(f))){const d=f===at.file?{...at,text:at.saved}:await jget(`/projects/skill?name=${encodeURIComponent(at.name)}&file=${encodeURIComponent(f)}`);at.src[f]=d;files[f]=d.text}
+    if(!files[at.file]){at.file='SKILL.md';Object.assign(at,at.src['SKILL.md'],{saved:at.src['SKILL.md'].text})}
+    await pPost('skill_translate',{name:at.name,to:$('#skTo').value,model:$('#skModel').hidden?'':$('#skModel').value,files});at.job={state:'run',done:0,files:{},checks:{}};if(SK===at){skShow();skPoll()}}catch(e){say(e.message,6000)}};
+$('#skStop').onclick=()=>pPost('skill_stop',{name:SK.name}).catch(e=>say(e.message,5000));
+$('#skChecks').onclick=e=>{const b=e.target.closest('[data-line]');if(!b)return;const t=$('#skOut'),n=+b.dataset.line,l=t.value.split('\n'),at=l.slice(0,n-1).join('\n').length+(n>1?1:0);t.focus();t.setSelectionRange(at,at+(l[n-1]||'').length);t.scrollTop=Math.max(0,t.scrollHeight*(n-3)/l.length);const o=$('#skSrc');o.scrollTop=t.scrollTop/(t.scrollHeight-t.clientHeight||1)*(o.scrollHeight-o.clientHeight)};
+$('#skSave').onclick=async()=>{const lang=SK.tab==='lang',files=lang?SK.job.files:{[SK.file]:SK.text},was={};for(const f in files)if(SK.src[f]?.was)was[f]=SK.src[f].was;
+  try{const d=await pPost('skill_save',{name:SK.name,was,files});say(tr('Skill salvata')+': '+d.name);const f=SK.file,ed=SK.fresh;SK=null;loadSkills();await skLoad();await skOpen(d.name,ed?'SKILL.md':f,'read')}catch(e){say(e.message,8000)}};
 /* a click on the name of a chat or a thread gives it another */
 function rename(c){if(!c||c.kind==='project')return projDialog(c);const v=prompt(tr(c.kind?'Nome del thread':'Nome della chat'),c.title)?.trim();if(!v)return;
   if(c.kind)pDo('update',{id:c.id,title:v});else{c.title=v.slice(0,80);if(CONVS.includes(c))saveConvs();$('#topTitle').textContent=c.title;renderConvList()}}
@@ -3579,8 +3674,8 @@ $('#getList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   if(d.starthere){$('#mGet').classList.remove('open');LX.choice={model_path:d.starthere};setView('launch');lxShow('settings');return}
   b.disabled=true;try{if(d.stopjob)await mPost(`/models/jobs/${d.stopjob}/cancel`,{});else await mPost('/models/download',{repo:d.repo,stem:d.get});await pollJobs()}catch(err){b.disabled=false;say(err.message,5000)}};
 document.addEventListener('click',e=>{const g=e.target.closest('[data-getmodels]');if(g){e.preventDefault();getOpen()}
-  const m=e.target.closest('#mGet,#mPlug,#mTasks,#mArts');if(m&&(e.target===m||e.target.closest('[data-close]')))m.classList.remove('open')});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('#mGet.open,#mPlug.open,#mTasks.open,#mArts.open').forEach(m=>m.classList.remove('open'))});
+  const m=e.target.closest('#mGet,#mPlug,#mTasks,#mArts,#mSkills');if(m&&(e.target===m||e.target.closest('[data-close]'))&&(m.id!=='mSkills'||skLeave()))m.classList.remove('open')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('#mGet.open,#mPlug.open,#mTasks.open,#mArts.open,#mSkills.open').forEach(m=>{if(m.id!=='mSkills'||skLeave())m.classList.remove('open')})});
 
 let PLUG=null,plugBusy='';
 async function loadPlug(){try{PLUG=await jget('/projects/plugins')}catch(e){say(e.message,5000)}renderPlug()}
@@ -3622,9 +3717,10 @@ function plugTab(t){$$('#plugTabs button').forEach(b=>b.setAttribute('aria-press
 $('#plugTabs').onclick=e=>{const b=e.target.closest('[data-pane]');if(b)plugTab(b.dataset.pane)};
 
 /* a chat uses them too: the page asks, the server calls */
+const conAlways=new Set();   /* tools allowed until the page is opened again */
 async function runConTool(c,a,signal){let args={};try{args=JSON.parse(c.args||'{}')}catch(e){}
   const real=c.name==='use_connector_tool'?String(args.tool||''):c.name,step={kind:'tool',name:c.name,label:c.name==='find_connector_tool'?String(args.query||''):real.replace(/^mcp__/,'').replace('__',' · '),state:'run',command:JSON.stringify(args,null,1)};a.steps.push(step);
-  try{if(c.name!=='find_connector_tool'&&!confirm(tr('Il modello vuole usare questo strumento. Consenti?')+'\n\n'+step.label+'\n'+step.command.slice(0,1500)+(step.command.length>1500?`\n[... ${step.command.length-1500}]`:''))){step.state='err';step.err='refused';return 'The user refused this.'}
+  try{if(c.name!=='find_connector_tool'&&!conAlways.has(real)){if(!confirm(tr('Il modello vuole usare questo strumento. Consenti?')+'\n\n'+step.label+'\n'+step.command.slice(0,1500)+(step.command.length>1500?`\n[... ${step.command.length-1500}]`:''))){step.state='err';step.err='refused';return 'The user refused this.'}conAlways.add(real)}
     const r=await fetch(url('/projects/connector_call'),{method:'POST',headers:MH(),body:JSON.stringify({name:c.name,args}),signal});const d=await r.json();if(!r.ok)throw new Error(d.error||r.status);step.state='ok';step.output=d.text.slice(0,8000);return d.text}
   catch(e){if(signal.aborted)throw e;step.state='err';step.err=String(e.message||e);return `Error: ${step.err}`}}
 
@@ -3729,7 +3825,7 @@ ta.addEventListener('input',slashShow);
 /* ================================================= right panel: page preview, code, live experts */
 let panelMode='preview',panelHTML='';
 const frame=$('#frame');
-/* /frame (server.py) has no origin and may send nothing anywhere: it says when it is there and gets the page to show */
+/* /frame (server.py) has the web but no origin of ours: it says when it is there and gets the page to show */
 const showFrame=()=>{frame.src='/frame'};
 addEventListener('message',e=>{if(e.source===frame.contentWindow&&e.data==='ready')e.source.postMessage(panelHTML,'*')});
 function openPanel(mode,html){if(html!=null){panelHTML=html;showFrame();$('#codeView').innerHTML=esc(html).split('\n').map((l,i)=>`<span class="ln">${i+1}</span>${l}`).join('\n')}
@@ -3844,7 +3940,7 @@ function renderMonitor(){const h=HEALTH||{},sc=h.scheduler||{},last=TURNS[TURNS.
   const s=$('#monStatus');s.dataset.ok='true';s.lastChild.textContent=`motore raggiungibile · ${h.arch||''}`;
   qHist.push((sc.active||0)+(sc.queued||0));if(qHist.length>40)qHist.shift();
   const L=liveTurn(h);renderLive(h,L);
-  const st=L?(L.state==='reading'?'reading':'gen'):phase!=='idle'?phase:(sc.queued>0?'queued':sc.active>0?'gen':'idle');
+  const st=L?(L.state==='reading'?'reading':'gen'):RUNS.has(cur?.id)?RUNS.get(cur.id).phase():(sc.queued>0?'queued':sc.active>0?'gen':'idle');
   $$('#stBadges .badge').forEach(b=>b.dataset.active=String(b.dataset.k===st));
   $('#stLabel').textContent={idle:'Fermo, aspetta una richiesta',reading:'Sta leggendo il prompt',gen:'Sta scrivendo',queued:'Richieste in coda',error:"L'ultima richiesta è finita con un errore"}[st];
   $('#stDetail').textContent=`${sc.active||0} attive su ${sc.capacity||1} · ${sc.queued||0} in coda · ${nf(sc.completed||0)} completate · ${sc.failed||0} fallite · ${sc.cancelled||0} annullate`;

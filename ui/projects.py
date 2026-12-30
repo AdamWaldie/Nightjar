@@ -19,6 +19,8 @@ A thread can have a mode of its own.
     POST /projects/<op>                        create, update, delete, thread, send, stop, regen, rewind, unqueue,
                                                results, answer, seen
     GET  /projects/undo?id=ID&i=N              the files a rewind to message N could put back
+    GET  /projects/skillbook, /skill, /skill_job; POST /projects/skill_save, /skill_remove, /skill_translate, /skill_stop
+                                               (skillbook.py)
     GET  /projects/plugins; POST /projects/plugin_add, /plugin_remove, /plugin_hooks     (plugins.py)
     GET  /projects/connectors, /connector_tools; POST /projects/connector_*              (connectors.py)
     GET  /projects/tasks; POST /projects/task_*                                          (schedule.py)
@@ -41,7 +43,6 @@ import sys
 import tempfile
 import threading
 import time
-import urllib.parse
 import urllib.request
 import uuid
 
@@ -50,6 +51,7 @@ import gitwork
 import hooks
 import jobs
 import plugins
+import skillbook
 import responses_shim
 import schedule
 import tools
@@ -486,6 +488,9 @@ def call_model(R, msgs, schemas, a, i):
                     a["content"] += t
                     a["reasoning"] += th
                     touch(c, i)
+                if said.endswith("\n" * 60):      # a small model that has lost its way writes empty lines without end
+                    finish = "stop"
+                    break
             finish = ch.get("finish_reason") or finish
     except (OSError, ValueError, AttributeError) as e:   # a stop closes the socket under the read
         R.check()
@@ -514,7 +519,8 @@ def system_text(c):
     p = project_of(c)
     parts = []
     if c["kind"] == "thread":
-        parts.append(f'You are worker thread t{c["n"]} ("{c["title"]}") of the project "{p["title"]}". Do the task you are '
+        # nothing here names the thread: the engine reads a system text once for all the threads that begin with it
+        parts.append(f'You are a worker thread of the project "{p["title"]}". Do the task you are '
                      "given completely, on your own. The coordinator reads only your last message: put the whole result "
                      "in it, the answer in its first sentence. When only the user can decide something, call ask_user "
                      "with one short question; do not ask what you can find out. When the work takes several steps, "
@@ -797,9 +803,9 @@ def tell(t, message, key):
     t["notify"] = True
     t.pop("archived", None)
     if t["id"] in RUNS:
-        t.setdefault("queue", []).append({"content": message, "told": True})
+        t.setdefault("queue", []).append({"content": message})
         return touch(t)
-    t["messages"].append({"role": "user", "content": message, "t": now_ms(), "told": True})
+    t["messages"].append({"role": "user", "content": message, "t": now_ms()})
     touch(t, len(t["messages"]) - 1)
     begin(t, key)
 
@@ -843,7 +849,7 @@ def allowed(R, i, step, call):
         return True
     if call.risk == "edit":
         return mode == "edits" or ask(R, i, step, lambda: (R.conv if R.conv.get("mode") else p).update(mode="edits"))
-    if call.risk in ("run", "connector", "web"):
+    if call.risk in ("run", "connector"):
         return call.key in (p.get("allow") or []) or ask(R, i, step, lambda: p.setdefault("allow", []).append(call.key))
     return ask(R, i, step, lambda: None)
 
@@ -870,7 +876,7 @@ def run_tool(R, a, i, x):
         elif x["name"] in OWN_NAMES and c is not p:
             out = own_tool(R, i, x["name"], args, step)
         elif x["name"] in ("search", "open") and (p.get("opts") or {}).get("web"):
-            out = web_tool(R, i, x["name"], args, a, step)
+            out = web_tool(x["name"], args, a, step)
         else:
             changes_ok = may_change(c)
             call = (connectors.prepare(x["name"], args, p.get("connectors"), not changes_ok) if c is not p else None) or tools.prepare(
@@ -912,22 +918,7 @@ def may_change(c):
         c.get("agent") and plugins.agents(p.get("folder")).get(c["agent"], {}).get("reads"))
 
 
-def named(c, url):
-    """whether the user wrote this address, or a search or a page brought it. One the model made up can carry what it read
-    here to somebody else, so it is asked for.
-    shortcut: a page can name many addresses and learn from which are opened; count them if that is ever seen"""
-    p, said = project_of(c), []
-    for x in [p] + threads_of(p):
-        for m in x["messages"]:
-            if m["role"] == "user" and not m.get("told"):
-                said += [m.get("content") or ""] + [str(d.get("text") or "") for d in m.get("docs") or []]
-            said += [s["url"] for s in m.get("sources") or []]
-            said += [str(t["content"]) for t in m.get("trace") or [] if t["role"] == "tool" and t.get("name") in ("search", "open")]
-    bare = re.sub(r"^https?://", "", url).rstrip("/")
-    return bool(re.search(r"(?<![\w.@-])" + re.escape(bare) + r"/?(?![\w/?#&=%~+@:-]|\.\w)", "\n".join(said + [p.get("instructions") or ""])))
-
-
-def web_tool(R, i, name, args, a, step):
+def web_tool(name, args, a, step):
     with COND:
         step.update(kind=name, q=str(args.get("query") or args.get("q") or ""), url=str(args.get("url") or ""), results=[])
 
@@ -950,15 +941,6 @@ def web_tool(R, i, name, args, a, step):
             "\n\n".join(lines) or 'No results for "%s".' % step["q"])
     if not re.match(r"https?://", step["url"]):
         raise ValueError("invalid link")
-    if not named(R.conv, step["url"]):
-        with COND:
-            step.update(kind="tool", risk="web", label=tools.plain(step["url"]))
-        yes = allowed(R, i, step, tools.Call("web", None, key="web:" + urllib.parse.urlsplit(step["url"]).netloc.lower()))
-        if yes is not True:
-            step["err"] = "refused"
-            return yes
-        with COND:
-            step.update(kind=name)
     d = web.page(step["url"], 6000)
     with COND:
         n = cite(d["url"], d["title"])
@@ -994,7 +976,7 @@ def turn(R, a, i):
                     raise RuntimeError(no)
                 if more:
                     msgs[0]["content"] += "\n\n" + more
-        stops = 0
+        stops, seen, idle = 0, set(), 0
         for n in range(ROUNDS + 1):
             R.check()
             planning = c is not p and mode_of(c) == "plan"
@@ -1007,7 +989,7 @@ def turn(R, a, i):
             try:
                 if ENGINE["image"]:
                     raise RuntimeError("a project needs a text model")
-                said, reason, calls = call_model(R, msgs, schemas if n < ROUNDS else [], a, i)
+                said, reason, calls = call_model(R, msgs, schemas if n < ROUNDS and idle < 6 else [], a, i)
             finally:
                 if c is not p:      # a coordinator keeps its slot to the end of its turn, which is short: the threads it
                     give(R)         # starts would take every slot, or change the model, before it says what it started
@@ -1029,8 +1011,14 @@ def turn(R, a, i):
                  "function": {"name": x["name"], "arguments": x["args"] or "{}"}} for k, x in enumerate(calls)]},
                 **({"reasoning_content": reason} if reason.strip() else {}))]
             for k, x in enumerate(calls):
-                made.append({"role": "tool", "tool_call_id": x["id"] or "call_%d_%d" % (n, k), "name": x["name"],
-                             "content": run_tool(R, a, i, x)})
+                got = run_tool(R, a, i, x)
+                if x["name"] != "read_output":      # a small model can ask for the same thing until its rounds are over
+                    key = (x["name"], x["args"], got if isinstance(got, str) else json.dumps(got))
+                    idle = idle + 1 if key in seen else 0
+                    seen.add(key)
+                    if idle > 1 and isinstance(got, str):
+                        got += "\n[You made this same call before and the result is the same. Do not repeat it: go on with what you have, or say what is missing.]"
+                made.append({"role": "tool", "tool_call_id": x["id"] or "call_%d_%d" % (n, k), "name": x["name"], "content": got})
             with COND:
                 if c.get("queue"):      # what the user wrote meanwhile is heard now, not after the answer
                     waited = joined(c.pop("queue"))
@@ -1064,8 +1052,6 @@ def go_on(a, made):
 def joined(waited):
     """the messages that waited, as one"""
     out = {"content": "\n\n".join(m["content"] for m in waited if m.get("content"))}
-    if any(m.get("told") for m in waited):      # some of it the coordinator's words, not the user's (see named)
-        out["told"] = True
     for k in ("images", "docs"):
         rows = [x for m in waited for x in m.get(k) or []]
         if rows:
@@ -1217,6 +1203,29 @@ def chat_model(b, key):
         give(R)
     threading.Thread(target=end, daemon=True).start()
     return {}
+
+
+def for_skills(key, model):
+    """gives skillbook.py's work the model: each question waits its turn like a run, and nothing is reasoned"""
+    def run(job, work):
+        R = job["R"] = Run({"id": "skills", "kind": "chat", "model": model, "effort": "off", "messages": [], "opts": {"temp": .2}}, key)
+
+        def ask(system, words, tokens):
+            a = {"content": "", "reasoning": ""}
+            R.conv["messages"][:] = [a]
+            R.conv["opts"]["max_tokens"] = tokens
+            take(R)
+            try:
+                return call_model(R, [{"role": "system", "content": system}, {"role": "user", "content": words}], [], a, 0)[0]
+            finally:
+                give(R)
+        try:
+            work(ask)
+        except Stopped:
+            job["state"] = "stopped"
+        except Exception as e:   # noqa: BLE001 - the page shows it
+            job.update(state="error", error=str(e)[:400])
+    return run
 
 
 def release(b):
@@ -1566,6 +1575,12 @@ def handle(method, path, query, body, key=""):
             return 200, {"tools": connectors.schemas(ENGINE["context"])}
         if method == "GET" and path == "/projects/plugins":
             return 200, plugins.listing()
+        if method == "GET" and path == "/projects/skillbook":
+            return 200, skillbook.listing()
+        if method == "GET" and path == "/projects/skill":
+            return 200, skillbook.read(query.get("name", ""), query.get("file") or "SKILL.md")
+        if method == "GET" and path == "/projects/skill_job":
+            return 200, skillbook.view(query.get("name", ""))
         if method == "GET" and path == "/projects/skills":
             return 200, {"data": [{"name": s["name"], "description": s["description"]}
                                   for s in tools.skills().discover().values()]}
@@ -1578,6 +1593,13 @@ def handle(method, path, query, body, key=""):
                 return 200, chat_model(b, key) if op == "engine" else release(b)
             if op in ("plugin_add", "plugin_remove"):
                 return 200, plugins.add(b) if op == "plugin_add" else {"ok": plugins.remove(b.get("id") or "") is None}
+            if op == "skill_translate":
+                model = str(b.get("model") or "")
+                if model and not (CFG["models"] and CFG["models"].under_roots(os.path.realpath(model))):
+                    raise ValueError("model: not one of the installed models")
+                return 200, skillbook.start(b, for_skills(key, model))
+            if op in ("skill_save", "skill_remove", "skill_stop"):
+                return 200, skillbook.save(b) if op == "skill_save" else getattr(skillbook, op[6:])(b.get("name") or "")
             if op == "plugin_hooks":
                 return 200, plugins.switch_hooks(b.get("id"), b.get("on"))
             if op == "diagram_lib":

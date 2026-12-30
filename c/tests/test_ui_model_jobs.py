@@ -69,11 +69,14 @@ class ModelJobIdentityTests(unittest.TestCase):
             self.assertIn('riprova', row['error'])               # not remembered: the next look asks again
             self.assertFalse(row['fits'])
             hub.side_effect, hub.return_value = None, listing
+            with patch.object(models, 'gguf_tiers', side_effect=OSError('429')), patch.object(models, 'usable_ram', return_value=50):
+                row = models.picks('security')[0]            # the header is refused: judged by its size, and not remembered
+            self.assertEqual((row['quant'], row['fits'], 'error' in row), ('Q4_K_M', True, False))
             row = models.picks('security')[0]
             self.assertEqual((row['quant'], row['fits'], row['stem']), ('Q2_K', True, 'A-Q2_K'))
             self.assertEqual(row['dest'], str(Path(tmp).resolve() / 'A-Q2_K'))
             models.picks('security')
-            self.assertEqual(hub.call_count, 2)
+            self.assertEqual(hub.call_count, 3)
             self.assertEqual([v['quant'] for v in models.gguf_variants('o/A-GGUF')[0]], ['Q2_K', 'Q4_K_M', 'Q8_0'])
 
     def test_http_downloads_in_same_millisecond_list_and_cancel_independently(self):

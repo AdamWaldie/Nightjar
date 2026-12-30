@@ -63,8 +63,15 @@ who can reach the proxy may use the key.
 - **Model and effort**, for each chat, project and thread: the star in the model menu sets the default. The
   engine holds one model, so it is changed between answers. Effort (off to max) is sent as
   `reasoning_effort` and as a `thinking_budget`; a family that refuses one is asked again without it.
-- **Create a skill**: a project that writes, tries and saves an Agent Skill with you (`c/skills.d/skill-creator`,
-  tool `save_skill`, saved in `~/.agents/skills` after your yes).
+- **Skills** (`skillbook.py`): a window to read, search, edit, write and remove Agent Skills. Yours are changed where
+  they are, with the text before (`.bak`) and the first one (`.orig`) beside them; one of a plugin, or a built-in one, is
+  copied to yours first. **Create with the model** and **Improve with the model** open a project that writes, tries and
+  saves the skill with you (`c/skills.d/skill-creator`, tool `save_skill`, saved in `~/.agents/skills` after your yes).
+- **Translate a skill**, to English unless you choose another language, with the model on this computer. The program keeps
+  headings, lists, tables, links and code as they are and gives the model only the sentences, and the comments and text
+  blocks that are not in English. Each sentence is compared with its original (code, addresses, numbers, bold, length), a
+  wrong one is asked again, and a second pass looks for a lost condition or warning. What is still in doubt is listed by
+  line. Nothing is saved before you say so. A small model makes more mistakes: read the lines it lists.
 - **Commands in the background** (`jobs.py`): a thread can leave a development server or a watcher running, after the
   same yes. The Threads panel shows it with its output, a Stop button and, when the browser is on the same machine, a
   preview of its address. It ends with its project (deleted or archived) or with the server.
@@ -156,8 +163,7 @@ who can reach the proxy may use the key.
   only the Responses API: `responses_shim.py` translates it to the gateway's chat API.
 - **Web search**: with it on, the model can search and read pages before it answers
   (`web.py`), and decides itself when and what to search; a small model does so more often
-  with reasoning on. An address that neither you nor a search named is asked for first: it
-  could carry out what the model has read. Results from a SearXNG instance when `--searx URL` or `COLIBRI_SEARX`
+  with reasoning on. Results from a SearXNG instance when `--searx URL` or `COLIBRI_SEARX`
   names one, else DuckDuckGo's plain HTML results (no key), its lite page where the first
   answers with its bot check; the pages' readable text only, at public addresses only.
 - **Mascot**: the hummingbird follows the turn (reading, reasoning, writing, done, stopped).

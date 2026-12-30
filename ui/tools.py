@@ -437,8 +437,12 @@ def save_skill(args):
     whole = "---\nname: %s\ndescription: %s\n---\n\n%s\n" % (name, about[:1024], body)
     if len(whole) > skills().MAX_SKILL_BYTES:
         raise ValueError("too long: keep it under 150 lines")
-    os.makedirs(skills_folder(), exist_ok=True)
-    call = change({"path": os.path.join(name, "SKILL.md")}, skills_folder(), lambda old: whole)
+    import skillbook    # it uses this module
+    one = skills().discover().get(name)
+    path = one["path"] if one and skillbook.about(one)[1] else os.path.join(skills_folder(), name, "SKILL.md")   # a new copy would not win over it
+    root = os.path.dirname(os.path.dirname(path))
+    os.makedirs(root, exist_ok=True)
+    call = change({"path": os.path.relpath(path, root)}, root, lambda old: whole)
     return Call("guard", call.go, **call.shown)
 
 
