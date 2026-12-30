@@ -43,9 +43,6 @@ LIST = [
      "needs": ["client_id"], "about": "Tables and KQL queries of the Sentinel data lake"},
     {"id": "falcon", "name": "CrowdStrike Falcon", "command": "uvx falcon-mcp==0.20.2", "about": "Detections, hosts, intelligence",
      "needs": ["FALCON_CLIENT_ID", "FALCON_CLIENT_SECRET", "FALCON_BASE_URL"]},
-    {"id": "notion", "name": "Notion", "url": "https://mcp.notion.com/mcp", "login": True, "about": "Pages and databases"},
-    {"id": "linear", "name": "Linear", "url": "https://mcp.linear.app/mcp", "login": True, "about": "Issues and projects"},
-    {"id": "sentry", "name": "Sentry", "url": "https://mcp.sentry.dev/mcp", "login": True, "about": "Errors and traces"},
     {"id": "deepwiki", "name": "DeepWiki", "url": "https://mcp.deepwiki.com/mcp", "about": "Questions about public GitHub repositories"},
     {"id": "context7", "name": "Context7", "url": "https://mcp.context7.com/mcp", "about": "Up-to-date documentation of libraries"},
     {"id": "hugging-face", "name": "Hugging Face", "url": "https://huggingface.co/mcp", "about": "Models, datasets and papers"}]

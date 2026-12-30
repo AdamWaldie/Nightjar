@@ -18,7 +18,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   A plugin's agents and connectors work too, the connectors only once turned on; its hooks are not run.
 - **Skills of Claude Code and Codex** (`~/.claude/skills`, `~/.codex/skills`) are used only once turned on in Settings,
   after the other folders. Until now they were always on: move your own to `~/.agents/skills`, or turn them on.
-- **Connectors (MCP)** in threads and chats: eleven listed, others by address, command or JSON; each use is asked for.
+- **Connectors (MCP)** in threads and chats: eight listed, others by address, command or JSON; each use is asked for.
 - **Scheduled tasks**: a session that starts by itself at its time.
 - **Sessions on a repository**: cloned from GitHub or beside a local one, each on its own branch; commit, push, pull
   request and checks from the changes panel.

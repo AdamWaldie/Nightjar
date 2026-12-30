@@ -98,8 +98,8 @@ who can reach the proxy may use the key.
   a zip can be imported too: nobody has checked those. They are kept in `~/.agents/plugins`. A plugin's agents can be
   given a thread; its connectors arrive turned off; its hooks (commands that start by themselves) are not run.
   A repository that holds several plugins gives only its skills.
-- **Connectors** (`connectors.py`): the tools of another program or service over MCP, in threads and in chats. Eleven
-  are listed (Microsoft Learn, GitHub, Atlassian, Microsoft Sentinel, CrowdStrike Falcon, Notion, Linear, Sentry,
+- **Connectors** (`connectors.py`): the tools of another program or service over MCP, in threads and in chats. Eight
+  are listed (Microsoft Learn, GitHub, Atlassian, Microsoft Sentinel, CrowdStrike Falcon,
   DeepWiki, Context7, Hugging Face); others by address, command or a `mcpServers` JSON. Each use is asked for unless
   you said always; Plan gets only the tools marked read-only. What the model sends goes to that service, and a connector
   that is a command runs with your rights. Keys are kept in `<colibri's home>/connectors.json`, readable by its owner
