@@ -1193,6 +1193,8 @@ cat a.log   # non toccare
         self.assertEqual(skillbook.join(skillbook.split(block)), block)
 
     def test_a_text_partly_in_english_already(self):
+        short = "# \u72e9\u730e\u73af\n\nHypothesis, Data, Query, Investigate, Detect\n\n\u6bcf\u8f6e\u8f93\u51fa\uff1aconfirmed or rejected, and the Evidence ID, in one table"
+        self.assertEqual((skillbook.english(short), skillbook.english("Read the logs of the client \u5ba2 and say what is wrong")), (False, True))
         asked = []
 
         def ask(system, words, tokens):

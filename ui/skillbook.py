@@ -188,7 +188,8 @@ def letters(text):
 def english(text):
     """whether a text is in English, by its script and its small words"""
     said = " ".join(p["src"] for p in split(text) if isinstance(p, dict)) or text
-    if len(re.findall(r"[^\W\d_]", re.sub(r"[\u0000-\u024f]", "", said))) > len(letters(said)) * .15:
+    other = re.findall(FOREIGN, said)
+    if len(other) + 2 * sum(c >= "\u3040" for c in other) > len(letters(said)) * .15:     # one of these says what three letters do
         return False
     words = re.findall(r"[^\W\d_]+", KEEP.sub(" ", said).lower())
     return sum(w in OTHERS for w in words) <= sum(w in ENGLISH for w in words)
