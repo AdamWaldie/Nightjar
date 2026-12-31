@@ -28,7 +28,7 @@ import argparse, base64, hashlib, hmac, ipaddress, json, os, re, secrets, sys, t
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import agents, brand, connectors, docs, office, projects, responses_shim, roles, schedule, speech, web   # noqa: E402
+import agents, apimodels, brand, connectors, docs, office, projects, responses_shim, roles, schedule, speech, web   # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROXIED = ("/v1/", "/health", "/profile", "/experts", "/power")
@@ -433,6 +433,21 @@ class Handler(BaseHTTPRequestHandler):
             auth = self._session_auth_header()
             if auth:
                 headers["Authorization"] = auth
+        path = self.path
+        if is_gateway and body and self.command == "POST" and path.split("?")[0] == "/v1/chat/completions" and b'"api:' in body:
+            try:      # a chat with an API model (apimodels.py): to its service, with the key kept here
+                asked = json.loads(body)
+                if isinstance(asked, dict) and apimodels.is_api(asked.get("model")):
+                    # the key is spent for whoever asks: only this machine or a login, as for the projects
+                    if not (self._local_ok(True) and (self._logged_in() or self._caller_local())):
+                        self.close_connection = True
+                        return self._json(403, {"error": {"message": "API models answer only this machine, or a login"}})
+                    u, path, key, asked = apimodels.outgoing(asked)
+                    body = json.dumps(asked).encode()
+                    headers = dict({"Content-Type": "application/json", "User-Agent": "nightjar"},
+                                   **({"Authorization": "Bearer " + key} if key else {}))
+            except (ValueError, TypeError) as error:
+                return self._json(400, {"error": {"message": str(error)[:400]}})
         conn = responses_shim.gateway_connection(u)
 
         def unavailable(error):
@@ -444,7 +459,7 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(msg)
 
         try:
-            conn.request(self.command, self.path, body=body, headers=headers)
+            conn.request(self.command, path, body=body, headers=headers)
         except OSError as error:
             conn.close()
             return unavailable(error)

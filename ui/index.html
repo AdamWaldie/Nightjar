@@ -65,7 +65,7 @@ button{font:inherit;color:inherit}
 .ic--sm{width:16px;height:16px}.ic--xs{width:14px;height:14px}
 .muted{color:var(--ink-muted)}
 *{scrollbar-color:var(--line) transparent}
-.btn-icon[hidden]{display:none!important}
+.btn-icon[hidden]{display:none!important}#apiForm[hidden],#getSearch[hidden]{display:none}
 .btn-icon{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:10px;background:transparent;color:var(--ink-muted);cursor:pointer}
 .btn-icon:hover{background:var(--surface-2);color:var(--ink)}
 .badge{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--surface-2);color:var(--ink-muted);border:1px solid var(--line);white-space:nowrap}
@@ -1036,6 +1036,10 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
         <div id="lxPresets"></div>
         <form class="hfbox" id="lxSearchForm"><svg class="ic muted"><use href="#i-search"/></svg><input id="lxSearch" aria-label="Cerca un modello" placeholder="Cerca un modello: un nome, una famiglia, una taglia (qwen, glm flash, deepseek)" autocomplete="off"><button class="sbtn" type="submit" id="lxHubBtn">Cerca su Hugging Face</button></form>
         <div id="lxHub" hidden></div>
+        <div class="card lx-own" data-noi18n>
+          <div class="lx-own__text"><b>Use an API or a remote GPU instead?</b><span class="sub" style="margin:0">A provider's API, or your own server on a GPU machine or cluster. Nothing to download: chats and projects stay on this computer.</span></div>
+          <div class="lx-own__row"><button type="button" class="sbtn sbtn--primary" id="lxApi">Add a service</button></div>
+        </div>
         <div class="card lx-own">
           <div class="lx-own__text"><b>Hai già un modello sul disco?</b><span class="sub" style="margin:0">Un file .gguf (la prima parte, se è diviso) o una cartella di colibri. Non si copia niente: il GGUF si collega dov'è.</span></div>
           <div class="lx-own__row"><input class="input" id="lxOwnPath" aria-label="percorso del file .gguf o della cartella" placeholder="percorso del file .gguf o della cartella" spellcheck="false"><button class="sbtn" type="button" id="lxOwnFile"><svg class="ic ic--sm"><use href="#i-file"/></svg>Scegli il file</button><button class="sbtn" type="button" id="lxOwnDir"><svg class="ic ic--sm"><use href="#i-folder"/></svg>Una cartella</button><button class="sbtn sbtn--primary" type="button" id="lxOwnGo">Usa questo</button></div>
@@ -1199,8 +1203,10 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
     <div class="row"><button type="button" class="sbtn" id="projDel">Elimina progetto</button><button type="button" class="sbtn" id="projArch">Archivia</button><span class="spacer"></span><button class="sbtn sbtn--primary" id="projSave">Salva</button></div></div></form></div>
 <div class="modal" id="mGet" role="dialog" aria-modal="true" aria-labelledby="mGetTitle"><div class="sheet" style="width:min(720px,100%)">
   <div class="sheet__head"><h2 id="mGetTitle">Scarica un modello</h2><button type="button" class="btn-icon" data-close title="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <div class="sheet__body"><div class="seg" id="getTabs"><button data-group="security">Sicurezza</button><button data-group="abliterated">Senza rifiuti</button><button data-group="general">Generali</button></div>
+  <div class="sheet__body"><div class="seg" id="getTabs"><button data-group="security">Sicurezza</button><button data-group="abliterated">Senza rifiuti</button><button data-group="general">Generali</button><button data-group="api" data-noi18n>API / remote</button></div>
     <p class="sub" style="margin:0" id="getNote"></p><div class="getlist" id="getList"></div>
+    <form class="field" id="apiForm" hidden data-noi18n><div class="row"><input class="input" id="apiName" style="flex:1" placeholder="Name (optional)" aria-label="Name"><input class="input" id="apiBase" style="flex:2" spellcheck="false" required placeholder="https://api.example.com/v1" aria-label="Address of the chat API"></div>
+      <div class="row"><input class="input" id="apiKey" type="password" autocomplete="off" style="flex:1" placeholder="API key, if it needs one" aria-label="API key"><input class="input" id="apiModels" style="flex:1" spellcheck="false" placeholder="Models, comma separated (empty: ask the service)" aria-label="Models"><button class="sbtn sbtn--primary">Add</button></div></form>
     <form class="row" id="getSearch"><input class="input" id="getQ" style="flex:1" placeholder="Cerca tra i GGUF di Hugging Face" aria-label="Cerca tra i GGUF di Hugging Face"><button class="sbtn">Cerca</button></form></div></div></div>
 <div class="modal" id="mPlug" role="dialog" aria-modal="true" aria-labelledby="mPlugTitle"><div class="sheet" style="width:min(720px,100%)">
   <div class="sheet__head"><h2 id="mPlugTitle">Plugin e connettori</h2><button type="button" class="btn-icon" data-close title="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button></div>
@@ -2523,16 +2529,23 @@ setInterval(()=>{if(!RUNS.size)refresh()},8000);
 const menu=$('#menu');
 const menu2=document.createElement('div');menu2.className='menu menu--top';menu2.style.top='calc(100% + 8px)';menu2.style.bottom='auto';$('#chipModel').parentNode.appendChild(menu2);
 function menuHTML(){
-  if(!online)return `<div class="menu__foot" style="border:0;margin:0"><span>Il motore non risponde su ${esc(ST.base)}</span>${appOn()?'<a href="#launch">Avvia un modello</a>':'<a href="#settings">Connessione</a>'}</div>`+getMore();
-  return (LOCAL?.models||[]).length&&LOCAL.can_switch?menuModels()+menuFoot():MODELS.map(m=>{const caps=m.capabilities||[],img=caps.includes('image_generation');
-    return `<button class="menu__item" data-id="${esc(m.id)}"><span class="menu__icon">${esc(pretty(m.id)[0]||'?')}</span><span class="menu__text"><b>${esc(pretty(m.id))}</b><small>${img?'genera immagini':'chat'}${(m.input_modalities||[]).includes('image')?' · legge immagini':''}${m.context_length?' · contesto '+nf(m.context_length):''}</small></span>${m.id===model?'<span class="badge badge--accent">In uso</span>':'<span class="badge badge--info">Pronto</span>'}</button>`}).join('')+menuFoot()}
+  if(!online)return `<div class="menu__foot" style="border:0;margin:0"><span>Il motore non risponde su ${esc(ST.base)}</span>${appOn()?'<a href="#launch">Avvia un modello</a>':'<a href="#settings">Connessione</a>'}</div>`+apiRows()+getMore();
+  return (LOCAL?.models||[]).length&&LOCAL.can_switch?menuModels()+apiRows()+menuFoot():MODELS.map(m=>{const caps=m.capabilities||[],img=caps.includes('image_generation');
+    return `<button class="menu__item" data-id="${esc(m.id)}"><span class="menu__icon">${esc(pretty(m.id)[0]||'?')}</span><span class="menu__text"><b>${esc(pretty(m.id))}</b><small>${img?'genera immagini':'chat'}${(m.input_modalities||[]).includes('image')?' · legge immagini':''}${m.context_length?' · contesto '+nf(m.context_length):''}</small></span>${m.id===model?'<span class="badge badge--accent">In uso</span>':'<span class="badge badge--info">Pronto</span>'}</button>`}).join('')+apiRows()+menuFoot()}
 /* the models on this disk (GET /models/local): another one is a restart of the engine away */
 let LOCAL=null;
-async function loadLocal(){try{LOCAL=await jget('/models/local')}catch(e){LOCAL=null}renderModelMenus();renderProj()}
+async function loadLocal(){try{LOCAL=await jget('/models/local')}catch(e){LOCAL=null}await loadApi();renderModelMenus();renderProj()}
+/* API models and remote compute (apimodels.py): named api:<service>/<model>, they need no engine here */
+let API=[];const isApi=p=>typeof p==='string'&&p.startsWith('api:');
+async function loadApi(){try{API=(await jget('/projects/providers')).providers}catch(e){API=[]}}
+const apiModels=()=>API.flatMap(p=>p.models.map(m=>({...m,of:p.name})));
+function apiRows(c=cur){const own=c?.model||'';if(!API.length)return '';
+  return `<div class="menu__title" data-noi18n>API and remote compute</div>`+(isApi(own)&&!((LOCAL?.models||[]).length&&LOCAL.can_switch)?`<button class="menu__item" data-path=""><span class="menu__icon"></span><span class="menu__text"><b data-noi18n>The engine's model</b></span></button>`:'')+
+    apiModels().map(m=>`<button class="menu__item" data-path="${esc(m.path)}" aria-current="${m.path===own}"><span class="menu__icon">${m.path===own?'✓':esc(m.name[0]||'?')}</span><span class="menu__text"><b data-noi18n>${esc(m.name)}</b><small data-noi18n>${esc(m.of)}</small></span></button>`).join('')}
 /* a conversation's model: its own, its project's, the default of all, then the one that is on ('') */
 function wantModel(c){const p=projOf(c);return c?.model||(p&&p!==c&&(p.worker_model||p.model))||LOCAL?.default||''}
-const pathName=path=>LOCAL?.models.find(m=>m.path===path)?.name||path.split(/[\\/]/).pop();
-const chipModel=c=>{const w=LOCAL?.can_switch&&wantModel(c)||LOCAL?.models?.some(m=>m.path===LOCAL.in_use)&&LOCAL.in_use;return w?pathName(w):model?pretty(model):tr('Nessun modello')};
+const pathName=path=>isApi(path)?path.slice(4).split('/').slice(1).join('/'):LOCAL?.models.find(m=>m.path===path)?.name||path.split(/[\\/]/).pop();
+const chipModel=c=>{const a=wantModel(c);if(isApi(a))return pathName(a);const w=LOCAL?.can_switch&&wantModel(c)||LOCAL?.models?.some(m=>m.path===LOCAL.in_use)&&LOCAL.in_use;return w?pathName(w):model?pretty(model):tr('Nessun modello')};
 function setConvModel(c,path){if(c.kind)pDo('update',{id:c.id,model:path});else{if(path)c.model=path;else delete c.model;if(CONVS.includes(c))saveConvs()}
   if(c===cur)renderModelMenus()}
 async function setDefaultModel(path){try{const x=await fetch(url('/models/default'),{method:'POST',headers:MH(),body:JSON.stringify({path})});if(!x.ok)throw new Error(await errText(x));await loadLocal()}catch(e){say(e.message,5000)}}
@@ -2547,7 +2560,7 @@ async function useModel(body,name){if(!confirm(tr(`Riavvio il server con ${name}
 const getMore=()=>'<button class="menu__item" data-getmodels><span class="menu__icon"><svg class="ic ic--sm"><use href="#i-download"/></svg></span><span class="menu__text"><b>Scarica altri modelli</b></span></button>';
 function menuFoot(){return `<div class="menu__foot"><span>${MODELS.length} ${MODELS.length===1?'modello caricato':'modelli caricati'} su questo motore</span><a href="#models">Modelli</a></div>${getMore()}`}
 function renderModelMenus(){menu.innerHTML=menuHTML();menu2.innerHTML=menuHTML();
-  $('#pickerText').textContent=model?chipModel(cur):(online?'Scegli modello':'Motore non raggiungibile');$('#chipModelName').textContent=chipModel(cur);
+  $('#pickerText').textContent=model||isApi(wantModel(cur))?chipModel(cur):(online?'Scegli modello':'Motore non raggiungibile');$('#chipModelName').textContent=chipModel(cur);
   if(typeof renderAgents==='function'&&document.getElementById('agentsGrid'))try{renderAgents()}catch(e){}
   const sel=$('#setModel');if(sel)sel.innerHTML=MODELS.map(m=>`<option value="${esc(m.id)}" ${m.id===model?'selected':''}>${esc(pretty(m.id))}</option>`).join('')||'<option>nessun modello</option>'}
 function chooseModel(id,quiet){model=id;ST.model=id;saveST();renderPlus();menu.classList.remove('open');menu2.classList.remove('open');app.classList.remove('menu-open');renderModelMenus();if(!quiet){run(t=>A.flap(t));ta.focus()}}
@@ -2555,7 +2568,7 @@ const menu3=document.createElement('div');menu3.className='menu menu--top';menu3
 [menu,menu2,menu3].forEach(m=>m.addEventListener('click',e=>{const d=e.target.closest('[data-default]');if(d)return setDefaultModel(d.dataset.default);
   const b=e.target.closest('.menu__item');if(!b||'getmodels' in b.dataset)return;if(b.dataset.path===undefined)return chooseModel(b.dataset.id);
   const c=m===menu3?side:cur;[menu,menu2,menu3].forEach(x=>x.classList.remove('open'));app.classList.remove('menu-open');if(c)setConvModel(c,b.dataset.path)}));
-$('#sideModel').onclick=async e=>{e.stopPropagation();await loadLocal();if(!LOCAL?.can_switch)return;menu3.innerHTML=menuModels(side);menu3.classList.toggle('open')};
+$('#sideModel').onclick=async e=>{e.stopPropagation();await loadLocal();if(!LOCAL?.can_switch)return;menu3.innerHTML=menuModels(side)+apiRows(side);menu3.classList.toggle('open')};
 $('#pickerBtn').onclick=e=>{e.stopPropagation();loadLocal();menu.classList.toggle('open');app.classList.toggle('menu-open',menu.classList.contains('open'))};
 $('#chipModel').onclick=e=>{e.stopPropagation();loadLocal();menu2.classList.toggle('open')};
 document.addEventListener('click',e=>{if(!e.target.closest('.picker')&&!e.target.closest('#chipModel')&&!e.target.closest('.menu')){menu.classList.remove('open');menu3.classList.remove('open');menu2.classList.remove('open');app.classList.remove('menu-open')}
@@ -3323,8 +3336,8 @@ async function submit(){let v=ta.value.trim();if(!v&&!pending.length&&!pdocs.len
   if(drawsImages()&&cur?.kind){say('Un progetto lavora con un modello di testo.',3000);return}
   if(drawsImages()&&!validImageTurn(um))return;
   if(pending.length&&!pictureMode()){pending=[];chips.innerHTML='';fit();run(async t=>{setAnim('stand');say('Questo modello non legge immagini.',2600);await wait(2400,t)});return}
-  if(!online){run(async t=>{setAnim('stand');say('Il motore non risponde: guarda in Impostazioni.',3200);await wait(2600,t)});return}
-  if(!model){run(async t=>{M.face=-1;setAnim('stand');say('Prima scegli un modello qui sopra.',3000);await wait(2600,t)});$('#pickerBtn').classList.remove('nudge');void $('#pickerBtn').offsetWidth;$('#pickerBtn').classList.add('nudge');return}
+  if(!online&&!isApi(wantModel(cur))){run(async t=>{setAnim('stand');say('Il motore non risponde: guarda in Impostazioni.',3200);await wait(2600,t)});return}
+  if(!model&&!isApi(wantModel(cur))){run(async t=>{M.face=-1;setAnim('stand');say('Prima scegli un modello qui sopra.',3000);await wait(2600,t)});$('#pickerBtn').classList.remove('nudge');void $('#pickerBtn').offsetWidth;$('#pickerBtn').classList.add('nudge');return}
   if(!cur)newConv();
   if(cur.draft&&!await draftSend(cur,v||tr('Nuova sessione')))return;
   if(cur.kind&&!docs.length&&!pending.length&&isCommand(cur,v)){ta.value='';fit();stick=true;if(!await shell(cur,v)&&!ta.value)ta.value=v;return}
@@ -3399,7 +3412,8 @@ async function generate(cont,conv=cur){
     $('#topMeta').innerHTML=tFirst?`<span title="Stima dal vivo: conta i pezzi di testo arrivati. A fine risposta il conto esatto del server."><b>~${nf(nTok)}</b> token scritti</span><span><b>${tps?'~'+fmt(tps):'-'}</b> tg/s</span><span>slot <b>${ST.slot}</b></span>`
       :`<span>legge il prompt · <b>${fmt((now-t0)/1000)} s</b></span><span>slot <b>${ST.slot}</b></span>`};
   let leased=false;
-  try{if(LOCAL?.can_switch&&!drawsImages()){await loadLocal();const want=wantModel(conv);
+  const viaApi=isApi(wantModel(conv));   /* an API model: asked through this server, which holds its key; the engine keeps its model */
+  try{if(!viaApi&&LOCAL?.can_switch&&!drawsImages()){await loadLocal();const want=wantModel(conv);
       if(want&&want!==LOCAL.in_use){setPhase('queued','reading','Cambia modello');leased=true;
         const x=await fetch(url('/projects/engine'),{method:'POST',headers:MH(),body:JSON.stringify({id:conv.id,model:want}),signal:ctl.signal});
         if(!x.ok)throw new Error(await errText(x));model=null;await refresh();await loadLocal();if(!model)throw new Error(tr('Nessun modello'));setPhase('reading','reading','Legge il prompt')}}}
@@ -3419,7 +3433,7 @@ async function generate(cont,conv=cur){
   msgs.unshift({role:'system',content:langLine()+(webOn?'\n\n'+webSystem():'')});if(webOn||ST.con){a.steps=[];a.sources=[]}
   let conTools=[];if(ST.con&&!cont)try{conTools=(await jget('/projects/connector_tools')).tools}catch(e){}
   const useTools=[...(webOn?WEB_TOOLS:[]),...conTools],rounds=conTools.length?12:WEB_ROUNDS;
-  const body={model,messages:msgs,temperature:ST.temp,...effortFields(conv),stream:true,stream_options:{include_usage:true}};
+  const body={model:viaApi?wantModel(conv):model,messages:msgs,temperature:ST.temp,...effortFields(conv),stream:true,stream_options:{include_usage:true}};
   if(ST.maxTok)body.max_completion_tokens=ST.maxTok;
   if(HEALTH&&HEALTH.kv_slots>1)body.cache_slot=ST.slot;
   if(SKILLS&&conv.skills?.some(n=>!SKILLS.some(s=>s.name===n)))try{SKILLS=(await jget('/v1/skills')).data||[];   /* new here, or removed or turned off: the server refuses those */
@@ -3431,8 +3445,8 @@ async function generate(cont,conv=cur){
     if(useTools.length){body.tools=useTools;body.tool_choice='auto'}
     const calls=[];let roundText='',roundReason='';finish=null;usage=null;
     if(round&&a.reasoning&&!a.reasoning.endsWith('\n\n'))a.reasoning+='\n\n';
-    const ask=()=>fetch(url('/v1/chat/completions'),{method:'POST',headers:H(),body:JSON.stringify(body),signal:ctl.signal});let r=await ask();
-    while(r.status===400){const k=(await r.clone().json().catch(()=>0))?.error?.param;if(!['reasoning_effort','thinking_budget'].includes(k)||!(k in body))break;delete body[k];r=await ask()}
+    const ask=()=>fetch(url('/v1/chat/completions'),{method:'POST',headers:viaApi?MH():H(),body:JSON.stringify(body),signal:ctl.signal});let r=await ask();
+    while(r.status===400){const k=(await r.clone().json().catch(()=>0))?.error?.param;if(!['reasoning_effort','thinking_budget','temperature'].includes(k)||!(k in body))break;delete body[k];r=await ask()}
     if(!r.ok)throw new Error(await errText(r));
     const qw=r.headers.get('x-colibri-queue-wait-ms');if(qw&&+qw>500){phase='queued'}
     const rd=r.body.getReader(),dec=new TextDecoder();let buf='',ended=false;
@@ -3695,9 +3709,9 @@ async function projDialog(p){projEdit=p;$('#mProjTitle').textContent=p?'Modifica
   $('#projName').value=p?.title||'';$('#projInstr').value=p?.instructions||'';$('#projFolder').value=p?.folder||'';$('#projNotesF').hidden=!p;$('#projNotes').value=p?.notes||'';$('#projMode').value=p?.mode||'ask';
   $('#projSoc').checked=p?!!p.soc:!!ST.projSoc;$('#projPick').hidden=!appOn();$('#mProj').classList.add('open');$('#projName').focus();
   await loadCon();const cons=(CON?.connectors||[]).filter(c=>c.on);$('#projConF').hidden=!cons.length;$('#projCon').innerHTML=cons.map(c=>`<label class="contool"><input type="checkbox" value="${esc(c.id)}" ${!p?.connectors||p.connectors.includes(c.id)?'checked':''}><span>${esc(c.name)}</span></label>`).join('');
-  $('#projModels').hidden=$('#projSlotsF').hidden=true;await loadLocal();if(!LOCAL?.can_switch||!LOCAL.models.length)return;
-  const opts=v=>`<option value="">${esc(tr('quello in uso'))}</option>`+LOCAL.models.map(m=>`<option data-noi18n value="${esc(m.path)}" ${m.path===v?'selected':''}>${esc(m.name)}</option>`).join('');
-  $('#projModel').innerHTML=opts(p?.model);$('#projWorker').innerHTML=opts(p?.worker_model);$('#projModels').hidden=false;
+  $('#projModels').hidden=$('#projSlotsF').hidden=true;await loadLocal();const all=[...(LOCAL?.can_switch?LOCAL.models:[]),...apiModels()];if(!all.length)return;
+  const opts=v=>`<option value="">${esc(tr('quello in uso'))}</option>`+all.map(m=>`<option data-noi18n value="${esc(m.path)}" ${m.path===v?'selected':''}>${esc(m.name)}</option>`).join('');
+  $('#projModel').innerHTML=opts(p?.model);$('#projWorker').innerHTML=opts(p?.worker_model);$('#projModels').hidden=false;if(!LOCAL?.can_switch||!LOCAL.models.length)return;
   const most=LOCAL.models.find(m=>m.path===LOCAL.in_use)?.max_slots||1;$('#projSlotsF').hidden=most<2;
   $('#projSlots').innerHTML=[1,2,3,4,6,8,12,16].filter(n=>n<=most||n===LOCAL.slots).map(n=>`<option ${n===LOCAL.slots?'selected':''}>${n}</option>`).join('')}
 $('#newProj').onclick=()=>projDialog(null);$('#mProjX').onclick=()=>$('#mProj').classList.remove('open');
@@ -3736,9 +3750,9 @@ const loadSkills=()=>jget('/v1/skills').then(j=>{SKILLS=j.data||[]},()=>{});
 
 /* ================================================= the model picker's downloads (GET /models/picks) and the plugins (plugins.py) */
 const GET={group:'security',rows:{},found:null,open:null};
-const GETNOTE={security:'Modelli addestrati per la sicurezza. Controlla sempre le risposte: nessuno è stato valutato qui.',abliterated:'Rispondono anche a ciò che altri rifiutano, e possono sbagliare o fare danni: per lavoro autorizzato.',general:'Per chattare, scrivere codice e usare strumenti.'};
+const GETNOTE={security:'Modelli addestrati per la sicurezza. Controlla sempre le risposte: nessuno è stato valutato qui.',abliterated:'Rispondono anche a ciò che altri rifiutano, e possono sbagliare o fare danni: per lavoro autorizzato.',general:'Per chattare, scrivere codice e usare strumenti.',api:"A provider's API, or your own server on a remote GPU machine or cluster (vLLM, llama.cpp, colibri): any address that answers the OpenAI chat API. Chats and projects stay on this computer; each request sends the conversation to that service. The key is kept on this computer."};
 function getOpen(group){[menu,menu2,menu3].forEach(x=>x.classList.remove('open'));app.classList.remove('menu-open');$('#mGet').classList.add('open');$('#mGet [data-close]').focus();GET.found=null;$('#getQ').value='';getGroup(group||GET.group);loadLocal();pollJobs()}
-async function getGroup(g){GET.group=g;GET.found=null;renderGet();try{GET.rows[g]=(await jget('/models/picks?group='+g)).picks}catch(e){if(!GET.rows[g]){if(GET.group===g&&!GET.found)notRead($('#getList'),e,()=>getGroup(g));return}say(e.message,5000)}renderGet()}
+async function getGroup(g){GET.group=g;GET.found=null;renderGet();if(g==='api'){await loadApi();return renderGet()}try{GET.rows[g]=(await jget('/models/picks?group='+g)).picks}catch(e){if(!GET.rows[g]){if(GET.group===g&&!GET.found)notRead($('#getList'),e,()=>getGroup(g));return}say(e.message,5000)}renderGet()}
 const jobOf=r=>MJOBS.find(j=>j.kind==='download'&&j.dest===r.dest);
 const jobRuns=j=>j&&!['done','error','cancelled'].includes(j.state);
 function getAct(r){const j=jobOf(r);if(jobRuns(j))return `<span class="muted" data-noi18n>${j.total?Math.round(Math.min(1,j.done/j.total)*100)+'%':'…'}</span><button class="sbtn sbtn--xs" data-stopjob="${j.id}">Annulla</button>`;
@@ -3753,13 +3767,19 @@ function foundRow(h){const f=MFILES[h.repo],on=GET.open===h.repo;
     (on?`<div class="getvers">${f?f.variants.map(v=>getRow({repo:h.repo,dest:v.dest,name:v.label||v.quant,quant:v.quant,stem:v.stem,bytes:v.bytes,fits:v.tiers&&v.tiers.disk_ok&&bestTierOf(v),error:v.error})).join(''):'<p class="sub">Leggo le versioni...</p>'}</div>`:'')}
 function renderGet(){if(!$('#mGet').classList.contains('open'))return;$$('#getTabs button').forEach(b=>b.setAttribute('aria-pressed',String(!GET.found&&b.dataset.group===GET.group)));
   $('#getNote').textContent=GET.found?'Modelli di altri: guarda la licenza su Hugging Face prima di usarli.':GETNOTE[GET.group];
+  const api=GET.group==='api'&&!GET.found;$('#apiForm').hidden=!api;$('#getSearch').hidden=api;
+  if(api)return putHTML($('#getList'),API.map(p=>`<div class="getrow"><div class="getrow__t"><b data-noi18n>${esc(p.name)}</b><small data-noi18n>${esc(p.base)} · ${p.models.length} model${p.models.length===1?'':'s'}</small></div><button class="btn-icon" data-unapi="${esc(p.id)}" title="Togli"><svg class="ic ic--sm"><use href="#i-x"/></svg></button></div>`).join('')||'<p class="sub" data-noi18n>None yet.</p>');
   const l=GET.found||GET.rows[GET.group];putHTML($('#getList'),l?l.map(GET.found?foundRow:getRow).join('')||'<p class="sub">Niente.</p>':'<p class="sub">Guardo cosa gira su questo computer...</p>')}
+$('#apiForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
+  try{const d=await pPost('provider_add',{name:$('#apiName').value,base:$('#apiBase').value,key:$('#apiKey').value,models:$('#apiModels').value});say(d.models+' model'+(d.models===1?'':'s')+' added: pick one in the model menu',5000);e.target.reset();await loadLocal();renderGet();if(app.dataset.view==='launch')setView('chat')}catch(err){say(err.message,8000)}b.disabled=false};
+$('#lxApi').onclick=()=>getOpen('api');
 $('#getTabs').onclick=e=>{const b=e.target.closest('[data-group]');if(b)getGroup(b.dataset.group)};
 $('#getSearch').onsubmit=async e=>{e.preventDefault();const q=$('#getQ').value.trim();if(!q)return getGroup(GET.group);GET.open=null;GET.found=[];renderGet();
   try{GET.found=(await jget('/models/search?q='+encodeURIComponent(q))).results.sort((a,b)=>b.supported-a.supported)}catch(err){GET.found=null;say(err.message,5000)}renderGet()};
 async function mPost(p,b){const r=await fetch(url(p),{method:'POST',headers:MH(),body:JSON.stringify(b)}),j=await r.json();if(!r.ok)throw new Error(j.error);return j}
 $('#getList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if('again' in d)return getGroup(GET.group);
+  if(d.unapi){if(confirm(tr('Remove this service? Conversations that use its models will need another model.')))await pDo('provider_remove',{id:d.unapi});await loadLocal();return renderGet()}
   if(d.vers){GET.open=GET.open===d.vers?null:d.vers;renderGet();if(GET.open&&!MFILES[d.vers]){try{MFILES[d.vers]=await jget('/models/files?repo='+encodeURIComponent(d.vers))}catch(err){GET.open=null;say(err.message,5000)}renderGet()}return}
   if(d.usehere){$('#mGet').classList.remove('open');if(!cur)newConv();setView('chat');setConvModel(cur,d.usehere);return}
   if(d.starthere){$('#mGet').classList.remove('open');LX.choice={model_path:d.starthere};setView('launch');lxShow('settings');return}
@@ -4574,7 +4594,7 @@ renderSettings();renderModelMenus();refresh().then(()=>{LM.full();loadLocal()});
 setShown(shown);
 {const h0=location.hash.slice(1);setView(h0||'chat');
   /* the desktop app's first start: nothing set up yet, so the page opens where a model is chosen */
-  appState().then(s=>{if(s&&!s.setup&&!h0)setView('launch')})}
+  appState().then(async s=>{await loadApi();if(s&&!s.setup&&!h0&&!API.length)setView('launch')})}
 })();
 </script>
 </body>
