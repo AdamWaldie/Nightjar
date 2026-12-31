@@ -20,6 +20,7 @@ A project belongs to the client whose folder its own folder is in.
 | `CLAUDE.md` | the client's, then the project folder's |
 | Skills | everyone's, then the client's `.claude/skills`. `save_skill` writes in the client's folder, and refuses the name of one everyone has |
 | Notes (`remember`) | belong to the project and are deleted with it. What should last goes in the client's `CLAUDE.md`, by hand |
+| Models | the engine here, or a service at this computer or a private address written in numbers (`http://10.0.0.5:8000/v1`). A provider's API, Claude's too, is refused, also in the Chat tab: a client's data does not leave your network |
 | Commands | run in [bubblewrap](https://github.com/containers/bubblewrap): they write in the project's folder, read the client's folder, and do not see this user's home, colibri's home or the other clients. Without `bwrap` (Windows, macOS) they are refused |
 
 ## A hunt for every client

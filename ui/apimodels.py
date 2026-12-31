@@ -17,6 +17,7 @@ import urllib.parse
 import urllib.request
 
 import connectors
+import tools
 
 PREFIX = "api:"
 ENGINE_ONLY = ("enable_thinking", "thinking_budget", "cache_slot", "skills", "context_compaction")   # fields only colibri reads
@@ -50,15 +51,26 @@ def store(rows):
     os.replace(tmp, path)
 
 
+def private(host):
+    """this computer, or a private address written in numbers"""
+    try:
+        return host == "localhost" or ipaddress.ip_address(host or "").is_private
+    except ValueError:
+        return False
+
+
+def stays(base):
+    """with clients (COLI_CLIENTS_DIR), what a conversation holds is not sent to a service outside your own network"""
+    if tools.clients_root() and not private(urllib.parse.urlparse(base).hostname):
+        raise ValueError("with clients, a model's service must be on this computer or at a private address written in numbers: "
+                         "a client's data is not sent to others")
+
+
 def safe_base(url):
     """https, or http to this computer or to a private address written in numbers (a cluster on your own network):
     the key and the conversation cross it in the clear"""
     u = urllib.parse.urlparse(str(url).strip())
-    try:
-        private = u.hostname == "localhost" or ipaddress.ip_address(u.hostname or "").is_private
-    except ValueError:
-        private = False
-    if not u.hostname or u.scheme != "https" and not (u.scheme == "http" and private):
+    if not u.hostname or u.scheme != "https" and not (u.scheme == "http" and private(u.hostname)):
         raise ValueError("an https address, or an http one of this computer or of a private network (by its numbers)")
     return u.geturl().rstrip("/")
 
@@ -79,6 +91,7 @@ def target(model):
     p = next((p for p in load() if p["id"] == pid), None)
     if not is_api(model) or p is None or name not in p["models"]:
         raise ValueError("model: not one of the API models added here")
+    stays(p["base"])
     return p, name
 
 
@@ -277,6 +290,7 @@ def add(b):
     """{name, base, key, models, kind}: `models` a list or names between commas; without it the service is asked.
     `kind` "anthropic" is Claude's own API (the Messages API, at https://api.anthropic.com/v1 unless `base` says)"""
     base = safe_base(b.get("base") or ("https://api.anthropic.com/v1" if b.get("kind") == "anthropic" else ""))
+    stays(base)
     kind = "anthropic" if b.get("kind") == "anthropic" or urllib.parse.urlparse(base).hostname == "api.anthropic.com" else ""
     key = str(b.get("key") or "").strip()
     if kind and not key:

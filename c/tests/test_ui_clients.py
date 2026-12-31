@@ -10,6 +10,7 @@ from unittest import mock
 UI = Path(__file__).resolve().parents[2] / "ui"
 sys.path.insert(0, str(UI))
 try:
+    import apimodels
     import connectors
     import projects
     import tools
@@ -84,6 +85,40 @@ class ClientsTest(unittest.TestCase):
             tools.save_skill({"name": "acme-hunt", "description": "d", "instructions": "i"}, "")
         with self.assertRaises(ValueError):                         # one of everyone's: a client's copy would not be the one read
             tools.save_skill({"name": "soc-triage", "description": "d", "instructions": "i"}, self.one)
+
+    def test_a_clients_data_goes_to_no_service_outside(self):
+        rows = [{"id": n, "name": n, "base": base, "key": "k", "models": ["m"]} for n, base in (
+            ("claude", "https://api.anthropic.com/v1"), ("named", "https://10.example.com/v1"), ("own", "http://10.0.0.5:8000/v1"), ("here", "http://localhost:8000/v1"))]
+        with mock.patch.object(apimodels, "load", return_value=rows), mock.patch.object(apimodels, "store") as store:
+            for n in ("claude", "named"):
+                with self.assertRaises(ValueError):       # one added before the clients were
+                    apimodels.outgoing({"model": "api:%s/m" % n, "messages": []})
+                with self.assertRaises(ValueError):
+                    projects.set_models({}, {"model": "api:%s/m" % n})
+            for n in ("own", "here"):
+                self.assertTrue(apimodels.known("api:%s/m" % n))
+            with self.assertRaises(ValueError):
+                apimodels.add({"kind": "anthropic", "key": "k", "models": ["m"]})
+            store.assert_not_called()
+            with mock.patch.dict(os.environ, {"COLI_CLIENTS_DIR": ""}):
+                self.assertTrue(apimodels.known("api:claude/m"))
+
+    @unittest.skipUnless(__import__("shutil").which("bwrap"), "needs bubblewrap")
+    def test_the_box_itself(self):
+        import subprocess
+        home = os.path.join(self.root, "home")
+        os.makedirs(home)
+        Path(home, "connectors.json").write_text("SECRET", encoding="utf-8")
+        Path(self.clients, "bolt", "CLAUDE.md").write_text("BOLT", encoding="utf-8")
+        with mock.patch.dict(os.environ, {"COLI_SETUP_HOME": home, "SOME_TOKEN": "SECRET"}):
+            p = tools.popen("cat %s/connectors.json %s/bolt/CLAUDE.md; ls %s; env; cat ../../CLAUDE.md; echo mine > made; echo no > ../../CLAUDE.md"
+                            % (home, self.clients, self.clients), self.one, subprocess.PIPE)
+            out = p.communicate(timeout=30)[0].decode()
+        self.assertIn("rivers", out)
+        self.assertNotIn("SECRET", out)
+        self.assertNotIn("BOLT", out)
+        self.assertEqual(Path(self.one, "made").read_text(encoding="utf-8"), "mine\n")
+        self.assertIn("rivers", Path(self.clients, "acme", "CLAUDE.md").read_text(encoding="utf-8"))      # read, not written
 
     def test_a_command_runs_in_a_box(self):
         with mock.patch.object(tools.shutil, "which", return_value="/usr/bin/bwrap"):

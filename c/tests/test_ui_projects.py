@@ -1574,6 +1574,28 @@ class PageTest(Served):
         p.locator("#getList [data-usehere]").click()
         self.until(lambda: p.locator("#chipModelName").text_content() == "Model A")
 
+    def test_a_connector_is_given_to_a_client(self):
+        p, clients = self.page, self.home / "clients"
+        for name in ("acme", "bolt"):
+            (clients / name).mkdir(parents=True)
+        env = mock.patch.dict(os.environ, COLI_CLIENTS_DIR=str(clients))
+        env.start()
+        self.addCleanup(env.stop)
+        self.addCleanup(connectors.shutdown)
+        (self.home / "kit.py").write_text(MCP)
+        p.locator("#navPlug").click()
+        p.locator('[data-pane="con"]').click()
+        p.locator("#conAt").fill(json.dumps({"mcpServers": {"Kit": {"command": sys.executable, "args": [str(self.home / "kit.py")]}}}))
+        p.locator("#conForm button").click()
+        p.locator('[data-con="kit"][aria-checked="true"]').wait_for()
+        self.assertEqual((connectors.offered(client="acme"), connectors.offered()), ({}, {}))      # nobody's yet
+        p.locator('[data-conclient="kit"]').select_option("acme")
+        self.until(lambda: connectors.offered(client="acme"))
+        self.assertEqual((connectors.offered(client="bolt"), connectors.offered()), ({}, {}))
+        self.until(lambda: p.locator('[data-conclient="kit"]').input_value() == "acme")
+        self.shot("connector-client")
+        self.assertEqual(self.errors, [])
+
     def test_a_connector_in_a_thread_and_a_chat(self):
         p = self.page
         self.addCleanup(connectors.shutdown)

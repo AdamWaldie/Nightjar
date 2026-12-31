@@ -403,7 +403,8 @@ def boxed(command, folder):
         raise ValueError("with clients, a command runs only in a client's folder")
     if not bwrap:
         raise ValueError("with clients, a command needs bubblewrap (bwrap) on this computer")
-    hidden = dict.fromkeys(os.path.realpath(os.path.expanduser(h)) for h in ("~", os.environ.get("COLI_SETUP_HOME"), clients_root()) if h)
+    import brand
+    hidden = dict.fromkeys(os.path.realpath(os.path.expanduser(h)) for h in ("~", brand.home(), clients_root()))
     return ([bwrap, "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp"]
             + [x for h in hidden for x in ("--tmpfs", h)] + ["--ro-bind", client, client, "--bind", folder, folder,
             "--unshare-pid", "--die-with-parent", "--chdir", folder, "/bin/sh", "-c", command])
