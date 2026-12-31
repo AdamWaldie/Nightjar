@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 
+import roles
 import tools
 
 DIFF_MAX = 200000
@@ -35,6 +36,7 @@ def harmless(folder, env):
 
 
 def run(folder, *words, timeout=60, ok=(0,), program="git"):
+    roles.need("commands")      # git starts what its settings and a repository's hooks name
     env = {k: v for k, v in os.environ.items() if k.upper() not in tools.SECRETS}
     env.update(GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never", GIT_OPTIONAL_LOCKS="0", GH_PROMPT_DISABLED="1", LC_ALL="C")
     if not shutil.which(program):
