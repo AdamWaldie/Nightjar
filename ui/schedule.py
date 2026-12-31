@@ -16,6 +16,7 @@ import time
 import uuid
 
 import roles
+import tools
 
 EVERY = ("manual", "once", "hourly", "daily", "weekdays", "weekly")
 LATE = datetime.timedelta(days=7)
@@ -98,11 +99,14 @@ def run(t):
     row = {"t": int(time.time() * 1000)}
     try:
         roles.need("tasks")
-        pid = t.get("project")
-        if not pid:
-            title = "%s · %s" % (t["title"][:60], datetime.datetime.now().strftime("%d/%m %H:%M"))
-            pid = CFG["post"]("create", {k: t[k] for k in ("folder", "mode", "soc", "effort", "model") if t.get(k)} | {"title": title})["id"]
-        CFG["post"]("send", {"id": pid, "message": {"content": t["prompt"]}, "opts": t.get("opts") or {}})
+        pid, new = t.get("project"), {k: t[k] for k in ("folder", "mode", "soc", "effort", "model") if t.get(k)}
+        if not pid and tools.clients_root() and os.path.realpath(os.path.expanduser(t.get("folder") or ".")) == tools.clients_root():
+            pid = CFG["post"]("hunt", new | {"title": t["title"], "prompt": t["prompt"], "opts": t.get("opts") or {}})["id"]   # the clients' folder itself: every client
+        else:
+            if not pid:
+                title = "%s · %s" % (t["title"][:60], datetime.datetime.now().strftime("%d/%m %H:%M"))
+                pid = CFG["post"]("create", new | {"title": title})["id"]
+            CFG["post"]("send", {"id": pid, "message": {"content": t["prompt"]}, "opts": t.get("opts") or {}})
         row["id"] = pid
     except Exception as e:   # noqa: BLE001 - shown beside the task
         row["error"] = str(e.args[0] if isinstance(e, KeyError) and e.args else e)[:300]

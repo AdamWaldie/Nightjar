@@ -56,6 +56,8 @@ def modeled(os_name, machine="x86_64"):
     stack.enter_context(mock.patch.object(setup_flow, "host_os", return_value=os_name))
     stack.enter_context(mock.patch.object(setup_flow, "host_machine", return_value=machine))
     stack.enter_context(mock.patch.object(setup_hw, "host_os", return_value=os_name))
+    if hasattr(os, "geteuid"):      # an ordinary user, also where the tests run as root (a container)
+        stack.enter_context(mock.patch.object(os, "geteuid", return_value=1000))
     return stack
 
 

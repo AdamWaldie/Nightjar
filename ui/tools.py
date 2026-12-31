@@ -109,6 +109,33 @@ def skills():
     return found
 
 
+def clients_root():
+    """COLI_CLIENTS_DIR: a folder with one folder for each client (its CLAUDE.md, its skills, its incidents); '' when not set"""
+    root = os.environ.get("COLI_CLIENTS_DIR", "").strip()
+    return os.path.realpath(os.path.expanduser(root)) if root else ""
+
+
+def clients():
+    root = clients_root()
+    return sorted(n for n in os.listdir(root) if not n.startswith(".") and os.path.isdir(os.path.join(root, n))) if os.path.isdir(root) else []
+
+
+def client_folder(folder):
+    """the folder of the client a project's folder is in, '' when it is in none"""
+    root = clients_root()
+    if not (root and folder):
+        return ""
+    try:
+        rel = os.path.relpath(os.path.realpath(folder), root)
+    except ValueError:      # Windows: another drive
+        return ""
+    return "" if rel == "." or rel.split(os.sep)[0] == ".." else os.path.join(root, rel.split(os.sep)[0])
+
+
+def client_of(folder):
+    return os.path.basename(client_folder(folder))
+
+
 def kept_apart(path):
     """on a team's server, a role without commands does not write where the programs this page starts read their settings
     and their code: this page's own data and the home folder. A file there would be a command by another way"""
@@ -124,6 +151,8 @@ def kept_apart(path):
 def check_folder(path):
     """the project folder the user named, made if only its last part is missing"""
     path = os.path.realpath(os.path.expanduser(path))
+    if clients_root() and not client_folder(path):
+        raise ValueError("choose a folder inside a client's: %s%s<client>%s..." % (clients_root(), os.sep, os.sep))
     kept_apart(path)
     if path == os.path.dirname(path) or path == os.path.realpath(os.path.expanduser("~")):
         raise ValueError("choose a folder inside your home, not all of it")
@@ -179,7 +208,8 @@ def string(args, key):
 
 def skill_dirs(folder=""):
     """where skills are: this computer's, then the ones the project's folder brings"""
-    return skills().skill_dirs() + [os.path.join(folder, d, "skills") for d in (".claude", ".agents") if folder]
+    return skills().skill_dirs() + [os.path.join(f, d, "skills") for f in dict.fromkeys((client_folder(folder), folder))
+                                    for d in (".claude", ".agents") if f]
 
 
 def prepare(name, args, folder, soc, worker):
@@ -188,7 +218,7 @@ def prepare(name, args, folder, soc, worker):
     if name not in offered:
         raise ValueError("there is no tool %s. There are: %s" % (name, ", ".join(sorted(offered))))
     if name in ("use_skill", "save_skill"):
-        return use_skill(args, folder) if name == "use_skill" else save_skill(args)
+        return use_skill(args, folder) if name == "use_skill" else save_skill(args, folder)
     if name in soctools.NAMES:
         label, go = soctools.prepare(name, args, (lambda p: inside(folder, p)) if folder else None)
         return Call("read", lambda R: go(), label=label)
@@ -365,11 +395,28 @@ def edit_file(args, folder):
     return change(args, folder, new)
 
 
+def boxed(command, folder):
+    """the command as bubblewrap runs it: it writes in the project's folder, reads its client's, and this user's home,
+    colibri's (the connectors' keys, the other projects) and the other clients are not there"""
+    client, bwrap = client_folder(folder), shutil.which("bwrap")
+    if not client:
+        raise ValueError("with clients, a command runs only in a client's folder")
+    if not bwrap:
+        raise ValueError("with clients, a command needs bubblewrap (bwrap) on this computer")
+    import brand
+    hidden = dict.fromkeys(os.path.realpath(os.path.expanduser(h)) for h in ("~", brand.home(), clients_root()))
+    return ([bwrap, "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp"]
+            + [x for h in hidden for x in ("--tmpfs", h)] + ["--ro-bind", client, client, "--bind", folder, folder,
+            "--unshare-pid", "--die-with-parent", "--chdir", folder, "/bin/sh", "-c", command])
+
+
 def popen(command, folder, out):
     roles.need("commands")
     env = {k: v for k, v in os.environ.items() if k.upper() not in SECRETS}
     own = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
-    return subprocess.Popen(command, shell=True, cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=out,
+    if clients_root():
+        command, env = boxed(command, os.path.realpath(folder)), {k: v for k, v in env.items() if k in ("PATH", "HOME", "LANG", "LC_ALL", "TERM", "TZ")}
+    return subprocess.Popen(command, shell=isinstance(command, str), cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=out,
                             stderr=subprocess.STDOUT, **own)
 
 
@@ -445,7 +492,7 @@ def skills_folder():
     return first or os.path.join(os.path.expanduser("~"), ".agents", "skills")
 
 
-def save_skill(args):
+def save_skill(args, folder=""):
     name, about, body = (string(args, k).strip() for k in ("name", "description", "instructions"))
     if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name) or len(name) > 64:
         raise ValueError("name: lower case words joined by hyphens")
@@ -458,6 +505,10 @@ def save_skill(args):
     import skillbook    # it uses this module
     one = skills().discover().get(name)
     path = one["path"] if one and skillbook.about(one)[1] else os.path.join(skills_folder(), name, "SKILL.md")   # a new copy would not win over it
+    if clients_root():      # a skill made for a client stays with that client
+        if one or not client_folder(folder):
+            raise ValueError("a skill everyone has is named %s: choose another name" % name if one else "with clients, a skill is saved from a client's project")
+        path = os.path.join(client_folder(folder), ".claude", "skills", name, "SKILL.md")
     root = os.path.dirname(os.path.dirname(path))
     os.makedirs(root, exist_ok=True)
     call = change({"path": os.path.relpath(path, root)}, root, lambda old: whole)

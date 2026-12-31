@@ -93,6 +93,9 @@ who can reach the proxy may use the key.
   only this machine or a login, whatever `--allow-remote-ui` says. It is one login for all: a team signs in with
   its identity provider or a password each, has a container each, and does what its roles allow (`docker/team.py`,
   `docker/door.py`, `ui/roles.py`, `docs/cloud.md`).
+- **Several clients**: `COLI_CLIENTS_DIR` names a folder with one folder for each client. A project in a client's folder gets
+  only that client's connectors, `CLAUDE.md` and skills, keeps its notes to itself and runs its commands in a box
+  ([docs/clients.md](../docs/clients.md)).
 - **Plugins** (`plugins.py`): sets of Agent Skills, installed with one click. The four of the list (SOC and hunting;
   Microsoft 365, Entra and Azure; incident response and forensics; code review) come from one commit of two public
   repositories, and are refused if the files are not the ones whose hash is in `plugins.py`. A public GitHub link or

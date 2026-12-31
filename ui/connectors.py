@@ -95,8 +95,8 @@ def patch(cid, **fields):
 def listing():
     """what the page shows: no key, no token, only the names of the settings"""
     rows = load()
-    return {"list": [p for p in LIST if all(p["id"] != c["id"] for c in rows)], "connectors": [
-        {"id": c["id"], "name": c["name"], "at": c.get("url") or c["command"], "local": "command" in c, "on": bool(c.get("on")),
+    return {"list": [p for p in LIST if all(p["id"] != c["id"] for c in rows)], "clients": tools.clients(), "connectors": [
+        {"id": c["id"], "name": c["name"], "client": c.get("client") or "", "at": c.get("url") or c["command"], "local": "command" in c, "on": bool(c.get("on")),
          "from": c.get("from"), "env": sorted(c.get("env") or {}), "login": bool(c.get("login")), "ready": "tools" in c,
          "tools": [{"name": t["name"], "about": t["about"][:300], "on": t["name"] not in (c.get("off") or [])} for t in c.get("tools") or []]}
         for c in rows]}
@@ -537,6 +537,11 @@ def update(b):
             close(c["id"])
         elif "tools" not in c:
             return test(c["id"])
+    if "client" in b:
+        if b["client"] and b["client"] not in tools.clients():
+            raise ValueError("no such client")
+        patch(c["id"], client=str(b["client"] or ""))
+        close(c["id"])
     if isinstance(b.get("off"), list):
         patch(c["id"], off=[str(x) for x in b["off"]][:TOOLS_MAX])
     return {}
@@ -556,12 +561,15 @@ def tool_id(cid, name):
     return whole if len(whole) <= 64 else whole[:55] + "_" + hashlib.sha256(whole.encode()).hexdigest()[:8]
 
 
-def offered(only=None, reading=False):
-    """{the tool's name for the model: (connector, tool)}; `only`: these connectors; `reading`: tools said to change nothing"""
+def offered(only=None, reading=False, client=""):
+    """{the tool's name for the model: (connector, tool)}; `only`: these connectors; `reading`: tools said to change nothing;
+    `client`: with clients (COLI_CLIENTS_DIR), only the connectors given to this one, and none without one"""
     try:
         rows = load() if roles.can("connectors") else []
     except ValueError:
         return {}
+    if tools.clients_root():
+        rows = [c for c in rows if client and c.get("client") == client]
     return {tool_id(c["id"], t["name"]): (c, t) for c in rows if c.get("on") and (only is None or c["id"] in only)
             for t in c.get("tools") or [] if t["name"] not in (c.get("off") or []) and (t["reads"] or not reading)}
 
@@ -573,21 +581,21 @@ FIND = [tools.schema("find_connector_tool", "Find a tool of the connected servic
                         "arguments": {"type": "object", "description": "its parameters"}}, "required": ["tool", "arguments"]}}}]
 
 
-def schemas(context=0, only=None, reading=False):
+def schemas(context=0, only=None, reading=False, client=""):
     out = [{"type": "function", "function": {"name": k, "description": "%s: %s" % (c["name"], t["about"]), "parameters": t["params"]}}
-           for k, (c, t) in offered(only, reading).items()]
+           for k, (c, t) in offered(only, reading, client).items()]
     # about four characters a token: the tools may take an eighth of the context, 4000 tokens when it is not known
     if len(json.dumps(out)) > (context * 4 // 8 if context else 16000):
-        names = sorted({c["name"] for c, _ in offered(only, reading).values()})
+        names = sorted({c["name"] for c, _ in offered(only, reading, client).values()})
         first = dict(FIND[0], function=dict(FIND[0]["function"], description=FIND[0]["function"]["description"] + " Services: " + ", ".join(names)))
         return [first, FIND[1]]
     return out
 
 
-def search(query, only=None, reading=False):
+def search(query, only=None, reading=False, client=""):
     words = re.findall(r"\w+", str(query).lower())
     rows = []
-    for k, (c, t) in offered(only, reading).items():
+    for k, (c, t) in offered(only, reading, client).items():
         name, text = (c["name"] + " " + t["name"]).lower(), t["about"].lower()
         score = sum(3 * (w in name) + (w in text) for w in words)
         if score:
@@ -621,10 +629,10 @@ def call(cid, name, args):
     return text
 
 
-def prepare(name, args, only=None, reading=False):
+def prepare(name, args, only=None, reading=False, client=""):
     """a call as tools.prepare gives it, or None when it is not a connector's"""
     if name == "find_connector_tool":
-        return tools.Call("read", lambda R: search(args.get("query") or "", only, reading), label=str(args.get("query") or "")[:200])
+        return tools.Call("read", lambda R: search(args.get("query") or "", only, reading, client), label=str(args.get("query") or "")[:200])
     if name == "use_connector_tool":
         name, args = str(args.get("tool") or ""), args.get("arguments")
         if isinstance(args, str):
@@ -633,9 +641,9 @@ def prepare(name, args, only=None, reading=False):
             raise ValueError("arguments: an object")
     elif not name.startswith("mcp__"):
         return None
-    if name not in offered(only, reading):
+    if name not in offered(only, reading, client):
         raise ValueError("there is no tool " + name)
-    c, t = offered(only, reading)[name]
+    c, t = offered(only, reading, client)[name]
 
     def go(R):
         done = [None, None]
