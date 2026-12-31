@@ -70,6 +70,19 @@ class TeamTest(unittest.TestCase):
         self.assertEqual(c["services"]["shares"]["cap_add"], ["CHOWN"])
         self.assertEqual(c["services"]["shares"]["network_mode"], "none")
 
+    def test_a_space_is_a_container_of_its_people(self):
+        more = "[local]\nsam = admin\n[role analyst]\ncan = commands\n[space soc]\npeople = alex, sam\nroles = analyst\n"
+        c, caddy = self.made("alex = %s\nblair = %s\n" % (ID % 3, ID % 4) + more)
+        a, b, sam = (x for x in sorted(c["services"]) if x.startswith("p-"))
+        soc, A, B = c["services"]["t-soc"], c["services"][a], c["services"][b]
+        self.assertEqual((soc["networks"], soc["volumes"], soc["environment"]["COLI_UI_SPACE"]), (["t-soc"], ["t-soc:/data"], "soc"))
+        self.assertNotIn(soc["environment"]["COLI_UI_PROXY_KEY"], [A["environment"]["COLI_UI_PROXY_KEY"], B["environment"]["COLI_UI_PROXY_KEY"]])
+        self.assertIn("reverse_proxy t-soc:8790", caddy)
+        self.assertEqual((A["environment"].get("COLI_UI_SPACES"), B["environment"].get("COLI_UI_SPACES")), ("yes", None))
+        door = json.loads(c["services"]["signin"]["environment"]["NIGHTJAR_DOOR"].replace("$$", "$"))
+        self.assertEqual(door["spaces"], {"soc": {"at": "t-soc", "people": [a, sam], "roles": ["analyst"]}})
+        self.assertNotIn("t-soc", [p["at"] for p in door["people"].values()])      # nobody signs in as the space
+
     def test_only_local_people_or_another_provider(self):
         c, _ = self.made("", "[server]\naddress = n.example.com\n[local]\nsam =\n")
         self.assertIsNone(json.loads(c["services"]["signin"]["environment"]["NIGHTJAR_DOOR"])["oidc"])
@@ -82,7 +95,8 @@ class TeamTest(unittest.TestCase):
     def test_what_is_refused(self):
         one = "alex = %s\n" % (ID % 3)
         for more in ("[role a]\ncan = everything\n", "[role a]\neffort = huge\n", "[role a]\ntokens = many\n", "[role a b]\ncan = soc\n",
-                     "[shared]\nx = nobody\n", "[shared]\nx = alex:write\n", "[local]\nalex = a\n", "[local]\nsam = a b\n", "[other]\na = b\n"):
+                     "[shared]\nx = nobody\n", "[space x]\npeople = nobody\n", "[space x]\nroles = a\n", "[space x]\npeople = alex\nrole = a\n",
+                     "[shared]\nx = alex:write\n", "[local]\nalex = a\n", "[local]\nsam = a b\n", "[other]\na = b\n"):
             with self.assertRaises(ValueError, msg=more):
                 self.made(one + more)
         for server in (SERVER + "hours = 0\n", SERVER + "issuer = https://id.example.com\n", SERVER.replace("tenant", "issuer")):

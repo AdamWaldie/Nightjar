@@ -682,6 +682,10 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.urlparse(self.path).path
         if self._by_proxy():
             roles.seen(self.headers.get("X-Nightjar-Roles"), self.headers.get("X-Nightjar-User"))
+            # a tab opened in one space, after another tab changed it: what was written for one does not land in the other
+            if self.headers.get("X-Nightjar-Space", roles.SPACE) != roles.SPACE:
+                self.close_connection = True
+                return self._json(409, {"error": "This tab was opened in another space: reload it."})
         if self.password:
             if path == "/login" and self._by_proxy():
                 self.send_response(303)

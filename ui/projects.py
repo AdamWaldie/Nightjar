@@ -1230,7 +1230,7 @@ def release(b):
 def deliver(c, m, key=""):
     """the user's message m, after what waited in the queue"""
     waited = c.pop("queue", None) or []
-    um = dict(joined(waited + [m]), role="user", t=now_ms())
+    um = dict(joined(waited + [m]), role="user", t=now_ms(), **({"by": m["by"]} if m.get("by") else {}))
     if c["kind"] == "project":
         c["auto"] = 0
         c.pop("paused", None)
@@ -1400,6 +1400,8 @@ def post(op, b, key="", own=None):
                  u.startswith("data:image/")][:20], "docs": [d for d in m.get("docs") or [] if isinstance(d, dict)][:20]}
             if not (m["content"] or m["images"] or m["docs"]):
                 raise ValueError("empty message")
+            if roles.SPACE:      # several people write here: who did
+                m["by"] = getattr(roles.HERE, "user", "")
             o = b.get("opts") if isinstance(b.get("opts"), dict) else {}
             p["opts"] = {"temp": min(2.0, max(0.0, float(o.get("temp", .7)))), "effort": o.get("effort") if o.get("effort") in EFFORT else "medium",
                          "web": bool(o.get("web")),

@@ -38,7 +38,7 @@ class RolesTest(unittest.TestCase):
 
     def test_powers_add_up_and_the_largest_limit_counts(self):
         roles.seen("stranger, bad role!", "kim")
-        self.assertEqual(roles.facts(), {"user": "kim", "roles": ["stranger"], "admin": False, "can": []})
+        self.assertEqual(roles.facts(), {"user": "kim", "roles": ["stranger"], "admin": False, "space": "", "spaces": False, "can": []})
         self.assertEqual((roles.limit("tokens"), roles.limit("threads"), roles.limit("effort")), (1000, 2, None))
         self.assertFalse({"run_command", "read_output", "stop_command"} & self.names())
         self.assertIn("write_file", self.names())

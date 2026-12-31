@@ -68,7 +68,8 @@ class DoorTest(unittest.TestCase):
             "oidc": {"issuer": "http://127.0.0.1:%d" % self.ports[0], "client": "nightjar", "secret": "s", "id": "oid", "roles": "roles",
                      "scope": "openid"},
             "people": {"id-of-alex": {"at": "p-alex-1", "name": "alex"}},
-            "local": {"sam": {"at": "p-sam-local", "roles": ["analyst", "admin"]}, "kim": {"at": "p-kim-local", "roles": []}}})
+            "local": {"sam": {"at": "p-sam-local", "roles": ["analyst", "admin"]}, "kim": {"at": "p-kim-local", "roles": []}},
+            "spaces": {"soc": {"at": "t-soc", "people": ["p-sam-local"], "roles": ["analyst"]}}})
         door.load(self.cfg)
 
     def call(self, path, form=None, cookie="", origin=HOME):
@@ -174,6 +175,23 @@ class DoorTest(unittest.TestCase):
         self.assertEqual(self.call("/auth/in", {"name": "kim", "password": once, "new": "another of my own"})[0], 303)
         self.assertEqual(self.call("/auth/out", cookie=sam)[0], 303)
         self.assertEqual(self.call("/auth/check", cookie=sam)[0], 401)
+
+    def test_a_space_only_for_its_people(self):
+        sam, kim = self.local("sam"), self.local("kim")
+        code, r, _ = self.call("/auth/space", {"to": "soc"}, sam)
+        self.assertEqual(code, 303)
+        there = sam + "; " + self.cookies(r)
+        r = self.call("/auth/check", cookie=there)[1]
+        self.assertEqual((r.getheader("X-Auth-Id"), r.getheader("X-Auth-Name"), r.getheader("X-Auth-Roles")), ("t-soc", "sam", "analyst"))
+        self.assertIn("here", self.call("/auth/space", cookie=there)[2])
+        self.assertEqual(self.call("/auth/space", {"to": "soc"}, kim)[0], 403)
+        self.assertNotIn("soc", self.call("/auth/space", cookie=kim)[2])
+        # the cookie alone, written by somebody who is not of the space, opens nothing
+        self.assertEqual(self.call("/auth/check", cookie=kim + "; __Host-nightjar-space=soc")[1].getheader("X-Auth-Id"), "p-kim-local")
+        self.assertEqual(self.call("/auth/space", {"to": "soc"}, sam, origin="https://evil.example")[0], 403)
+        code, r, _ = self.call("/auth/space", {"to": ""}, there)
+        self.assertIn("Max-Age=0", r.getheader("Set-Cookie"))
+        self.assertEqual(self.call("/auth/check", cookie=sam)[1].getheader("X-Auth-Id"), "p-sam-local")
 
 
 if __name__ == "__main__":

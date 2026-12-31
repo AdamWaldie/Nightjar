@@ -4,6 +4,7 @@
 People sign in with the organization's identity provider (OpenID Connect: Microsoft Entra ID, Okta, Keycloak, ...), whose
 ID token names their roles, or with a name and a password kept here. A session is a random cookie whose record is on
 this server, so it can be listed and ended. Caddy asks /auth/check for every request and passes on what it answers.
+On /auth/space a person enters a space they are one of the people of: /auth/check then names the space's container.
 
     python3 door.py                    serves, on port 4180
     python3 door.py password NAME      a password for once, for a person of [local]
@@ -25,7 +26,7 @@ import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-COOKIE, COOKIE_IN = "__Host-nightjar", "__Host-nightjar-in"
+COOKIE, COOKIE_IN, COOKIE_SPACE = "__Host-nightjar", "__Host-nightjar-in", "__Host-nightjar-space"
 ROLE = r"[A-Za-z0-9][A-Za-z0-9._:-]{0,63}"      # as ui/roles.py reads them
 PASSWORD_MIN, ONCE_S = 12, 24 * 3600
 WINDOW_S, NAME_TRIES, ADDRESS_TRIES = 900, 5, 30
@@ -275,6 +276,12 @@ class Handler(BaseHTTPRequestHandler):
             return None, None
         return key, s
 
+    def space(self, s):
+        """(the name, the space) this browser chose, while the person is one of its people"""
+        name = self.cookie(COOKIE_SPACE)
+        sp = CFG["spaces"].get(name)
+        return (name, sp) if sp and s["at"] in sp["people"] else ("", None)
+
     def form(self):
         """a form this server's own page sent, or None"""
         try:
@@ -293,19 +300,23 @@ class Handler(BaseHTTPRequestHandler):
             _, s = self.session()
             if s is None:
                 return self.answer(401)
-            return self.answer(200, headers=[("X-Auth-Id", s["at"]), ("X-Auth-Name", s["name"]), ("X-Auth-Roles", ",".join(s["roles"]))])
+            sp = self.space(s)[1]      # in a space what is allowed is the space's: its runs are everybody's
+            return self.answer(200, headers=[("X-Auth-Id", sp["at"] if sp else s["at"]), ("X-Auth-Name", s["name"]),
+                                             ("X-Auth-Roles", ",".join(clean_roles(sp["roles"]) if sp else s["roles"]))])
         if path == "/auth/in":
             return self.to("/") if self.session()[1] else self.sign_in_page(200)
         if path == "/auth/out":
             key = self.session()[0]
             end(lambda k, _: k != key, "signed out")
-            return self.to("/auth/in", [COOKIE + "=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0"])
+            return self.to("/auth/in", [c + "=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0" for c in (COOKIE, COOKIE_SPACE)])
         if path == "/auth/start" and CFG["oidc"]:
             return self.start()
         if path == "/oauth2/callback" and CFG["oidc"]:
             return self.callback()
         if path == "/auth/team":
             return self.team()
+        if path == "/auth/space":
+            return self.spaces()
         self.page(404, "Not found", '<p><a href="/">Back</a></p>')
 
     def do_POST(self):
@@ -314,6 +325,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.sign_in()
         if path == "/auth/team":
             return self.team()
+        if path == "/auth/space":
+            return self.spaces()
         self.close_connection = True
         self.page(404, "Not found", "")
 
@@ -409,6 +422,33 @@ class Handler(BaseHTTPRequestHandler):
                           "You are signed in, but not in this server's list of people. Ask its administrator.")
         self.to("/", forget + [begin(p["at"], shown, clean_roles(c.get(o["roles"])), address, id=who, refresh=str(d.get("refresh_token") or ""))])
 
+    # ---------------------------------------------------------------- the spaces several people share
+    def spaces(self):
+        _, me = self.session()
+        if me is None:
+            self.close_connection = True
+            return self.to("/auth/in")
+        mine = sorted(n for n, sp in CFG["spaces"].items() if me["at"] in sp["people"])
+        if self.command == "POST":
+            b = self.form()
+            if b is None:
+                return
+            to = b.get("to", "")
+            if to and to not in mine:
+                audit("refused: a space", me["name"], space=to[:64], **{"from": self.address()})
+                return self.page(403, "Spaces", '<p>You are not one of the people of that space. <a href="/auth/space">Back</a></p>')
+            audit("entered a space" if to else "left the spaces", me["name"], **({"space": to} if to else {}))
+            return self.to("/", ["%s=%s; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=%d" % (COOKIE_SPACE, to, 31536000 if to else 0)])
+        here, names = self.space(me)[0], services()
+        rows = "".join(
+            '<tr><td>%s</td><td>%s</td><td>%s</td></tr>' % (
+                html.escape(n) if n else "Your own", html.escape(", ".join(sorted(names[at][0] for at in CFG["spaces"][n]["people"]))) if n
+                else "only you", "here" if n == here else '<form method="post" action="/auth/space"><input type="hidden" name="to" value="%s">'
+                '<button>Open</button></form>' % html.escape(n)) for n in [""] + mine)
+        self.page(200, "Spaces", "<p>In a space, the projects, their threads and files are seen and changed by all its people. "
+                  "Chats of the Chat tab stay in your browser.</p><table><tr><th>Space</th><th>People</th><th></th></tr>%s</table>"
+                  '<p><a href="/">Back</a></p>' % rows)
+
     # ---------------------------------------------------------------- the administrator's page
     def team(self):
         _, me = self.session()
@@ -463,6 +503,7 @@ class Handler(BaseHTTPRequestHandler):
 def load(text):
     CFG.clear()
     CFG.update(json.loads(text))
+    CFG.setdefault("spaces", {})
     known = services()
     kept = stored("sessions.json", {})
     with LOCK:
