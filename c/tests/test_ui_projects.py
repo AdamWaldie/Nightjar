@@ -47,7 +47,7 @@ class SourceTest(unittest.TestCase):
     def test_the_words_of_the_projects_are_in_every_language(self):
         page = PAGE.read_text(encoding="utf-8")
         start = page.index("/* the words of the projects and the skills")
-        rows = [json.loads(r) for r in re.findall(r'^  (\[".*?"\]),?(?:\]\).*)?$', page[start:page.index("let LANG=", start)], re.M)]
+        rows = [json.loads(r) for r in re.findall(r'^  (\[".*?"\]),?(?:\]\).*)?$', page[start:page.index("const LANG=", start)], re.M)]
         words = {r[0] for r in rows}
         self.assertTrue(all(len(r) == 9 and all(r) for r in rows))
         for name in ("STATEW", "STEPW"):
@@ -782,7 +782,7 @@ class SpeechTest(Served):
             with mock.patch.dict(sys.modules, pymupdf=None, fitz=None), mock.patch("documents.pdf_text", return_value=["Typed text, long enough", ""]):
                 d = self.call("/doc/extract", b"%PDF-1.4", dict(photo, **{"X-File-Name": "scan.pdf"}))[1]
             self.assertEqual((d["pages"], work.call_args[0][0]["pages"]), (2, [2]))      # only the page without text
-            self.assertEqual(d["text"], "[Pagina 1]\nTyped text, long enough\n\n[Pagina 2, letta da una scansione]\nHost WS-01")
+            self.assertEqual(d["text"], "[Page 1]\nTyped text, long enough\n\n[Page 2, read from a scan]\nHost WS-01")
 
 
 class PluginTest(Served):
@@ -1338,15 +1338,7 @@ class PageTest(Served):
         ask("Hello")
         self.assertIn("The user's language is American English (en-US)", told())     # the page's, the browser's region
         p.locator('[data-view="settings"]:visible').first.click()
-        p.locator("#setLang").select_option("de")
-        self.assertEqual(p.locator("#setAnswer option").first.inner_text(), "Wie die Seite")
-        p.locator("#setAnswer").scroll_into_view_if_needed()
-        self.shot("language")
-        p.locator(".navsession").first.click()
-        ask("Hello again")
-        self.assertIn("The user's language is German (de)", told())
-        p.locator('[data-view="settings"]:visible').first.click()
-        p.locator("#setLang").select_option("en")
+        self.assertEqual(p.locator("#setAnswer option").first.inner_text(), "Same as the page")
         p.locator("#setAnswer").select_option("cy")
         self.project()
         ask("Hello")
@@ -1354,6 +1346,15 @@ class PageTest(Served):
         self.assertTrue(text_of(Backend.requests[-1]["messages"][-1]).endswith("(Answer in Welsh.)"))
         self.assertEqual(p.locator("#thread .msg-user, #thread .bubble").first.inner_text().strip(), "Hello")   # not shown
         self.assertIn("You are the coordinator", told())
+
+    def test_the_page_is_english_whatever_the_browser_s_language(self):
+        cx = self.page.context.browser.new_context(locale="it-IT")
+        self.addCleanup(cx.close)
+        p = cx.new_page()
+        p.add_init_script("localStorage.setItem('colibri.local.settings', '{\"lang\":\"de\"}')")     # chosen in an earlier version
+        p.goto(f"http://127.0.0.1:{self.port}/")
+        p.locator("#setAnswer option", has_text="Same as the page").wait_for(state="attached")
+        self.assertEqual(p.evaluate("document.documentElement.lang"), "en")
 
     def test_a_project_goes_on_with_the_page_closed(self):
         p = self.page

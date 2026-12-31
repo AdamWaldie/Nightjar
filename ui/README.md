@@ -130,7 +130,7 @@ who can reach the proxy may use the key.
   on the CPU. NLLB's licence (CC BY-NC 4.0) does not allow commercial use.
 - **Its look**: the name and the tagline are in `brand.py` and can be changed in Settings, the logo is
   `logo.png`, the colours are the `--accent` values at the top of `index.html`.
-- **Language**: the page is in nine languages, and the model is told the user's: the page's, or an
+- **Language**: the page is in English, whatever the browser's language, and the model is told English, or an
   "Answer language" chosen in Settings, which is also put at the end of each message sent.
 - **Skills**: `/name` turns one of the gateway's Agent Skills on for the conversation; a project's
   new threads take the coordinator's.

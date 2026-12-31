@@ -878,11 +878,11 @@ def tiers_for(g, disk_bytes, ram_min_gb=0, have=False, family="", mtp=None, acce
                      else "servono %.0f GB, VRAM + RAM fanno %.0f GB" % (total / GB, cap / GB) if disc
                      else "servono %.0f GB, la RAM utile è %.0f GB" % (total / GB, ram / GB))}
         if not accel:
-            t.update(fits=False, est_note=None, why="il motore %s gira solo sulla CPU" % (family or "di questo modello"))
+            t.update(fits=False, est_note=None, why="il motore %s gira solo sulla CPU" % (family or "for this model"))
         elif apple:   # Metal, memoria unificata: solo i motori che hanno un percorso Metal
             if family not in METAL_FAMILIES:
                 t.update(fits=False, est_note=None,
-                         why="su Mac il motore %s gira solo sulla CPU (Metal: solo qwen38)" % (family or "di questo modello"))
+                         why="su Mac il motore %s gira solo sulla CPU (Metal: solo qwen38)" % (family or "for this model"))
             elif fits:
                 t.update(why="%s: Metal, memoria unificata (%.0f GB utili)" % (name, ram / GB),
                          est=mac_gpu, est_note=None if mac_gpu else "su Metal la velocità si misura al primo uso")
@@ -897,7 +897,7 @@ def tiers_for(g, disk_bytes, ram_min_gb=0, have=False, family="", mtp=None, acce
                 t["est_note"] = "su questa GPU integrata la velocità si misura al primo uso"
         elif not disc and fits:
             t.update(fits=False, why="su questa GPU integrata il motore %s resta sulla CPU: nessuna misura dice che "
-                                     "vada più veloce" % (family or "di questo modello"))
+                                     "vada più veloce" % (family or "for this model"))
         out["gpu"] = t
     cache = ram - resident
     fits_ssd = cache > 0 and not fits_ram and ram_min_gb * GB <= (MACHINE.get("ram_total_gb") or 0) * GB

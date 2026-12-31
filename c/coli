@@ -2639,10 +2639,10 @@ def chat_brio(a, base, model_id, msgs, question, options, w):
         sp.stop()
         try: detail=json.loads(e.read().decode("utf-8","replace")).get("error",{}).get("message","")
         except Exception: detail=""
-        print(f"  {C.yel}[il server ha rifiutato: HTTP {e.code}{': '+detail if detail else ''}]{C.r}\n")
+        print(f"  {C.yel}[the server refused: HTTP {e.code}{': '+detail if detail else ''}]{C.r}\n")
         return
     except OSError as e:
-        sp.stop(); print(f"  {C.yel}[server irraggiungibile: {e}]{C.r}\n"); return
+        sp.stop(); print(f"  {C.yel}[server not reachable: {e}]{C.r}\n"); return
     sp.stop()
     answer=(out.get("answers") or {}).get("decide") or {}
     probabilities=answer.get("probabilities") or {}
@@ -2988,8 +2988,8 @@ def message_with_images(text):
         raw = match.group(0)
         candidate = to_local_path(raw)
         if not os.path.isfile(candidate):
-            print(f"  {C.yel}✗ non trovo{C.r} {raw}"
-                  + (f"\n    da qui si chiamerebbe {candidate}" if candidate != raw else ""))
+            print(f"  {C.yel}✗ not found:{C.r} {raw}"
+                  + (f"\n    from here it would be {candidate}" if candidate != raw else ""))
             return None
         found.append(candidate)
         rest = rest.replace(raw, " ", 1)
@@ -2999,7 +2999,7 @@ def message_with_images(text):
     if len(found) > 1:
         # Il motore ne tiene una in sospeso per volta. Dirlo adesso costa un
         # secondo; scoprirlo dal server dopo il prefill ne costa centinaia.
-        print(f"  {C.yel}✗ una immagine per messaggio{C.r}: ne hai indicate "
+        print(f"  {C.yel}✗ one picture per message{C.r}: you gave "
               f"{len(found)}")
         return None
     content = []

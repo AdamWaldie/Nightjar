@@ -59,27 +59,27 @@ def _pdf(data):
     parts = []
     for i, t in enumerate(texts, 1):
         if i not in scans:
-            parts.append("[Pagina %d]\n%s" % (i, t))
+            parts.append("[Page %d]\n%s" % (i, t))
         elif seen.get(i):
-            parts.append("[Pagina %d, letta da una scansione]\n%s" % (i, seen[i]))
+            parts.append("[Page %d, read from a scan]\n%s" % (i, seen[i]))
         elif i in images:
-            parts.append("[Pagina %d: una scansione, allegata come immagine n. %d]" % (i, list(images).index(i) + 1))
+            parts.append("[Page %d: a scan, attached as image no. %d]" % (i, list(images).index(i) + 1))
         elif t:
-            parts.append("[Pagina %d]\n%s" % (i, t))
+            parts.append("[Page %d]\n%s" % (i, t))
     left = [i for i in scans if not seen.get(i)]
     note = ""
     if scans:
         note = "%d pagine senza testo (scansioni): %d lette, %d allegate come immagini%s" % (
             len(scans), len(scans) - len(left), len(images), failed)
     if left and not parts:
-        raise ValueError("e una scansione: per leggerla installa la lettura delle immagini, in Impostazioni" + failed)
+        raise ValueError("this is a scan: to read it, install picture reading in Settings" + failed)
     return {"kind": "pdf", "pages": len(texts), "text": "\n\n".join(parts), "images": list(images.values()), "note": note}
 
 
 def _picture(name, data):
     import speech
     pages = {k: v for k, v in speech.read(name, data).items() if v.strip()}
-    text = next(iter(pages.values())) if len(pages) == 1 else "\n\n".join("[Pagina %d]\n%s" % p for p in pages.items())
+    text = next(iter(pages.values())) if len(pages) == 1 else "\n\n".join("[Page %d]\n%s" % p for p in pages.items())
     return {"kind": "image", "pages": 0, "text": text or "(no text in this picture)", "images": [], "note": ""}
 
 
@@ -100,7 +100,7 @@ class _Parts:
     def read(self, name):
         info = self.z.getinfo(name)
         if info.file_size > PART_MAX or info.file_size > self.left:
-            raise ValueError("documento troppo grande una volta decompresso (%s: %d MB)" % (name, info.file_size >> 20))
+            raise ValueError("document too large once unpacked (%s: %d MB)" % (name, info.file_size >> 20))
         self.left -= info.file_size
         return self.z.read(info)
 
@@ -109,7 +109,7 @@ def _xml(data):
     """an Office XML part as ElementTree's: a document type (which Office XML never has) is
     refused first, so no entity of one is ever expanded"""
     def refuse(*_):
-        raise ValueError("documento non valido (una DTD nel suo XML)")
+        raise ValueError("document not valid (a DTD in its XML)")
     check = xml.parsers.expat.ParserCreate()
     check.StartDoctypeDeclHandler = refuse
     check.EntityDeclHandler = refuse

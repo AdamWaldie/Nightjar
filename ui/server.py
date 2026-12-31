@@ -436,7 +436,7 @@ class Handler(BaseHTTPRequestHandler):
         conn = responses_shim.gateway_connection(u)
 
         def unavailable(error):
-            msg = ('{"error":{"message":"colibri non risponde su %s: %s"}}' % (u.netloc, error)).encode()
+            msg = ('{"error":{"message":"colibri does not answer at %s: %s"}}' % (u.netloc, error)).encode()
             self.send_response(502)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(msg)))
