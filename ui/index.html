@@ -155,6 +155,7 @@ summary .chev{transition:transform var(--dur)}details:not([open])>summary .chev{
 .empty{position:absolute;inset:0;display:grid;place-items:center;padding-bottom:90px}
 .app[data-chat="on"] .empty{display:none}
 .picker{position:relative}
+.hello{max-width:930px;margin:0 auto 18px;text-align:center;font-size:clamp(20px,3.2vw,30px);font-weight:700;line-height:1.25;color:var(--ink)}
 .app[data-chat="off"] #view-chat{justify-content:center}.app[data-chat="off"] .stage{flex:none;overflow:visible}.app[data-chat="off"] .empty{position:static;display:block;padding:0 24px 12px}.app[data-chat="off"] .picker{max-width:930px;margin:0 auto}
 .picker__btn{display:flex;align-items:center;gap:10px;max-width:100%;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:14px;cursor:pointer;transition:border-color var(--dur),box-shadow var(--dur)}
 .picker__btn:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
@@ -900,6 +901,7 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
     <section class="view is-active" id="view-chat">
     <div class="stage" id="stage">
       <div class="empty">
+        <h1 class="hello" id="hello" data-noi18n></h1>
         <div class="picker">
           <button class="picker__btn" id="pickerBtn"><svg class="ic"><use href="#i-chip"/></svg><span id="pickerText">Scegli modello</span><svg class="ic ic--sm"><use href="#i-chev"/></svg></button>
           <div class="menu" id="menu"></div>
@@ -1380,6 +1382,8 @@ const A={
   sleep:t=>(async()=>{M.mode='sleep';hush();setAnim('lie');for(;;){zz();await wait(1800,t)}})(),
 };
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
+/* the home greeting: one security line per load */
+$('#hello').textContent=pick(['What are we securing today?','What are we hunting today?','Which alert are we triaging?','What needs hardening?','Which logs are we reading?','What are we detecting today?','Whose perimeter are we checking?','Which threat are we modelling?','What are we patching today?','Which incident are we working?']);
 function zz(){const z=document.createElement('span');z.className='zz';z.textContent='z';z.style.left=(M.x+BOX-14)+'px';z.style.bottom=(BOX*.55)+'px';cwrap.appendChild(z);setTimeout(()=>z.remove(),2500)}
 function act(name){run(A[name],name==='sleep'?'sleep':'busy')}
 
