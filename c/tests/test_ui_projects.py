@@ -721,6 +721,20 @@ class LoginTest(Served):
             self.assertEqual(self.call("/brand", None, me)[1]["can"], ["commands", "tasks"])
             self.assertEqual(self.call("/projects/shell", {"id": pid, "command": "echo hi"}, me)[0], 200)
 
+    def test_a_space_names_who_wrote_and_refuses_a_tab_of_another(self):
+        key = "k" * 40
+        me = {"X-Nightjar-Proxy-Key": key, "X-Nightjar-User": "alex", "X-Nightjar-Space": "soc"}
+        roles = sys.modules["roles"]
+        self.addCleanup(lambda: roles.NOW.update(roles=[], user=""))
+        with mock.patch.object(Handler, "proxy_key", key), mock.patch.object(roles, "SPACE", "soc"):
+            self.assertEqual(self.call("/brand", None, me)[1]["space"], "soc")
+            pid = self.call("/projects/create", {"title": "x"}, me)[1]["id"]
+            self.assertEqual(self.call("/projects/send", {"id": pid, "message": {"content": "hi"}}, me)[0], 200)
+            self.assertEqual(projects.CONVS[pid]["messages"][0]["by"], "alex")
+            self.assertEqual(self.call("/projects/send", {"id": pid, "message": {"content": "mine"}}, dict(me, **{"X-Nightjar-Space": ""}))[0], 409)
+        with mock.patch.object(Handler, "proxy_key", key):      # and the other way: a tab of the space, now in the person's own
+            self.assertEqual(self.call("/projects/create", {"title": "x"}, me)[0], 409)
+
 
 class SpeechTest(Served):
     def installed(self, kind):

@@ -21,6 +21,8 @@ POLICY = None       # {role: {"can": [...], "effort": ..., "tokens": ..., "threa
 NOW = {"roles": [], "user": ""}
 KEPT = {"file": "", "key": b""}
 LOCK = threading.Lock()
+SPACE = os.environ.get("COLI_UI_SPACE") or ""      # this container is several people's (docker/team.py): its name
+HERE = threading.local()      # .user: who this thread's request is from; NOW is the last of anybody's
 
 
 class Refused(PermissionError):
@@ -63,6 +65,7 @@ def mark(now):
 def seen(roles, user):
     """a request the proxy passed on: its person and their roles, as the sign-in gave them"""
     now = {"roles": sorted({r for r in (x.strip() for x in (roles or "").split(",")) if re.fullmatch(NAME, r)}), "user": user or "?"}
+    HERE.user = now["user"]
     with LOCK:
         if now == NOW:
             return
@@ -121,5 +124,6 @@ def cap(body):
 
 def facts():
     """for the page: who, and what they can do here (`can` is None where there are no roles)"""
-    return {"user": NOW["user"], "roles": NOW["roles"], "admin": "admin" in NOW["roles"],
+    return {"user": getattr(HERE, "user", NOW["user"]), "roles": NOW["roles"], "admin": "admin" in NOW["roles"],
+            "space": SPACE, "spaces": bool(SPACE or os.environ.get("COLI_UI_SPACES")),
             "can": None if POLICY is None else [p for p in POWERS if can(p)]}
