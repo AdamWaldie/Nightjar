@@ -53,6 +53,7 @@ import jobs
 import plugins
 import skillbook
 import responses_shim
+import roles
 import schedule
 import tools
 import web
@@ -394,7 +395,7 @@ def give(R):
 
 # how much a model reasons before it answers: the level its template knows, and the most tokens for the families that
 # know none (the page has the same table)
-EFFORT = {"off": (None, None), "low": ("low", 512), "medium": ("medium", 2048), "high": ("high", 8192), "max": ("xhigh", None)}
+EFFORT = roles.EFFORT
 
 
 def effort_fields(c):
@@ -413,6 +414,7 @@ def call_model(R, msgs, schemas, a, i):
         body.update(tools=schemas, tool_choice="auto")
     if opts.get("max_tokens"):
         body["max_completion_tokens"] = opts["max_tokens"]
+    roles.cap(body)
     if ENGINE["compaction"]:
         body["context_compaction"] = "auto"
     base, own = CFG["gateway"]()
@@ -770,8 +772,9 @@ def thread_tool(R, name, args, step):
         title = str(args.get("title") or "").strip() or prompt[:40]
         if not prompt:
             raise ValueError("empty prompt")
-        if sum(t["id"] in RUNS for t in threads) >= THREADS_MAX:
-            raise ValueError("%d threads are already at work: wait for their results" % THREADS_MAX)
+        most = min(THREADS_MAX, roles.limit("threads") or THREADS_MAX)
+        if sum(t["id"] in RUNS for t in threads) >= most:
+            raise ValueError("%d threads are already at work: wait for their results" % most)
         agent = str(args.get("agent") or "").strip()
         if agent and agent not in plugins.agents(p.get("folder")):
             raise ValueError("there is no kind of worker called " + agent)
@@ -1610,6 +1613,8 @@ def handle(method, path, query, body, key=""):
                 return 200, git(op, project_of(CONVS[b.get("id")]), b)
             return 200, do(op, b, key)
         return 404, {"error": "no such route"}
+    except roles.Refused as e:
+        return 403, {"error": str(e)}
     except KeyError as e:
         return 404, {"error": str(e.args[0]) if e.args else "not found"}
     except (ValueError, TypeError) as e:

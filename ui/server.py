@@ -28,7 +28,7 @@ import argparse, base64, hashlib, hmac, ipaddress, json, os, re, secrets, sys, t
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import agents, brand, connectors, docs, office, projects, responses_shim, schedule, speech, web   # noqa: E402
+import agents, brand, connectors, docs, office, projects, responses_shim, roles, schedule, speech, web   # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROXIED = ("/v1/", "/health", "/profile", "/experts", "/power")
@@ -352,6 +352,9 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self.close_connection = n > 0
             return self._json(200, agents.detect(force=True))
+        if path == "/agents/launch" and post and not roles.can("commands"):
+            self.close_connection = True
+            return self._json(403, {"ok": False, "message": "Your role on this server does not allow commands."})
         if path == "/agents/launch" and post:
             n = responses_shim.body_length(self)
             if n is None:
@@ -419,7 +422,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(413, {"error": {"message": "too large"}})
         body = self.rfile.read(length) if length else None
         headers = {k: v for k, v in self.headers.items()
-                   if k.lower() not in HOP and k.lower() not in ("origin", "cookie", "x-nightjar-proxy-key", "x-nightjar-user")}
+                   if k.lower() not in HOP and k.lower() not in ("origin", "cookie", "x-nightjar-proxy-key", "x-nightjar-user", "x-nightjar-roles")}
+        if is_gateway and body and self.command == "POST" and (roles.limit("effort") or roles.limit("tokens")):
+            try:      # the Chat tab asks the engine itself: its request is brought within the role's limits here
+                asked = json.loads(body)
+                body = json.dumps(roles.cap(asked)).encode() if isinstance(asked, dict) else body
+            except (ValueError, TypeError):
+                return self._json(400, {"error": {"message": "not JSON, or a limit that is not a number"}})
         if is_gateway:
             auth = self._session_auth_header()
             if auth:
@@ -427,7 +436,7 @@ class Handler(BaseHTTPRequestHandler):
         conn = responses_shim.gateway_connection(u)
 
         def unavailable(error):
-            msg = ('{"error":{"message":"colibri non risponde su %s: %s"}}' % (u.netloc, error)).encode()
+            msg = ('{"error":{"message":"colibri does not answer at %s: %s"}}' % (u.netloc, error)).encode()
             self.send_response(502)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(msg)))
@@ -607,7 +616,7 @@ class Handler(BaseHTTPRequestHandler):
         """/brand (its name: the login page shows it too; a POST changes it), /brand/logo and /speech"""
         if self.command == "GET":
             if path == "/brand":
-                who = {"user": self.headers.get("X-Nightjar-User") or "?"} if self._by_proxy() else {"login": True} if self._logged_in() else {}
+                who = roles.facts() if self._by_proxy() else {"login": True} if self._logged_in() else {}
                 return self._json(200, dict(brand.brand(), **who))
             if path == "/speech":
                 return self._json(200, speech.status())
@@ -671,6 +680,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _route(self):
         path = urllib.parse.urlparse(self.path).path
+        if self._by_proxy():
+            roles.seen(self.headers.get("X-Nightjar-Roles"), self.headers.get("X-Nightjar-User"))
         if self.password:
             if path == "/login" and self._by_proxy():
                 self.send_response(303)
@@ -708,6 +719,9 @@ class Handler(BaseHTTPRequestHandler):
             self._bench()
         elif path.startswith("/web/") and self.command == "GET":
             self._web(path)
+        elif path == "/v1/responses" and self.command == "POST" and (roles.limit("effort") or roles.limit("tokens")):
+            self.close_connection = True      # the shim reads its own body: a role with limits uses the chat API
+            self._json(403, {"error": "Your role on this server has limits: use the chat API."})
         elif path == "/v1/responses" and self.command == "POST":
             responses_shim.serve(self, self.backend, auth=self._session_auth_header())   # Codex: the Responses API over colibri's chat API
         elif path == "/agents" or path.startswith("/agents/"):
@@ -931,6 +945,10 @@ def main():
                 Handler.api_key = app.configured_key()
         except Exception as e:   # noqa: BLE001 - a tree without colibri's launch modules: no launch control
             print("colibri UI: no launch control (%s: %s)" % (type(e).__name__, e), file=sys.stderr)
+    try:      # only a team's server has roles (docker/team.py): its proxy says who the person is
+        roles.start(os.environ.get("COLI_UI_ROLES") if Handler.proxy_key else "", os.path.join(brand.home(), "roles.json"), Handler.proxy_key)
+    except ValueError as e:
+        ap.error("COLI_UI_ROLES: %s" % e)
     projects.start(os.path.join(brand.home(), "projects"),
                    lambda: (Handler.backend, Handler._gateway_key(Handler)), Handler.models)
     schedule.start(os.path.join(brand.home(), "schedule.json"), projects.do)

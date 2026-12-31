@@ -334,6 +334,45 @@ class InstalledEngineTests(unittest.TestCase):
                 models.need_engine(d, {}, {})
 
 
+@unittest.skipUnless(models.LINUX or models.DARWIN, 'elsewhere the launch is run again')
+class SwitchTwiceTests(unittest.TestCase):
+    def test_the_page_stays_when_the_gateway_it_follows_is_switched_again(self):
+        # `coli web` starts the UI: its watcher ends it when the gateway goes, unless LIFE says a switch is on
+        pids, now, seen = iter((501, 502)), {'pid': os.getppid()}, []
+        old = lambda: {'pid': now['pid'], 'coli': True, 'argv': ['coli', 'serve', '--model', '/m'], 'cwd': '/', 'env': {}}
+
+        def launch(*_):
+            now['pid'] = next(pids)
+            return SimpleNamespace(pid=now['pid'], poll=lambda: None)
+        with patch.multiple(models, LIFE={'switching': False, 'pid': None}, _switching=threading.Lock(), JOBS={},
+                            under_roots=lambda p: True, gateway_proc=old, gw_json=lambda *a, **k: {}, gw_idle=lambda: True,
+                            need_engine=lambda *a: None, launch=launch, wait_up=lambda *a: None,
+                            stop_gateway=lambda *a: seen.append(models.LIFE['switching'])), \
+                patch.object(family_registry, 'resolve_model',
+                             lambda p: SimpleNamespace(descriptor=SimpleNamespace(limits=SimpleNamespace(max_kv_slots=1)))), \
+                tempfile.TemporaryDirectory() as new:
+            for pid in (501, 502):
+                job = models.switch_model(new)
+                self.assertTrue(models._switching.acquire(timeout=5))
+                models._switching.release()
+                self.assertEqual((job['state'], models.LIFE), ('done', {'switching': False, 'pid': pid}))
+        self.assertEqual(seen, [True, True])
+
+
+class LaunchPickTests(unittest.TestCase):
+    def pick(self, machine, error=None):
+        with patch.object(models, '_app', lambda: SimpleNamespace(machine=lambda: machine, MACHINE={'error': error})):
+            return models.launch_pick()
+
+    def test_the_models_page_recommends_what_start_a_model_does(self):
+        row = lambda i, tier, rec: {'entry': SimpleNamespace(id=i), 'est': {'tier': tier, 'tok_s': 3.1}, 'recommended': rec}
+        for tier, card in (('hybrid', 'gpu'), ('ram', 'ram')):
+            self.assertEqual(self.pick(SimpleNamespace(rows=[row('a', 'ssd', False), row('b', tier, True)])), (card, 'b', 3.1))
+        self.assertIsNone(self.pick(None))                       # still reading the machine: the page asks again
+        self.assertEqual(self.pick(None, 'boom'), ('', '', None))      # it could not be read: no star, no more asking
+        self.assertEqual(self.pick(SimpleNamespace(rows=[])), ('', '', None))
+
+
 class SwitchByLaunchTests(unittest.TestCase):
     """Windows: the setup's launch is run again with the other model, and the one before it when that fails"""
 

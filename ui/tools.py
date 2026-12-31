@@ -20,6 +20,7 @@ import time
 
 import docs
 import office
+import roles
 import soctools
 
 READ_MAX = 20 << 20
@@ -72,8 +73,10 @@ WRITING = [
 
 def schemas(folder, soc, worker):
     out = (READING + (WRITING if worker else [])) if folder else []
+    if not roles.can("commands"):
+        out = [t for t in out if t["function"]["name"] not in ("run_command", "read_output", "stop_command")]
     import speech       # it uses this module
-    return out + (soctools.schemas(bool(folder)) if soc else []) + speech.schemas()
+    return out + (soctools.schemas(bool(folder)) if soc and roles.can("soc") else []) + speech.schemas()
 
 
 def cut(text, n):
@@ -133,11 +136,24 @@ def client_of(folder):
     return os.path.basename(client_folder(folder))
 
 
+def kept_apart(path):
+    """on a team's server, a role without commands does not write where the programs this page starts read their settings
+    and their code: this page's own data and the home folder. A file there would be a command by another way"""
+    if roles.can("commands"):
+        return
+    skills()
+    from setup_flow import setup_home
+    for own in (os.path.realpath(setup_home()), os.path.realpath(os.path.expanduser("~"))):
+        if os.path.commonpath([own, os.path.realpath(path)]) == own:
+            raise roles.Refused("Your role on this server does not allow files in %s: choose a folder elsewhere, such as /data/work." % own)
+
+
 def check_folder(path):
     """the project folder the user named, made if only its last part is missing"""
     path = os.path.realpath(os.path.expanduser(path))
     if clients_root() and not client_folder(path):
         raise ValueError("choose a folder inside a client's: %s%s<client>%s..." % (clients_root(), os.sep, os.sep))
+    kept_apart(path)
     if path == os.path.dirname(path) or path == os.path.realpath(os.path.expanduser("~")):
         raise ValueError("choose a folder inside your home, not all of it")
     if not os.path.isdir(path):
@@ -311,6 +327,7 @@ def search_files(args, folder):
 def change(args, folder, new, make=None):
     """a call that gives a file the content new(the old one, None for a new file); `make`: its bytes, for an Office file"""
     path = inside(folder, string(args, "path"))
+    kept_apart(path)
     if os.path.isdir(path):
         raise ValueError("that is a folder")
     rel = os.path.relpath(path, os.path.realpath(folder))
@@ -393,6 +410,7 @@ def boxed(command, folder):
 
 
 def popen(command, folder, out):
+    roles.need("commands")
     env = {k: v for k, v in os.environ.items() if k.upper() not in SECRETS}
     own = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
     if clients_root():

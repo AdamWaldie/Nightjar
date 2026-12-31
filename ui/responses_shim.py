@@ -419,14 +419,14 @@ def serve(h, backend, auth=None):
         conn.request("POST", "/v1/chat/completions", body=json.dumps(chat), headers=headers)
     except OSError as e:
         conn.close()
-        return _err(h, 502, "colibri non risponde su %s: %s" % (backend.netloc, e))
+        return _err(h, 502, "colibri does not answer at %s: %s" % (backend.netloc, e))
     with _cancel_on_disconnect(h, conn) as disconnected:
         try:
             resp = conn.getresponse()
         except OSError as e:
             if disconnected.is_set():
                 return
-            return _err(h, 502, "colibri non risponde su %s: %s" % (backend.netloc, e))
+            return _err(h, 502, "colibri does not answer at %s: %s" % (backend.netloc, e))
         try:
             if resp.status != 200:
                 raw = resp.read(65536)

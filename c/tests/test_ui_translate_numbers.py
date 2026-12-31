@@ -21,7 +21,7 @@ def translate(lang, numbers, texts=()):
     code = page[page.index("const LANGS="):page.index("const I18N_SKIP=")]
     nf = next(line for line in page.splitlines() if line.startswith("const nf="))
     script = (
-        "const window={},location={search:''},[lang,numbers,texts]=JSON.parse(require('fs').readFileSync(0,'utf8')),ST={lang};\n"
+        "const window={},[lang,numbers,texts]=JSON.parse(require('fs').readFileSync(0,'utf8')),location={search:'?lang='+lang};\n"
         + code + "\n" + nf
         + "\nprocess.stdout.write(JSON.stringify([numbers.map(n=>[nf(n),tr(nf(n)+' caratteri')]),texts.map(tr)]));\n"
     )

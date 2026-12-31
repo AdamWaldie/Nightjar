@@ -91,7 +91,8 @@ who can reach the proxy may use the key.
   holds one at a time, so it is restarted between them. It needs a model that calls tools well.
 - **A password**: `COLI_UI_PASSWORD` (12 characters or more) puts a login before everything. Projects answer
   only this machine or a login, whatever `--allow-remote-ui` says. It is one login for all: a team signs in with
-  Microsoft Entra ID and has a container each (`docker/team.py`, `docs/cloud.md`).
+  its identity provider or a password each, has a container each, and does what its roles allow (`docker/team.py`,
+  `docker/door.py`, `ui/roles.py`, `docs/cloud.md`).
 - **Several clients**: `COLI_CLIENTS_DIR` names a folder with one folder for each client. A project in a client's folder gets
   only that client's connectors, `CLAUDE.md` and skills, keeps its notes to itself and runs its commands in a box
   ([docs/clients.md](../docs/clients.md)).
@@ -132,7 +133,7 @@ who can reach the proxy may use the key.
   on the CPU. NLLB's licence (CC BY-NC 4.0) does not allow commercial use.
 - **Its look**: the name and the tagline are in `brand.py` and can be changed in Settings, the logo is
   `logo.png`, the colours are the `--accent` values at the top of `index.html`.
-- **Language**: the page is in nine languages, and the model is told the user's: the page's, or an
+- **Language**: the page is in English, whatever the browser's language, and the model is told English, or an
   "Answer language" chosen in Settings, which is also put at the end of each message sent.
 - **Skills**: `/name` turns one of the gateway's Agent Skills on for the conversation; a project's
   new threads take the coordinator's.

@@ -26,6 +26,7 @@ import urllib.request
 import zipfile
 
 import connectors
+import roles
 import tools
 
 MAX_ZIP = 60 << 20        # downloaded or sent
@@ -271,7 +272,7 @@ def _markets_file():
 
 
 def marketplaces():
-    """the marketplaces the user added: [{id, name, repo, commit, plugins:[{name, about, url}]}]"""
+    """the marketplaces the user added: [{id, name, repo, commit, plugins:[{name, about, url, skills}]}]"""
     try:
         with open(_markets_file(), encoding="utf-8") as f:
             rows = json.load(f)
@@ -300,7 +301,7 @@ def market_url(repo, commit, source):
         if "://" in source or source.startswith("git@"):
             return _gh_repo_url(source)
         sub = source.strip().strip("/")
-        sub = re.sub(r"^\./", "", sub)
+        sub = re.sub(r"^\.(/|$)", "", sub)       # "./" is the top of the repository
         if any(p in ("", ".", "..") for p in sub.split("/") if sub):
             return None
         return "github.com/%s/tree/%s%s" % (repo, commit, "/" + sub if sub else "")
@@ -317,6 +318,7 @@ def market_url(repo, commit, source):
 
 def marketplace_add(b):
     """add a marketplace: a public GitHub repository (`url`) holding .claude-plugin/marketplace.json"""
+    roles.need("plugins")
     found = re.fullmatch(r"(?:https://)?github\.com/([\w-]+/[\w.-]+?)(?:\.git)?/?(?:/tree/([\w.-]+))?/?", str(b.get("url") or "").strip())
     if not found:
         raise ValueError("a link like https://github.com/owner/repository")
@@ -339,7 +341,8 @@ def marketplace_add(b):
         raise ValueError("that marketplace lists too many plugins")
     commit = z.comment.decode("ascii", "replace")[:64] or ref
     out = [{"name": str(p.get("name"))[:80], "about": str(p.get("description") or "")[:400],
-            "url": market_url(repo, commit, p.get("source"))}
+            "url": market_url(repo, commit, p.get("source")),
+            "skills": [str(s).strip("/").removeprefix("./") for s in p["skills"]] if isinstance(p.get("skills"), list) else []}
            for p in rows if isinstance(p, dict) and p.get("name")]
     if not any(p["url"] for p in out):
         raise ValueError("that marketplace lists no plugins colibri can install")
@@ -368,7 +371,8 @@ def from_catalog(p):
 
 
 def add(b):
-    """install one of the list (`id`), a public GitHub link (`url`) or a zip (`zip` in base64, `name` its file name)"""
+    """install one of the list (`id`), a marketplace's (`market`, `plugin`), a public GitHub link (`url`) or a zip (`zip` in base64, `name` its file name)"""
+    roles.need("plugins")
     if b.get("id"):
         p = next((p for p in CATALOG if p["id"] == b["id"]), None)
         if p is None:
@@ -378,6 +382,16 @@ def add(b):
             raise ValueError("what GitHub sent is not what was checked: not installed")
         write(p["id"], {k: p[k] for k in ("name", "about", "license", "repo", "commit")}, taken, licences(z, files))
         return {"id": p["id"], "skills": sorted(taken)}
+    picks = None
+    if b.get("market"):       # a plugin of an added marketplace, by name
+        listed = next((p for m in marketplaces() if m.get("id") == b["market"] for p in m["plugins"]
+                       if p["name"] == b.get("plugin") and p["url"]), None)
+        if listed is None:
+            raise ValueError("no such plugin")
+        b = {"url": listed["url"]}
+        # several plugins at one address (anthropics/skills): each is its own list of skills, not all the repository
+        if sum(p["url"] == listed["url"] for m in marketplaces() for p in m["plugins"]) > 1:
+            picks = listed.get("skills") or None
     if b.get("url"):
         found = re.fullmatch(r"(?:https://)?github\.com/([\w-]+/[\w.-]+?)(?:\.git)?/?(?:/tree/([\w.-]+)(?:/([^?#]+?))?/?)?",
                              str(b["url"]).strip())
@@ -401,13 +415,15 @@ def add(b):
         name, about["about"] = str(meta.get("name") or name), str(meta.get("description") or "")[:400]
     except (KeyError, ValueError, AttributeError):
         pass
+    if picks:
+        name, about["about"] = listed["name"], listed["about"]
     pid = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:60] or "plugin"
     if any(p["id"] == pid for p in CATALOG):
         pid += "-own"
-    taken, more = take(z, files), whole(z, files)
+    taken, more = take(z, files, picks), {} if picks else whole(z, files)
     write(pid, dict(about, name=name[:80]), taken, licences(z, files), more)
     return {"id": pid, "skills": sorted(taken), "agents": sum(p.startswith("agents/") for p in more),
-            "hooks": "hooks/hooks.json" in files, "servers": servers(pid, more)}
+            "hooks": not picks and "hooks/hooks.json" in files, "servers": servers(pid, more)}
 
 
 if __name__ == "__main__":

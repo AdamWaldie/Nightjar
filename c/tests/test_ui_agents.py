@@ -216,7 +216,7 @@ class MacHost(unittest.TestCase):
     def test_a_windows_path_or_a_missing_folder_is_refused(self):
         ok, msg = agents.launch("claude", "q38", "C:\\Users\\u", "", "http://127.0.0.1:8000", "http://127.0.0.1:18790")
         self.assertFalse(ok)
-        self.assertIn("/Users/nome/progetto", msg)
+        self.assertIn("/Users/name/project", msg)
         ok, msg = agents.launch("claude", "q38", "/nonexistent/dir", "", "http://127.0.0.1:8000", "http://127.0.0.1:18790")
         self.assertFalse(ok)
         self.assertIn("non esiste", msg)

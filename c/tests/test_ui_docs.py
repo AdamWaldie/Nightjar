@@ -127,10 +127,10 @@ class ExtractTest(unittest.TestCase):
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
             z.writestr("word/document.xml", f"<w:document {W}><w:body>" + " " * (docs.PART_MAX + 1) + "</w:body></w:document>")
         self.assertLess(len(buf.getvalue()), 1 << 20)
-        with self.assertRaisesRegex(ValueError, "troppo grande una volta decompresso"):
+        with self.assertRaisesRegex(ValueError, "too large once unpacked"):
             docs.extract("a.docx", buf.getvalue())
         with unittest.mock.patch.object(docs, "ARCHIVE_MAX", 100):   # two slides past the whole file's
-            with self.assertRaisesRegex(ValueError, "troppo grande una volta decompresso"):
+            with self.assertRaisesRegex(ValueError, "too large once unpacked"):
                 docs.extract("a.pptx", PPTX)
 
     def test_a_document_type_is_refused(self):
@@ -150,7 +150,7 @@ class ExtractTest(unittest.TestCase):
         d = docs.extract("a.pdf", tiny_pdf("Ciao colibri, questa e una pagina di prova"))
         self.assertEqual(d["kind"], "pdf")
         self.assertEqual(d["pages"], 1)
-        self.assertIn("[Pagina 1]", d["text"])
+        self.assertIn("[Page 1]", d["text"])
         self.assertIn("Ciao colibri", d["text"])
 
 

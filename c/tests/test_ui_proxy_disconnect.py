@@ -272,7 +272,7 @@ class UIProxyDisconnectTest(unittest.TestCase):
         try:
             response.begin()
             self.assertEqual(response.status, 502)
-            self.assertIn("colibri non risponde", json.loads(response.read())["error"]["message"])
+            self.assertIn("colibri does not answer", json.loads(response.read())["error"]["message"])
         finally:
             response.close()
             connection.close()

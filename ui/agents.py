@@ -223,10 +223,10 @@ def _pi_provider(models_json, base_v1, model, ctx, key):
     except FileNotFoundError:
         cfg = {}
     if not isinstance(cfg, dict):
-        raise ValueError("il documento deve essere un oggetto JSON")
+        raise ValueError("the document must be a JSON object")
     provs = cfg.setdefault("providers", {})
     if not isinstance(provs, dict):
-        raise ValueError("providers deve essere un oggetto JSON")
+        raise ValueError("providers must be a JSON object")
     name = next((n for n, p in provs.items() if isinstance(p, dict) and str(p.get("baseUrl", "")).rstrip("/") == base_v1), None)
     changed = False
     if name is None:
@@ -238,7 +238,7 @@ def _pi_provider(models_json, base_v1, model, ctx, key):
         changed = True
     ms = provs[name].setdefault("models", [])
     if not isinstance(ms, list):
-        raise ValueError("models deve essere una lista")
+        raise ValueError("models must be a list")
     if not any(isinstance(m, dict) and m.get("id") == model for m in ms):
         ms.append({"id": model, "name": model + " (colibri)", "reasoning": True, "input": ["text"],
                    "contextWindow": ctx, "maxTokens": max(1024, min(32768, ctx // 2))})
@@ -346,17 +346,17 @@ def launch(agent, model, folder, key, backend, ui):
     if not isinstance(model, str) or not MODEL_RE.match(model):
         return False, "nome del modello non valido"
     if not isinstance(key, str) or not KEY_RE.match(key):
-        return False, "chiave API non valida (solo lettere, cifre e i caratteri . _ - ~ + / =)"
+        return False, "API key not valid (only letters, digits and the characters . _ - ~ + / =)"
     models = _models(backend, key)
     if models is None:
-        return False, ("il server colibri rifiuta la chiave API: inserisci quella del server (--api-key / COLI_API_KEY)"
-                       if key else "il server colibri chiede una chiave API (--api-key / COLI_API_KEY): inseriscila")
+        return False, ("the colibri server refuses the API key: enter the server's (--api-key / COLI_API_KEY)"
+                       if key else "the colibri server asks for an API key (--api-key / COLI_API_KEY): enter it")
     if model not in models:
         return False, "il server colibri non ha il modello %s" % model
     ctx = models[model]
     if a["where"] == "mac":
         if not isinstance(folder, str) or not MACDIR_RE.match(folder):
-            return False, "cartella non valida (un percorso completo, es. /Users/nome/progetto)"
+            return False, "folder not valid (a full path, such as /Users/name/project)"
         ufolder = os.path.realpath(os.path.expanduser(folder))
         if not os.path.isdir(ufolder):
             return False, "la cartella %s non esiste" % folder
@@ -371,12 +371,12 @@ def launch(agent, model, folder, key, backend, ui):
     if a["where"] == "wsl":   # as WSL has it
         ufolder = _wsl_path_of(wsl, folder) if ON_WIN else hfolder
         if not ufolder:
-            return False, "WSL non trova la cartella %s" % folder
+            return False, "WSL does not find the folder %s" % folder
         url = ui if agent == "codex" else backend   # the one the agent talks to (_plan)
         if ON_WIN and not _wsl_reaches(wsl, url):
-            return False, ("%s è in WSL, ma da WSL %s non si raggiunge: colibri gira su Windows e WSL non vede "
-                           "il suo 127.0.0.1. Con networkingMode=mirrored in %%USERPROFILE%%\\.wslconfig "
-                           "(poi wsl --shutdown) WSL lo vede" % (a["name"], url))
+            return False, ("%s is in WSL, but %s cannot be reached from WSL: colibri runs on Windows and WSL does not see "
+                           "its 127.0.0.1. With networkingMode=mirrored in %%USERPROFILE%%\\.wslconfig "
+                           "(then wsl --shutdown) WSL sees it" % (a["name"], url))
     env, argv = _plan(agent, a["where"], model, ctx, key, backend, ui)
     if agent == "opencode" and (_opencode_major(a) or 0) >= 2:
         # opencode 2 has no -m on its main command, and its TUI talks to a background service
@@ -398,7 +398,7 @@ def launch(agent, model, folder, key, backend, ui):
         try:
             prov = _pi_provider(mj, backend.rstrip("/") + "/v1", model, ctx, key)
         except ValueError as e:
-            return False, "il file models.json di Pi non è valido: %s" % e
+            return False, "Pi's models.json file is not valid: %s" % e
         except OSError:
             return False, "non riesco a leggere o aggiornare il file models.json di Pi"
         argv = ["--provider", prov, "--model", model]
@@ -413,7 +413,7 @@ def launch(agent, model, folder, key, backend, ui):
                    else (_wslpath(d, to_unix=False) or d)}
             argv = []
     title = "colibri - " + a["name"]
-    banner = "colibri: %s con %s su %s" % (a["name"], model, backend)
+    banner = "colibri: %s with %s on %s" % (a["name"], model, backend)
     if a["where"] == "mac":
         ok, msg = _open_mac(agent, a["path"], argv, env, ufolder, title, banner, _cache.get("mac_path"))
     elif a["where"] == "windows":
@@ -506,7 +506,7 @@ def _open_wsl(agent, path, argv, env, ufolder, title, banner, win, wsl):
     script = (home or "").rstrip("/") + "/.cache/colibri-agents/" + agent + ".sh"   # as WSL has it
     hscript = _wsl_host(wsl, script) if home else None
     if not hscript:
-        return False, "non trovo la cartella home di WSL"
+        return False, "the WSL home folder was not found"
     os.makedirs(os.path.dirname(hscript), mode=0o700, exist_ok=True)
     lines = ["#!/bin/bash", "printf '\\033]0;%s\\007' " + _sq(title),
              "export PATH=%s:\"$PATH\"" % _sq(os.path.dirname(path))]
@@ -552,4 +552,4 @@ def _open_mac(agent, path, argv, env, folder, title, banner, shell_path):
         return False, "non riesco ad aprire la finestra: %s" % e
     if r.returncode != 0:
         return False, "non riesco ad aprire la finestra: %s" % (r.stderr.strip() or r.returncode)
-    return True, "aperto in una nuova finestra del Terminale"
+    return True, "opened in a new Terminal window"

@@ -15,6 +15,8 @@ import threading
 import time
 import uuid
 
+import roles
+
 EVERY = ("manual", "once", "hourly", "daily", "weekdays", "weekly")
 LATE = datetime.timedelta(days=7)
 CFG = {"file": None, "post": None}
@@ -95,6 +97,7 @@ def run(t):
     """starts it; the caller holds LOCK and stores"""
     row = {"t": int(time.time() * 1000)}
     try:
+        roles.need("tasks")
         pid = t.get("project")
         if not pid:
             title = "%s · %s" % (t["title"][:60], datetime.datetime.now().strftime("%d/%m %H:%M"))
@@ -114,6 +117,8 @@ def listing():
 
 def save(b, dry=False):
     """a new task, or the changed one with this `id`; `dry` only says whether it could be"""
+    roles.need("tasks")
+
     def text(k, most):
         return str(b.get(k) or "").strip()[:most]
     t = {"title": text("title", 80), "prompt": text("prompt", 20000), "every": b.get("every"), "at": text("at", 5) or "09:00",
