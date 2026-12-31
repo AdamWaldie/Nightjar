@@ -164,7 +164,7 @@ def notes_file():
 def notes_key(p):
     """sessions on the same folder, or on copies of the same repository, share their notes"""
     folder = (p.get("git") or {}).get("root") or p.get("folder")
-    return os.path.realpath(folder) if folder else p["id"]
+    return os.path.realpath(folder) if folder and not tools.clients_root() else p["id"]   # with clients, each project (an incident) has its own
 
 
 def set_notes(p, words):
@@ -587,10 +587,13 @@ def system_text(c):
 def folder_guide(p):
     """(its name, its text) of the instructions a repository keeps for agents, at most a quarter of the context"""
     for name in ("CLAUDE.md", "AGENTS.md") if p.get("folder") else ():
-        try:
-            text = tools.text_of(tools.inside(p["folder"], name)).strip()
-        except (OSError, ValueError):
-            continue
+        found = []      # the client's own (what its analysts wrote about it), then the folder's
+        for folder in dict.fromkeys(f for f in (tools.client_folder(p["folder"]), p["folder"]) if f):
+            try:
+                found.append(tools.text_of(tools.inside(folder, name)).strip())
+            except (OSError, ValueError):
+                continue
+        text = "\n\n".join(t for t in found if t)
         if text:
             return name, tools.cut(text, max(3000, min(20000, ENGINE["context"] or 20000)))
 
@@ -886,7 +889,7 @@ def run_tool(R, a, i, x):
             out = web_tool(x["name"], args, a, step)
         else:
             changes_ok = may_change(c)
-            call = (connectors.prepare(x["name"], args, p.get("connectors"), not changes_ok) if c is not p else None) or tools.prepare(
+            call = (connectors.prepare(x["name"], args, p.get("connectors"), not changes_ok, tools.client_of(p.get("folder"))) if c is not p else None) or tools.prepare(
                 x["name"], args, p.get("folder"), bool(p.get("soc")), changes_ok)
             with COND:
                 step.update(call.shown, risk=call.risk)
@@ -978,7 +981,7 @@ def turn(R, a, i):
             planning = c is not p and mode_of(c) == "plan"
             schemas = ((THREAD_TOOLS if c is p else ASK_USER + (PLAN if planning else []))
                        + tools.schemas(p.get("folder"), bool(p.get("soc")), may_change(c))
-                       + (connectors.schemas(ENGINE["context"], p.get("connectors"), not may_change(c)) if c is not p else [])
+                       + (connectors.schemas(ENGINE["context"], p.get("connectors"), not may_change(c), tools.client_of(p.get("folder"))) if c is not p else [])
                        + (tools.WEB if (p.get("opts") or {}).get("web") else []) + (tools.SKILL if skill_names(p) else [])
                        + (tools.SAVE_SKILL if makes_skills(c, msgs) else []))
             if not R.holds:
@@ -1327,7 +1330,7 @@ def do(op, b, key=""):
         jobs.end(b["id"])
     if c and c["kind"] == "project":
         jobs.end(c["id"])
-        if not c.get("folder"):
+        if notes_key(c) == c["id"]:
             with COND:
                 set_notes(c, "")
         shutil.rmtree(files_kept(c), ignore_errors=True)
