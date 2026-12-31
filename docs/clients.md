@@ -22,6 +22,14 @@ A project belongs to the client whose folder its own folder is in.
 | Notes (`remember`) | belong to the project and are deleted with it. What should last goes in the client's `CLAUDE.md`, by hand |
 | Commands | run in [bubblewrap](https://github.com/containers/bubblewrap): they write in the project's folder, read the client's folder, and do not see this user's home, colibri's home or the other clients. Without `bwrap` (Windows, macOS) they are refused |
 
+## A hunt for every client
+
+In Scheduled, make a task whose folder is the clients' folder itself (`COLI_CLIENTS_DIR`), on a schedule or run by hand.
+It starts the same work once for each client, in a project of its own at `<client>/hunts/<name>-<time>`, so each
+sees only its client's connectors, `CLAUDE.md` and skills. When they have all ended (one that waits for your yes is not
+ended), their answers are sent to one more project, "<name> · all clients", which has no folder and so no connectors: the
+only place where the clients' findings are together. A server started again in the middle gathers what was answered.
+
 ## What it does not separate
 
 - A connector that is a command (CrowdStrike Falcon) is started outside the box, with the server's environment.

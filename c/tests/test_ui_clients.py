@@ -102,6 +102,43 @@ class ClientsTest(unittest.TestCase):
         with mock.patch.object(tools.shutil, "which", return_value="/usr/bin/bwrap"), self.assertRaises(ValueError):
             tools.boxed("ls", os.path.join(self.root, "outside"))
 
+    def test_a_hunt_runs_for_each_client_apart_and_is_gathered(self):
+        done, n = [], iter(range(99))
+
+        def do(op, b, key=""):
+            done.append((op, b))
+            return {"id": "p%d" % next(n)}
+        with mock.patch.object(projects, "do", do), mock.patch.object(projects.threading, "Thread") as thread, \
+                mock.patch.dict(projects.CONVS, {"p4": {"id": "p4", "kind": "project"}}, clear=True), mock.patch.object(projects, "save") as save:
+            out = projects.hunt({"title": "Odd logins", "prompt": "look for odd logins", "mode": "plan"})
+        made = [b for op, b in done if op == "create"]
+        self.assertEqual([tools.client_of(b.get("folder")) for b in made], ["acme", "bolt", ""])      # the last, for all: no folder
+        self.assertEqual([b["message"]["content"] for op, b in done if op == "send"], ["look for odd logins"] * 2)
+        self.assertEqual(out, {"id": "p4", "ids": {"acme": "p0", "bolt": "p2"}})
+        self.assertEqual(thread.call_args.kwargs["args"], ("p4", out["ids"], ""))
+        self.assertEqual(save.call_args.args[0]["hunt"], out["ids"])      # kept, for a server started again
+        convs = {"p0": {"id": "p0", "kind": "project", "state": "done", "messages": [{"role": "assistant", "content": "acme: nothing"}]},
+                 "p2": {"id": "p2", "kind": "project", "state": "done", "messages": [{"role": "assistant", "content": "bolt: one host"}]}}
+        del done[:]
+        convs["p4"] = {"id": "p4", "kind": "project", "hunt": out["ids"]}
+        with mock.patch.object(projects, "do", do), mock.patch.dict(projects.CONVS, convs, clear=True), mock.patch.object(projects, "save"):
+            projects.gather("p4", out["ids"])
+            self.assertNotIn("hunt", projects.CONVS["p4"])
+        (op, b), = done
+        self.assertEqual((op, b["id"]), ("send", "p4"))
+        self.assertIn('<client name="acme">\nacme: nothing\n</client>', b["message"]["content"])
+        self.assertIn('<client name="bolt">\nbolt: one host\n</client>', b["message"]["content"])
+
+    def test_a_task_on_the_clients_folder_is_a_hunt(self):
+        import schedule
+        posts = []
+        with mock.patch.dict(schedule.CFG, {"post": lambda op, b: posts.append((op, b)) or {"id": "all"}}), \
+                mock.patch.object(schedule.roles, "need"):
+            row = schedule.run({"title": "Odd logins", "prompt": "look", "folder": self.clients, "mode": "plan"})
+            schedule.run({"title": "One", "prompt": "look", "folder": self.one})
+        self.assertEqual((row["id"], [op for op, _ in posts]), ("all", ["hunt", "create", "send"]))
+        self.assertEqual(posts[0][1]["prompt"], "look")
+
 
 if __name__ == "__main__":
     unittest.main()
