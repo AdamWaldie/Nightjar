@@ -62,11 +62,11 @@ class GatewayKey(unittest.TestCase):
         with mock.patch.object(agents, "detect", lambda force=False: info):
             ok, msg = agents.launch("claude", "q38", "C:\\x", "", self.backend, "http://127.0.0.1:1")
             self.assertFalse(ok)
-            self.assertIn("chiave API", msg)
+            self.assertIn("API key", msg)
             self.assertNotIn("non ha il modello", msg)
             ok, msg = agents.launch("claude", "q38", "C:\\x", "wrong", self.backend, "http://127.0.0.1:1")
             self.assertFalse(ok)
-            self.assertIn("rifiuta la chiave", msg)
+            self.assertIn("refuses the API key", msg)
 
 
 class KeyCharacters(unittest.TestCase):
@@ -106,7 +106,7 @@ class KeyCharacters(unittest.TestCase):
                 before = len(_Gateway.seen)
                 ok, msg = self.launch(key)
                 self.assertFalse(ok)
-                self.assertIn("chiave API non valida", msg)
+                self.assertIn("API key not valid", msg)
                 self.assertEqual(len(_Gateway.seen), before)   # never sent anywhere
 
     def plan(self):
