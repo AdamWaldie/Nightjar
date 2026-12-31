@@ -36,8 +36,13 @@ class TeamTest(unittest.TestCase):
         self.assertNotIn("ports", A)
         self.assertNotIn("front", A["networks"])      # the sign-in is out of their reach too
         self.assertNotIn(A["environment"]["COLI_UI_PROXY_KEY"], caddy)
-        self.assertLess(caddy.index("request_header -X-Auth-Request-Email"), caddy.index("forward_auth"))
-        self.assertEqual(c["services"]["signin"]["environment"]["OAUTH2_PROXY_CLIENT_SECRET"], "a$$b%c")
+        for header in ("X-Auth-Id", "X-Auth-Roles", "X-Nightjar-Roles"):      # a caller's own are gone before the sign-in is asked
+            self.assertLess(caddy.index("request_header -" + header), caddy.index("forward_auth"))
+        door = json.loads(c["services"]["signin"]["environment"]["NIGHTJAR_DOOR"].replace("$$", "$"))
+        self.assertEqual((door["oidc"]["secret"], door["oidc"]["id"], door["oidc"]["roles"]), ("a$b%c", "oid", "roles"))
+        self.assertEqual(door["people"][ID % 3], {"at": a, "name": "alex"})
+        self.assertNotIn("COLI_UI_ROLES", A["environment"])      # no [role ...]: nothing is held back, as before
+        self.assertEqual(c["services"]["signin"]["networks"], ["front"])
         if os.name != "nt":
             for name in ("compose.json", "keys.json"):
                 self.assertEqual(stat.S_IMODE((self.dir / name).stat().st_mode), 0o600)
@@ -49,7 +54,40 @@ class TeamTest(unittest.TestCase):
         self.assertEqual([n[:7] for n in same], ["p-blair"])
         self.assertEqual(before[same[0]]["environment"], after[same[0]]["environment"])
 
+    def test_roles_local_people_and_shared_folders(self):
+        more = ("[local]\nsam = analyst, admin\n[role analyst]\ncan = commands, soc\neffort = high\ntokens = 8000\n"
+                "[shared]\nhandbook = alex, sam:view\n")
+        c, caddy = self.made("alex = %s\nblair = %s\n" % (ID % 3, ID % 4) + more)
+        a, b, sam = (c["services"][x] for x in sorted(c["services"]) if x.startswith("p-"))
+        self.assertEqual(json.loads(a["environment"]["COLI_UI_ROLES"]), {"analyst": {"can": ["commands", "soc"], "effort": "high", "tokens": 8000}})
+        door = json.loads(c["services"]["signin"]["environment"]["NIGHTJAR_DOOR"].replace("$$", "$"))
+        self.assertEqual(door["local"], {"sam": {"at": "p-sam-local", "roles": ["analyst", "admin"]}})
+        self.assertIn("header_up X-Nightjar-Roles {http.request.header.X-Auth-Roles}", caddy)
+        self.assertIn("s-handbook:/data/shared/handbook", a["volumes"])
+        self.assertIn("s-handbook:/data/shared/handbook:ro", sam["volumes"])      # the one who only reads cannot write: the kernel says so
+        self.assertFalse([v for v in b["volumes"] if "shared" in v])
+        self.assertNotIn("shares", b["depends_on"])
+        self.assertEqual(c["services"]["shares"]["cap_add"], ["CHOWN"])
+        self.assertEqual(c["services"]["shares"]["network_mode"], "none")
+
+    def test_only_local_people_or_another_provider(self):
+        c, _ = self.made("", "[server]\naddress = n.example.com\n[local]\nsam =\n")
+        self.assertIsNone(json.loads(c["services"]["signin"]["environment"]["NIGHTJAR_DOOR"])["oidc"])
+        other = "[server]\naddress = n.example.com\nissuer = https://id.example.com/\nclient = nightjar\nsecret = x\nroles = groups\n"
+        c, _ = self.made("alex = 00u1abcd\n", other)
+        door = json.loads(c["services"]["signin"]["environment"]["NIGHTJAR_DOOR"])
+        self.assertEqual((door["oidc"]["issuer"], door["oidc"]["id"], door["oidc"]["roles"]), ("https://id.example.com/", "sub", "groups"))
+        self.assertEqual(list(door["people"]), ["00u1abcd"])
+
     def test_what_is_refused(self):
+        one = "alex = %s\n" % (ID % 3)
+        for more in ("[role a]\ncan = everything\n", "[role a]\neffort = huge\n", "[role a]\ntokens = many\n", "[role a b]\ncan = soc\n",
+                     "[shared]\nx = nobody\n", "[shared]\nx = alex:write\n", "[local]\nalex = a\n", "[local]\nsam = a b\n", "[other]\na = b\n"):
+            with self.assertRaises(ValueError, msg=more):
+                self.made(one + more)
+        for server in (SERVER + "hours = 0\n", SERVER + "issuer = https://id.example.com\n", SERVER.replace("tenant", "issuer")):
+            with self.assertRaises(ValueError, msg=server):
+                self.made(one, server)
         one = "alex = %s\n" % (ID % 3)
         for people, server in ((one + "blair = %s\n" % (ID % 3), SERVER), ("alex = alex@example.com\n", SERVER),
                                ("a b { = %s\n" % (ID % 3), SERVER), ("", SERVER),

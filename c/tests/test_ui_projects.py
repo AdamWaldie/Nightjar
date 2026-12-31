@@ -704,6 +704,23 @@ class LoginTest(Served):
             self.assertEqual(self.call("/projects/create", {"title": "x"}, dict(me, **{"X-Nightjar-Proxy-Key": "k"}))[0], 401)
             self.assertEqual(self.call("/projects/create", {"title": "x"}, dict(me, Origin="http://evil.example"))[0], 403)
 
+    def test_the_proxy_says_the_roles_too(self):
+        key = "k" * 40
+        me = {"X-Nightjar-Proxy-Key": key, "X-Nightjar-User": "alex@example.com", "X-Nightjar-Roles": "reader"}
+        roles = sys.modules["roles"]
+        self.addCleanup(lambda: (setattr(roles, "POLICY", None), roles.NOW.update(roles=[], user="")))
+        with mock.patch.object(Handler, "proxy_key", key), mock.patch.object(roles, "POLICY", {"analyst": {"can": ["commands", "tasks"]}}):
+            self.assertEqual(self.call("/brand", None, me)[1]["can"], [])
+            pid = self.call("/projects/create", {"title": "x", "folder": str(self.home)}, me)[1]["id"]
+            code, said = self.call("/projects/shell", {"id": pid, "command": "echo hi"}, me)
+            self.assertEqual((code, "commands" in said["error"]), (403, True))
+            self.assertEqual(self.call("/projects/task_save", {"title": "t", "prompt": "p", "every": "daily"}, me)[0], 403)
+            # what the caller writes itself is not the proxy's word
+            self.assertEqual(self.call("/projects/shell", {"id": pid, "command": "echo hi"}, dict(me, **{"X-Nightjar-Proxy-Key": "no"}))[0], 401)
+            me["X-Nightjar-Roles"] = "analyst"
+            self.assertEqual(self.call("/brand", None, me)[1]["can"], ["commands", "tasks"])
+            self.assertEqual(self.call("/projects/shell", {"id": pid, "command": "echo hi"}, me)[0], 200)
+
 
 class SpeechTest(Served):
     def installed(self, kind):

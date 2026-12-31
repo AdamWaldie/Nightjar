@@ -43,6 +43,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   colours, and the name can be changed in Settings.
 - **For a team.** Everyone signs in with Microsoft Entra ID and has a container of their own, the engine shared
   (`docker/team.py`, `docs/cloud.md`).
+- **Roles, accounts and sessions for a team.** Roles come from the identity provider (Entra app roles, or another
+  OpenID Connect provider's claim) and decide who runs commands, uses connectors, plugins, scheduled tasks and the
+  security tools, and how much effort, how long an answer and how many threads. People without the provider sign in
+  with a password kept on the server. Sessions are the server's: an administrator sees them on `/auth/team`, ends them
+  and reads the sign-ins and refusals. Folders can be shared between people, to edit or only to read. The sign-in is
+  now `docker/door.py`; oauth2-proxy is gone, the Entra redirect address is unchanged. A computer with one user has
+  none of this.
 - **Harder to misuse.** A repository's own git settings run nothing when its folder is opened; a page a model wrote has the
   whole web and cannot reach this page or its login, which runs only its own scripts; a connector can ask for a login to itself only;
   hidden characters show in what you approve; sign out.

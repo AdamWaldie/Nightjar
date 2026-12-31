@@ -26,6 +26,7 @@ import urllib.request
 import zipfile
 
 import connectors
+import roles
 import tools
 
 MAX_ZIP = 60 << 20        # downloaded or sent
@@ -317,6 +318,7 @@ def market_url(repo, commit, source):
 
 def marketplace_add(b):
     """add a marketplace: a public GitHub repository (`url`) holding .claude-plugin/marketplace.json"""
+    roles.need("plugins")
     found = re.fullmatch(r"(?:https://)?github\.com/([\w-]+/[\w.-]+?)(?:\.git)?/?(?:/tree/([\w.-]+))?/?", str(b.get("url") or "").strip())
     if not found:
         raise ValueError("a link like https://github.com/owner/repository")
@@ -370,6 +372,7 @@ def from_catalog(p):
 
 def add(b):
     """install one of the list (`id`), a marketplace's (`market`, `plugin`), a public GitHub link (`url`) or a zip (`zip` in base64, `name` its file name)"""
+    roles.need("plugins")
     if b.get("id"):
         p = next((p for p in CATALOG if p["id"] == b["id"]), None)
         if p is None:

@@ -1,6 +1,6 @@
 ---
 title: "On a server"
-description: "colibri and its page on a server: one container with a password, or a team with Microsoft Entra ID and a container each."
+description: "colibri and its page on a server: one container with a password, or a team with sign-in, roles and a container each."
 ---
 
 # colibri on a server
@@ -51,11 +51,14 @@ settings are in the `colibri-data` volume: back it up.
 
 ## A team
 
-Everyone signs in with Microsoft Entra ID and gets a container of their own: their projects, files, connectors, commands
-and memory. The model and its engine are shared. Needed: Docker Compose, a host name for the server, ports 80 and 443.
+Everyone signs in and gets a container of their own: their projects, files, connectors, commands and memory. The model
+and its engine are shared. What each person may do there comes from their roles. Needed: Docker Compose, a host name
+for the server, ports 80 and 443.
 
 1. In Entra, register an application (this organization only) with the **Web** redirect address
    `https://YOUR-ADDRESS/oauth2/callback`, and make a client secret. Conditional access and MFA are set there, on it.
+   For roles, add **App roles** to the registration (their *Value* is the role's name here, such as `analyst` and
+   `admin`) and assign them to people or groups under Enterprise applications.
 2. Write `/srv/nightjar/team.ini`, readable by the administrator only (`chmod 600`):
 
    ```ini
@@ -66,11 +69,21 @@ and memory. The model and its engine are shared. Needed: Docker Compose, a host 
    secret = the client secret
    model = RedSage-Qwen3-8B
    gpu = no
+   # hours = 12                      how long a sign-in lasts
    # certificate = fullchain.pem     without these two Caddy gets a certificate, which needs a public address
    # key = privkey.pem
 
    [people]
    alex = the Object ID of that person (Entra, Users, the person's page)
+
+   [role analyst]
+   can = commands, connectors, plugins, tasks, soc
+   effort = high
+   tokens = 8000
+   threads = 8
+
+   [role everyone]
+   tokens = 2000
    ```
 
 3. From a copy of this repository:
@@ -80,22 +93,85 @@ and memory. The model and its engine are shared. Needed: Docker Compose, a host 
    docker compose -f /srv/nightjar/compose.json up -d --build --remove-orphans
    ```
 
-Run both again after a change of the list. Someone taken off it loses the container; the data stays in a volume
-(`docker volume ls`) until you remove it. An account disabled in Entra is out in about an hour; taking it off the list
-is at once. `team.ini`, `compose.json` and `keys.json` hold secrets: keep them out of a repository.
+Run both again after a change of the file. Someone taken off it loses the container; the data stays in a volume
+(`docker volume ls`) until you remove it. An account disabled at the provider is out within half an hour; taking it
+off the list is at once. `team.ini`, `compose.json` and `keys.json` hold secrets: keep them out of a repository.
+
+### Roles
+
+Without any `[role ...]` everyone on the list can do everything. With one, a person can do what their roles say and
+nothing else of this list; chatting, projects and editing a project's files are everybody's.
+
+| `can` | |
+|---|---|
+| `commands` | commands of the model and typed ones, background commands, Git, connectors that are a program, coding agents |
+| `connectors` | adding, signing in to and using connectors |
+| `plugins` | installing plugins and marketplaces |
+| `tasks` | scheduled tasks |
+| `soc` | the security tools |
+
+`effort` (`off`, `low`, `medium`, `high`, `max`), `tokens` (the longest answer) and `threads` (of a project at work at
+once) are limits. A person with several roles has all their powers, and of each limit the largest that one of those
+roles sets. `everyone` is a role all have. A change at the provider reaches a signed-in person within half an hour; a
+change of `team.ini` when the two commands are run again.
+
+The role `admin` opens `https://YOUR-ADDRESS/auth/team`: who is on the list, their roles, last sign-in and sessions,
+a button that ends a person's sessions, and the last sign-ins, wrong passwords and refusals. Ending the sessions of
+someone who signs in at the provider makes them sign in again; to keep them out, disable them there or take them off
+the list.
+
+### Another provider, or passwords
+
+Any OpenID Connect provider works in Entra's place: instead of `tenant`, write `issuer = https://...` as the provider
+names itself, and in `[people]` each person's `sub` there. `roles = groups` reads the roles from another claim of the
+ID token; `scope = openid profile email` changes what is asked for (Google refuses `offline_access`).
+
+People without an account at the provider get a password kept on this server:
+
+```ini
+[local]
+sam = analyst, admin
+```
+
+```sh
+docker compose -f /srv/nightjar/compose.json exec signin python3 /door.py password sam
+```
+
+prints a password that works once within a day, to choose their own (12 characters or more). An administrator makes
+a new one the same way, or on `/auth/team`. Five wrong passwords lock a name for 15 minutes. There is no second
+factor for these passwords, and they are not checked against lists of leaked ones: prefer the provider where there
+is one. `[people]` may be left out when everyone is in `[local]`. A name of `[local]` used again for somebody new
+gets the old container: remove its volume first.
+
+### A folder for several people
+
+```ini
+[shared]
+handbook = alex, sam:view
+```
+
+Each of them finds `/data/shared/handbook` and can make a project on it; `:view` only reads, which the system
+enforces. The sessions on it stay each person's own.
 
 What to know:
 
-- **Who did what**: `docker compose -f /srv/nightjar/compose.json logs web` has each request with its person, time and
-  address. What was asked and which commands ran is in that person's projects, not in this log.
-- **The engine is shared**: one model for all, changed in `team.ini`. When every place (`parallel`) is taken, requests wait.
-- **The administrator of the server can read everything** in the volumes, connector keys included.
+- **Who did what**: `/auth/team` and `docker compose -f /srv/nightjar/compose.json logs signin` have the sign-ins;
+  `logs web` has each request with its person, roles, time and address, a role's refusal as a 403. What was asked and
+  which commands ran is in that person's projects, not in these logs.
+- **A role is held by the person's own container.** Someone whose role has `commands` runs programs in it, and with
+  them can step over the limits of effort and answer length. The powers themselves, and one person's data against
+  another's, do not depend on that.
+- **The engine is shared**: one model for all, changed in `team.ini`. When every place (`parallel`) is taken, requests
+  wait. A role cannot choose another model, and `memory` is each person's, not a role's.
+- **The administrator of the server can read everything** in the volumes, connector keys and the provider's refresh
+  tokens included.
 - **Containers reach the internet** and what the server reaches. If a client's network is reachable from it, limit that
   with a firewall. They share the server's kernel: apply its updates.
 - **On a cloud machine, close the metadata address to the containers**: a command there could ask it for the machine's own
   identity. `iptables -I DOCKER-USER -d 169.254.169.254 -j DROP`, kept over restarts by your firewall's own means.
 - **Chats of the Chat tab are kept in the browser**, not on the server. Projects and sessions are on the server.
-- There is no sharing of a project between people: use a Git repository.
+- **Coming from the version with oauth2-proxy**: run the two commands again. Everyone signs in once more; the redirect
+  address at Entra stays as it is.
 
 ## A small laptop
 
