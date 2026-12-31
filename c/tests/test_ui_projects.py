@@ -861,6 +861,22 @@ class PluginTest(Served):
         self.assertEqual(self.call("/projects/marketplace_remove", {"id": "my-shop"})[1], {"ok": True})
         self.assertEqual(self.call("/projects/plugins")[1]["marketplaces"], [])
 
+    def test_plugins_at_the_top_of_a_marketplace_are_each_their_own_skills(self):
+        # anthropics/skills: every plugin is "./" with its list of skills
+        doc = json.dumps({"name": "Tops", "plugins": [
+            {"name": "docs", "description": "Documents", "source": "./", "skills": ["./skills/one", "./skills/two"]},
+            {"name": "api", "source": "./", "skills": ["./skills/three"]},
+            {"name": "out", "source": "./../elsewhere"}]})
+        files = dict({"tops-main/.claude-plugin/marketplace.json": doc},
+                     **{"tops-main/skills/%s/SKILL.md" % n: self.SKILL % n for n in ("one", "two", "three")})
+        with mock.patch.object(plugins, "github_zip", return_value=self.zip(files)):
+            self.assertEqual(self.call("/projects/marketplace_add", {"url": "https://github.com/me/tops"})[1]["plugins"], 2)
+            for name, skills in (("docs", ["one", "two"]), ("api", ["three"])):
+                d = self.call("/projects/plugin_add", {"market": "tops", "plugin": name})[1]
+                self.assertEqual((d["id"], d["skills"]), (name, skills))
+            self.assertEqual(self.call("/projects/plugin_add", {"market": "tops", "plugin": "out"})[0], 400)
+        self.assertEqual({p["id"]: p["about"] for p in plugins.installed()}, {"docs": "Documents", "api": ""})
+
 
 MCP = r"""
 import json, sys

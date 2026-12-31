@@ -1677,8 +1677,8 @@ def switch_model(path, force=False, tier=None, slots=None, default=False):
                 if nvidia and env.get("COLI_CUDA") != "1" and not _argval(argv, "--gpu"):
                     argv += ["--gpu", "auto"]
             if old and old["coli"]:
-                if old["pid"] == os.getppid():
-                    LIFE["switching"] = True   # `coli web` started this UI: it stays while that stops
+                if old["pid"] in (os.getppid(), LIFE["pid"]):
+                    LIFE["switching"] = True   # `coli web`, or the switch before, holds this UI: it stays while that stops
                 stop_gateway(old, job)
             log = spath("serve.log")
             job.update(state="starting", msg="avvio il nuovo modello")
@@ -1721,6 +1721,19 @@ def switch_model(path, force=False, tier=None, slots=None, default=False):
     return job
 
 
+def launch_pick():
+    """(tier, id, tok/s) of the model the Start a model page recommends here, ("", "", None) for none; None while the machine is being read"""
+    try:
+        app = _app()
+        m = app.machine()
+        if m is None:
+            return ("", "", None) if app.MACHINE["error"] else None
+        r = next(r for r in m.rows if r.get("recommended") and r.get("est"))
+        return {"hybrid": "gpu"}.get(r["est"]["tier"], r["est"]["tier"]), r["entry"].id, r["est"].get("tok_s")
+    except Exception:   # noqa: BLE001 - the page then shows no star
+        return "", "", None
+
+
 # ------------------------------------------------------------------ the API
 def get(path, q):
     """(status, body) for GET /models/..."""
@@ -1729,8 +1742,14 @@ def get(path, q):
     if path == "/models/catalog":
         inst = installed_rows()           # first: it calibrates the estimates
         rows = catalog_rows()
+        best, pick = best_per_tier(rows + [r for r in inst if r.get("tiers")]), launch_pick()
+        card = pick and next((r["tiers"][pick[0]] for r in rows if r["id"] == pick[1] and pick[0] in (r["tiers"] or {})), None)
+        if card:
+            best[pick[0]] = pick[1]       # the card of that tier is the model both pages recommend
+            if card.get("est", 0) is None:
+                card["est"] = pick[2]     # no estimate of this page's yet: the other page's
         return 200, {"machine": MACHINE, "eta": CAL["eta"], "cal": CAL, "catalog": rows, "installed": inst,
-                     "best": best_per_tier(rows + [r for r in inst if r.get("tiers")]),
+                     "best": best, "pick": pick and pick[1],
                      "in_use": gateway_model_dir(), "in_use_tier": gateway_tier(), "roots": roots(),
                      "can_switch": can_switch(), "gguf_arches": sorted(gguf_arches())}
     if path == "/models/local":       # what the page's model menu lists: quick, no estimates
