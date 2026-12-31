@@ -26,6 +26,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+import roles
 import tools
 
 VERSION = "2025-06-18"
@@ -273,11 +274,14 @@ def hello(link):
 
 
 def link_of(cid):
+    roles.need("connectors")
     with LOCK:
         link = LIVE.get(cid)
         if link and link.alive():
             return link
         c = find(cid)
+        if not c.get("url"):
+            roles.need("commands")      # this one is a program started here
         link = LIVE[cid] = Http(c) if c.get("url") else Stdio(c)
     try:
         hello(link)
@@ -555,7 +559,7 @@ def tool_id(cid, name):
 def offered(only=None, reading=False):
     """{the tool's name for the model: (connector, tool)}; `only`: these connectors; `reading`: tools said to change nothing"""
     try:
-        rows = load()
+        rows = load() if roles.can("connectors") else []
     except ValueError:
         return {}
     return {tool_id(c["id"], t["name"]): (c, t) for c in rows if c.get("on") and (only is None or c["id"] in only)

@@ -108,7 +108,7 @@ summary .chev{transition:transform var(--dur)}details:not([open])>summary .chev{
 .filechips{display:flex;gap:6px;flex-wrap:wrap}.filechips button{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink-soft);font:12px var(--mono);cursor:pointer;overflow-wrap:anywhere}.filechips button:hover{background:var(--surface-2)}
 .msg-user{position:relative}.msg-user .redo{position:absolute;right:calc(100% + 4px);top:50%;transform:translateY(-50%);opacity:0}.msg-user:hover .redo,.msg-user .redo:focus-visible{opacity:1}@media (hover:none){.msg-user .redo{opacity:.7}}
 .planmd{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-size:14px;max-height:50vh;overflow:auto;white-space:normal}
-#liveBox{flex:1;min-height:0;background:#fff}#liveBox iframe{width:100%;height:100%;border:0;display:block}#liveBox[hidden],#navArts[hidden],#signOut[hidden],.app[data-tab="code"] #navArts{display:none}.ptabs:has(#ptabLive:not([hidden])) .ptab svg{display:none}
+#liveBox{flex:1;min-height:0;background:#fff}#liveBox iframe{width:100%;height:100%;border:0;display:block}#liveBox[hidden],#navArts[hidden],#signOut[hidden],#teamLink[hidden],.app[data-tab="code"] #navArts{display:none}.ptabs:has(#ptabLive:not([hidden])) .ptab svg{display:none}
 .shellout{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;margin:6px 0 0;text-align:left;font:400 12.5px/1.6 var(--mono)}#panelChg pre span{cursor:pointer}#panelChg pre span:hover{outline:1px solid var(--line)}
 #jobList:not(:empty){margin-bottom:12px}.bgjob{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 6px;font-size:13px}.bgjob code{flex:1 1 calc(100% - 40px);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:12.5px}
 .navviews{display:flex;flex-direction:column}.navviews summary{list-style:none}.navviews details .navitem:not(summary){padding-left:41px}
@@ -874,7 +874,8 @@ a.cite{display:inline-grid;place-items:center;min-width:17px;height:17px;padding
           <button class="navitem" data-view="map"><span class="navitem__text">Mappa esperti</span></button></details>
         <button class="navitem" data-view="settings"><svg class="ic"><use href="#i-gear"/></svg><span class="navitem__text">Impostazioni</span></button>
       </div>
-      <a class="navitem" id="signOut" href="/oauth2/sign_out?rd=/oauth2/sign_in" hidden><svg class="ic"><use href="#i-back"/></svg><span class="navitem__text"><span>Esci</span> <small class="muted" data-noi18n></small></span></a>
+      <a class="navitem" id="teamLink" href="/auth/team" hidden><svg class="ic"><use href="#i-gear"/></svg><span class="navitem__text" data-noi18n>Team</span></a>
+      <a class="navitem" id="signOut" href="/auth/out" hidden><svg class="ic"><use href="#i-back"/></svg><span class="navitem__text"><span>Esci</span> <small class="muted" data-noi18n></small></span></a>
       <button class="navitem" id="themeBtn"><svg class="ic"><use id="themeIcon" href="#i-sun"/></svg><span class="navitem__text" id="themeText">Tema chiaro</span></button>
     </div>
   </aside>
@@ -3640,7 +3641,7 @@ $('#projDel').onclick=()=>dropProj(projEdit);$('#projArch').onclick=()=>{$('#mPr
 /* ================================================= the name and the tagline (ui/brand.py) */
 async function brand(b){const was=BRAND.name;try{BRAND=b||await jget('/brand')}catch(e){return}
   if(BRAND.name!==was)trTree(document.body,true);
-  if(BRAND.user||BRAND.login){$('#signOut').hidden=false;$('#signOut small').textContent=BRAND.user||''}
+  if(BRAND.user||BRAND.login){$('#signOut').hidden=false;$('#signOut small').textContent=BRAND.user||'';$('#teamLink').hidden=!BRAND.admin}
   document.title=BRAND.name;$('#tagline').textContent=BRAND.tagline;$('#brandName').value=BRAND.name;$('#brandTag').value=BRAND.tagline;
   for(const e of $$('.top__brand,.nav__brand'))e.textContent=BRAND.name}
 const setBrand=async()=>{const r=await fetch(url('/brand'),{method:'POST',headers:MH(),body:JSON.stringify({name:$('#brandName').value,tagline:$('#brandTag').value})});if(!r.ok)throw new Error(await errText(r));return r.json()};
