@@ -30,6 +30,10 @@ team.ini is yours; compose.json, Caddyfile and keys.json are written beside it. 
     [shared]                                 a folder several people's projects can use: /data/shared/handbook
     handbook = alex, sam:view
 
+    [space soc]                              a container several people enter: its projects, threads and files are theirs
+    people = alex, sam                       together. What is done there is allowed by the space's roles, not the person's
+    roles = analyst
+
 A person is known by the provider's ID, which is never given to someone else; a name or an address can be. The role
 `admin` opens /auth/team; `everyone` is a role all have. The sign-in is docker/door.py. Standard library only."""
 import configparser
@@ -73,7 +77,7 @@ def read(path):
     unknown = set(s) - set(OPTIONAL) - {"address"}
     if unknown:
         raise ValueError("[server]: not known: " + ", ".join(sorted(unknown)))
-    other = [x for x in ini.sections() if x not in ("server", "people", "local", "shared") and not x.startswith("role ")]
+    other = [x for x in ini.sections() if x not in ("server", "people", "local", "shared") and not x.startswith(("role ", "space "))]
     if other:
         raise ValueError("not known: [%s]" % "], [".join(other))
     if not re.fullmatch(r"[a-zA-Z0-9.-]+", s.get("address", "")):
@@ -121,7 +125,16 @@ def read(path):
         if not re.fullmatch(NAME, folder) or not rows or set(rows) - set(names) or set(rows.values()) - {"", "view"}:
             raise ValueError("[shared] %s: people of this file with a comma between, `name:view` for one who only reads" % folder)
         shared[folder] = {names[n]: bool(how) for n, how in rows.items()}
-    return s, who, policy, shared
+    spaces = {}
+    for x in ini.sections():
+        if x.startswith("space "):
+            n, sp = x[6:].strip(), dict(ini[x])
+            members, held = words(sp.get("people", "")), words(sp.get("roles", ""))
+            if (not re.fullmatch(NAME, n) or not members or set(members) - set(names) or set(sp) - {"people", "roles"}
+                    or any(not re.fullmatch(rules.NAME, r) for r in held)):
+                raise ValueError("[space %s]: a name in letters, digits and hyphens; people = of this file; roles = the space's" % n)
+            spaces["t-" + n] = {"name": n, "key": "space:" + n, "people": sorted(names[m] for m in members), "roles": held}
+    return s, who, policy, shared, spaces
 
 
 def keys(path, who):
@@ -185,16 +198,19 @@ def caddyfile(s, who):
 """ % (s["address"], "\ttls /certificate.pem /key.pem\n" if s["key"] else "", drop, " ".join(IDS), rows)
 
 
-def door(s, who):
-    """what docker/door.py is told: who may sign in, how, and which container is theirs"""
+def door(s, who, spaces):
+    """what docker/door.py is told: who may sign in, how, which container is theirs and which spaces they may enter"""
     oidc = {"issuer": s["issuer"] or "https://login.microsoftonline.com/%s/v2.0" % s["tenant"], "client": s["client"],
             "secret": s["secret"], "id": "oid" if s["tenant"] else "sub", "roles": s["roles"], "scope": s["scope"]}
     return {"address": s["address"], "hours": int(s["hours"]), "oidc": oidc if any("id" in p for p in who.values()) else None,
+            "spaces": {t["name"]: {"at": at, "people": t["people"], "roles": t["roles"]} for at, t in spaces.items()},
             "people": {p["id"]: {"at": at, "name": p["name"]} for at, p in who.items() if "id" in p},
             "local": {p["name"]: {"at": at, "roles": p["local"]} for at, p in who.items() if "local" in p}}
 
 
-def compose(s, who, policy, shared, k, folder):
+def compose(s, people, policy, shared, k, folder, spaces):
+    who = dict(people, **spaces)      # a space is one more container, kept apart like a person's
+    member = {at for t in spaces.values() for at in t["people"]}
     log = {"driver": "json-file", "options": {"max-size": "50m", "max-file": "20"}}
     shut = {"security_opt": ["no-new-privileges:true"], "cap_drop": ["ALL"], "restart": "unless-stopped", "logging": log}
     app = dict(shut, image="nightjar-app", init=True)
@@ -209,7 +225,7 @@ def compose(s, who, policy, shared, k, folder):
     # the image has Python and nothing of the sign-in: its one file comes from this copy of the repository
     signin = dict(app, networks=["front"], entrypoint=["python3", "/door.py"], healthcheck={"disable": True},
                   volumes=[os.path.join(REPO, "docker", "door.py") + ":/door.py:ro", "signin:/data"],
-                  environment={"NIGHTJAR_DOOR": json.dumps(door(s, who))})
+                  environment={"NIGHTJAR_DOOR": json.dumps(door(s, people, spaces))})
     web = dict(shut, image=CADDY, cap_add=["NET_BIND_SERVICE"], ports=["80:80", "443:443"], networks=["front"] + list(who),
                volumes=[os.path.join(folder, "Caddyfile") + ":/etc/caddy/Caddyfile:ro", "certificates:/data"],
                environment={"KEY_" + at.replace("-", "_"): k["people"][p["key"]] for at, p in who.items()})
@@ -228,7 +244,9 @@ def compose(s, who, policy, shared, k, folder):
                                             **({"shares": {"condition": "service_completed_successfully"}} if mine else {})),
                             environment=dict({"COLIBRI_ENGINE": "http://engine:8000", "COLI_API_KEY": k["engine"],
                                               "COLI_UI_PROXY_KEY": k["people"][p["key"]], "TZ": s["timezone"]},
-                                             **({"COLI_UI_ROLES": json.dumps(policy)} if policy else {})))
+                                             **({"COLI_UI_ROLES": json.dumps(policy)} if policy else {}),
+                                             **({"COLI_UI_SPACE": p["name"]} if at in spaces else {}),
+                                             **({"COLI_UI_SPACES": "yes"} if at in member else {})))
     # small ones of our own: Docker's default pool ends after about 30 networks
     nets = ipaddress.ip_network(s["subnet"]).subnets(new_prefix=28)
     whole = {"name": "nightjar", "services": services,
@@ -245,13 +263,13 @@ def write(path, text, mode):
 
 def main(path):
     folder = os.path.dirname(os.path.abspath(path))
-    s, who, policy, shared = read(path)
+    s, who, policy, shared, spaces = read(path)
     if os.name == "posix" and os.stat(path).st_mode & 0o077:
         print("Other users of this server can read %s, which holds the client secret: chmod 600 it" % path, file=sys.stderr)
-    k = keys(os.path.join(folder, "keys.json"), who)
+    k = keys(os.path.join(folder, "keys.json"), dict(who, **spaces))
     write(os.path.join(folder, "keys.json"), json.dumps(k, indent=1), 0o600)
-    write(os.path.join(folder, "compose.json"), compose(s, who, policy, shared, k, folder), 0o600)
-    write(os.path.join(folder, "Caddyfile"), caddyfile(s, who), 0o644)
+    write(os.path.join(folder, "compose.json"), compose(s, who, policy, shared, k, folder, spaces), 0o600)
+    write(os.path.join(folder, "Caddyfile"), caddyfile(s, dict(who, **spaces)), 0o644)
     print("%d people. Now: docker compose -f %s up -d --build --remove-orphans" % (len(who), os.path.join(folder, "compose.json")))
 
 

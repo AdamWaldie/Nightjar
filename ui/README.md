@@ -120,6 +120,19 @@ who can reach the proxy may use the key.
   the first time.
 - **Get a model** (in every model menu): security, abliterated (the refusals removed) and general models, or a
   search of Hugging Face, each installed and then used in that chat. No model's answers have been evaluated here.
+- **API models and remote compute** (`apimodels.py`): a provider's API, or your own server on a remote GPU machine or
+  cluster (vLLM, llama.cpp, colibri), by its address: anything that answers the OpenAI chat API. Add one under "Get a
+  model", tab "API / remote" (also offered on the first screen, so no local model is needed); its models then appear in
+  every model menu and in a project's settings, for chats, coordinators and threads. Chats and projects stay on this
+  computer, and each request sends the conversation to that service. Keys are kept in `<colibri's home>/providers.json`,
+  readable by its owner only, and are not sent to the page; only this machine or a login can use them. The address is
+  https, or http for this computer or a private network address written in numbers. An API model needs no engine slot,
+  so it runs beside the local model without a switch. **Claude** ("Claude (Anthropic)" in the same form) is asked through
+  Anthropic's own Messages API: the request and the streamed answer are translated in the server, with tools, pictures
+  in a message, the reasoning's summary, the effort, and the cache of what was read before. A request Claude declines
+  is run again on another model by Anthropic where the model allows it (`fallbacks`), else shown as an error. Claude's
+  reasoning is not sent back between turns. Not yet: an API model as the default of all, and pictures sent to one from
+  the Chat tab.
 - **Dictation and reading aloud**: the microphone writes with Whisper on this machine; an answer is read
   only by a voice installed on the computer, never by an online one.
 - **Files out**: an answer or a conversation is saved as Word, Markdown, JSON or, by printing, PDF. A thread that

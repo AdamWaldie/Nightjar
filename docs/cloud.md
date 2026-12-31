@@ -52,7 +52,7 @@ settings are in the `colibri-data` volume: back it up.
 ## A team
 
 Everyone signs in and gets a container of their own: their projects, files, connectors, commands and memory. The model
-and its engine are shared. What each person may do there comes from their roles. Needed: Docker Compose, a host name
+and its engine are shared; projects are shared in [a space](#a-space-for-several-people). What each person may do there comes from their roles. Needed: Docker Compose, a host name
 for the server, ports 80 and 443.
 
 1. In Entra, register an application (this organization only) with the **Web** redirect address
@@ -152,6 +152,32 @@ handbook = alex, sam:view
 
 Each of them finds `/data/shared/handbook` and can make a project on it; `:view` only reads, which the system
 enforces. The sessions on it stay each person's own.
+
+### A space for several people
+
+```ini
+[space soc]
+people = alex, sam
+roles = analyst
+```
+
+A space is one more container, which its people enter instead of their own: **Spaces** in the page's menu, or
+`https://YOUR-ADDRESS/auth/space`. What is there is everybody's of the space, live: the projects and sessions, their
+threads and messages (each with the name of who wrote it), the files, notes, connectors, skills and scheduled tasks.
+Anyone of the space can answer a thread's question, stop it or delete the project. **Your own** on the same page
+goes back.
+
+- What can be done in a space is what the space's `roles` allow, the same for all its people, whatever their own
+  roles are: a thread started by one goes on while another is there. Without `roles` it is the role `everyone`.
+- A connector signed in to there is used by all the space's people, with that one account.
+- A project is made in a space or in a person's own container, and stays there. To bring one over, put its folder in
+  a Git repository and start a session on it in the space.
+- A person taken out of `people` is out at the next request. A space taken off the file loses its container; its
+  volume (`nightjar_t-soc`) stays until you remove it.
+- The space is the browser's, not the tab's: a tab left open in another one says so and reloads.
+- Chats of the Chat tab are not in it: they are in each person's browser.
+- `/auth/team`'s log has who entered which space; `logs web` has each request with the person and, as `user_id`,
+  the container (`t-soc`).
 
 What to know:
 

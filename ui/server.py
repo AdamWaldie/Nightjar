@@ -28,7 +28,7 @@ import argparse, base64, hashlib, hmac, ipaddress, json, os, re, secrets, sys, t
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import agents, brand, connectors, docs, office, projects, responses_shim, roles, schedule, speech, web   # noqa: E402
+import agents, apimodels, brand, connectors, docs, office, projects, responses_shim, roles, schedule, speech, web   # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROXIED = ("/v1/", "/health", "/profile", "/experts", "/power")
@@ -433,6 +433,19 @@ class Handler(BaseHTTPRequestHandler):
             auth = self._session_auth_header()
             if auth:
                 headers["Authorization"] = auth
+        path, wrap = self.path, apimodels.same
+        if is_gateway and body and self.command == "POST" and path.split("?")[0] == "/v1/chat/completions" and b'"api:' in body:
+            try:      # a chat with an API model (apimodels.py): to its service, with the key kept here
+                asked = json.loads(body)
+                if isinstance(asked, dict) and apimodels.is_api(asked.get("model")):
+                    # the key is spent for whoever asks: only this machine or a login, as for the projects
+                    if not (self._local_ok(True) and (self._logged_in() or self._caller_local())):
+                        self.close_connection = True
+                        return self._json(403, {"error": {"message": "API models answer only this machine, or a login"}})
+                    u, path, headers, asked, wrap = apimodels.outgoing(asked)
+                    body = json.dumps(asked).encode()
+            except (ValueError, TypeError) as error:
+                return self._json(400, {"error": {"message": str(error)[:400]}})
         conn = responses_shim.gateway_connection(u)
 
         def unavailable(error):
@@ -444,13 +457,13 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(msg)
 
         try:
-            conn.request(self.command, self.path, body=body, headers=headers)
+            conn.request(self.command, path, body=body, headers=headers)
         except OSError as error:
             conn.close()
             return unavailable(error)
         with responses_shim._cancel_on_disconnect(self, conn) as disconnected:
             try:
-                resp = conn.getresponse()
+                resp = wrap(conn.getresponse())
             except OSError as error:
                 if disconnected.is_set():
                     self.close_connection = True
@@ -682,6 +695,10 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.urlparse(self.path).path
         if self._by_proxy():
             roles.seen(self.headers.get("X-Nightjar-Roles"), self.headers.get("X-Nightjar-User"))
+            # a tab opened in one space, after another tab changed it: what was written for one does not land in the other
+            if self.headers.get("X-Nightjar-Space", roles.SPACE) != roles.SPACE:
+                self.close_connection = True
+                return self._json(409, {"error": "This tab was opened in another space: reload it."})
         if self.password:
             if path == "/login" and self._by_proxy():
                 self.send_response(303)

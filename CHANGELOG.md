@@ -7,6 +7,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **API models and remote compute.** A provider's API or your own server on a remote GPU machine or cluster (any address
+  that answers the OpenAI chat API, and Claude through Anthropic's own API) can be added under "Get a model" and used in chats, projects and threads, beside or
+  without a local model. Conversations stay on this computer; keys stay in a file only its owner reads (`ui/README.md`).
 - **Projects.** A coordinator splits the work and starts worker threads that run at once in the server, edit files and
   run commands in the project's folder (asked for first by default), and go on with the page closed. Approvals, diffs,
   a thread beside its coordinator, an archive (`ui/README.md`). Each result is posted in the coordinator's conversation
@@ -50,6 +53,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   and reads the sign-ins and refusals. Folders can be shared between people, to edit or only to read. The sign-in is
   now `docker/door.py`; oauth2-proxy is gone, the Entra redirect address is unchanged. A computer with one user has
   none of this.
+- **Spaces for a team.** `[space NAME]` in `team.ini` makes a container several people enter from the page's menu:
+  its projects, threads, files, notes and connectors are theirs together and live, each message with its writer's
+  name. What is allowed there is the space's roles (`docs/cloud.md`).
 - **Harder to misuse.** A repository's own git settings run nothing when its folder is opened; a page a model wrote has the
   whole web and cannot reach this page or its login, which runs only its own scripts; a connector can ask for a login to itself only;
   hidden characters show in what you approve; sign out.
