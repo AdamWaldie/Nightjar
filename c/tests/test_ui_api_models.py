@@ -52,6 +52,46 @@ class Service(BaseHTTPRequestHandler):
         pass
 
 
+STREAM = [
+    {"type": "message_start", "message": {"usage": {"input_tokens": 5, "cache_read_input_tokens": 7}}},
+    {"type": "content_block_start", "index": 0, "content_block": {"type": "thinking", "thinking": ""}},
+    {"type": "content_block_delta", "index": 0, "delta": {"type": "thinking_delta", "thinking": "hm"}},
+    {"type": "content_block_delta", "index": 0, "delta": {"type": "signature_delta", "signature": "x"}},
+    {"type": "content_block_start", "index": 1, "content_block": {"type": "text", "text": ""}},
+    {"type": "content_block_delta", "index": 1, "delta": {"type": "text_delta", "text": "Hello"}},
+    {"type": "content_block_start", "index": 2, "content_block": {"type": "tool_use", "id": "toolu_1", "name": "ls", "input": {}}},
+    {"type": "content_block_delta", "index": 2, "delta": {"type": "input_json_delta", "partial_json": "{\"p\":"}},
+    {"type": "content_block_delta", "index": 2, "delta": {"type": "input_json_delta", "partial_json": "1}"}},
+    {"type": "content_block_stop", "index": 2},
+    {"type": "content_block_start", "index": 3, "content_block": {"type": "tool_use", "id": "toolu_2", "name": "pwd", "input": {}}},
+    {"type": "content_block_stop", "index": 3},
+    {"type": "message_delta", "delta": {"stop_reason": "tool_use"}, "usage": {"output_tokens": 9}},
+    {"type": "message_stop"}]
+
+
+class Messages(BaseHTTPRequestHandler):
+    """Anthropic's Messages API, as far as apimodels.py uses it"""
+    answer = STREAM
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        SEEN.append((self.path, dict(self.headers), body))
+        if "temperature" in body or self.headers.get("x-api-key") != "sk-ant" or not self.headers.get("anthropic-version"):
+            return self.out(400, json.dumps({"type": "error", "error": {"type": "invalid_request_error", "message": "bad request"}}).encode())
+        if body["model"] == "old" and "thinking" in body:
+            return self.out(400, json.dumps({"type": "error", "error": {"message": "adaptive thinking is not supported on this model"}}).encode())
+        self.out(200, b"".join(b"event: %s\ndata: %s\n\n" % (e["type"].encode(), json.dumps(e).encode()) for e in self.answer))
+
+    def out(self, code, data):
+        self.send_response(code)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, *a):
+        pass
+
+
 class Quiet(ui.Handler):
     def log_message(self, *a):
         pass
@@ -103,6 +143,62 @@ class ApiModelsTest(unittest.TestCase):
         self.assertEqual((path, auth), ("/v1/chat/completions", "Bearer sk-secret"))
         self.assertEqual(body, {"model": "big-1", "messages": [], "temperature": .5})
 
+    def claude(self, model="claude-opus-5-6", answer=STREAM):
+        """a page server in front of a Messages API with one model: the chat API's frames of its answer"""
+        Messages.answer = answer
+        service = self.serve(Messages)
+        apimodels.add({"name": "Claude", "kind": "anthropic", "base": "http://127.0.0.1:%d/v1" % service.server_port,
+                       "key": "sk-ant", "models": model})
+        front = self.serve(Quiet)
+        body = {"model": "api:claude/" + model, "stream": True, "temperature": .7, "reasoning_effort": "high", "enable_thinking": True,
+                "messages": [{"role": "system", "content": "Be brief."}, {"role": "user", "content": "hi"}],
+                "tools": [{"type": "function", "function": {"name": "ls", "parameters": {"type": "object"}}}]}
+        with patch.object(Quiet, "port", front.server_port, create=True):
+            for _ in range(2):      # as the page does: a refused effort is asked again without it
+                try:
+                    raw = urlopen(Request("http://127.0.0.1:%d/v1/chat/completions" % front.server_port, json.dumps(body).encode(),
+                                          {"Content-Type": "application/json", "X-Colibri-UI": "1"}), timeout=5).read()
+                    return [json.loads(f[5:]) for f in raw.decode().split("\n\n") if f.startswith("data: {")], raw
+                except HTTPError as e:
+                    error = json.load(e)["error"]
+                    if body.pop(error.get("param"), None) is None:
+                        raise AssertionError(error)
+
+    def test_claude_is_asked_through_the_messages_api(self):
+        frames, raw = self.claude()
+        path, headers, sent = SEEN[0]
+        self.assertEqual(path, "/v1/messages")
+        self.assertEqual(headers.get("anthropic-beta"), "server-side-fallback-2026-07-01")
+        self.assertEqual((sent["system"], sent["messages"]), ("Be brief.", [{"role": "user", "content": [{"type": "text", "text": "hi"}]}]))
+        self.assertEqual(sent["tools"], [{"name": "ls", "description": "", "input_schema": {"type": "object"}}])
+        self.assertEqual((sent["thinking"], sent["output_config"], sent["fallbacks"]),
+                         ({"type": "adaptive", "display": "summarized"}, {"effort": "high"}, "default"))
+        deltas = [f["choices"][0]["delta"] for f in frames]
+        self.assertEqual("".join(d.get("reasoning_content", "") for d in deltas), "hm")
+        self.assertEqual("".join(d.get("content", "") for d in deltas), "Hello")
+        calls = {}
+        for d in deltas:
+            for c in d.get("tool_calls") or []:
+                x = calls.setdefault(c["index"], {"id": "", "name": "", "args": ""})
+                x["id"], x["name"] = c.get("id") or x["id"], c["function"].get("name") or x["name"]
+                x["args"] += c["function"].get("arguments") or ""
+        self.assertEqual(calls, {0: {"id": "toolu_1", "name": "ls", "args": '{"p":1}'}, 1: {"id": "toolu_2", "name": "pwd", "args": "{}"}})
+        self.assertEqual(frames[-1]["choices"][0]["finish_reason"], "tool_calls")
+        self.assertEqual(frames[-1]["usage"], {"prompt_tokens": 12, "completion_tokens": 9, "total_tokens": 21})
+        self.assertTrue(raw.endswith(b"data: [DONE]\n\n"))
+
+    def test_an_older_claude_is_asked_again_without_the_effort(self):
+        frames, _ = self.claude("old")
+        self.assertIn("thinking", SEEN[0][2])
+        self.assertNotIn("thinking", SEEN[1][2])
+        self.assertNotIn("fallbacks", SEEN[1][2])
+        self.assertEqual(frames[-1]["choices"][0]["finish_reason"], "tool_calls")
+
+    def test_a_request_claude_declines_is_an_error(self):
+        frames, _ = self.claude(answer=[{"type": "message_start", "message": {}}, {"type": "message_delta", "delta": {
+            "stop_reason": "refusal", "stop_details": {"type": "refusal", "category": "cyber"}}}, {"type": "message_stop"}])
+        self.assertEqual(frames, [{"error": {"message": "Claude declined this request (cyber)."}}])
+
     def test_proxy_refuses_a_caller_that_is_not_this_machine(self):
         apimodels.add({"name": "gpu", "base": self.base, "key": "sk-secret", "models": "big-1"})
         front = self.serve(Quiet)
@@ -130,6 +226,25 @@ class ProjectOnApiModelTest(Served):
         self.assertEqual(projects.CONVS[pid]["messages"][-1]["content"], "from afar")
         self.assertEqual((SEEN[0][1], SEEN[0][2]["model"]), ("Bearer sk-secret", "big-1"))
         self.assertNotIn("enable_thinking", SEEN[0][2])
+        self.assertEqual(Backend.requests, [])
+
+    def test_a_project_on_claude(self):
+        SEEN.clear()
+        Messages.answer = [{"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "from Claude"}},
+                           {"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": {"output_tokens": 2}}, {"type": "message_stop"}]
+        service = ThreadingHTTPServer(("127.0.0.1", 0), Messages)
+        threading.Thread(target=service.serve_forever, args=(0.01,), daemon=True).start()
+        self.addCleanup(service.server_close)
+        self.addCleanup(service.shutdown)
+        self.assertEqual(self.call("/projects/provider_add", {"name": "Claude", "kind": "anthropic", "key": "sk-ant", "models": "old",
+                                                              "base": "http://127.0.0.1:%d/v1" % service.server_port})[0], 200)
+        pid = self.call("/projects/create", {"title": "T", "model": "api:claude/old"})[1]["id"]
+        self.call("/projects/send", {"id": pid, "message": {"content": "hello"}})
+        self.until(lambda: pid not in projects.RUNS)
+        self.assertEqual(projects.CONVS[pid]["messages"][-1]["content"], "from Claude")
+        self.assertEqual(len(SEEN), 2)      # the effort this model refuses, then without it
+        self.assertEqual(SEEN[1][2]["messages"][-1], {"role": "user", "content": [{"type": "text", "text": "hello"}]})
+        self.assertTrue(SEEN[1][2]["tools"])
         self.assertEqual(Backend.requests, [])
 
 

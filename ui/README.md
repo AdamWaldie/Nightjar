@@ -124,8 +124,12 @@ who can reach the proxy may use the key.
   computer, and each request sends the conversation to that service. Keys are kept in `<colibri's home>/providers.json`,
   readable by its owner only, and are not sent to the page; only this machine or a login can use them. The address is
   https, or http for this computer or a private network address written in numbers. An API model needs no engine slot,
-  so it runs beside the local model without a switch. Not yet: an API model as the default of all, pictures sent to one
-  from the Chat tab, and services that speak another API than OpenAI's chat one.
+  so it runs beside the local model without a switch. **Claude** ("Claude (Anthropic)" in the same form) is asked through
+  Anthropic's own Messages API: the request and the streamed answer are translated in the server, with tools, pictures
+  in a message, the reasoning's summary, the effort, and the cache of what was read before. A request Claude declines
+  is run again on another model by Anthropic where the model allows it (`fallbacks`), else shown as an error. Claude's
+  reasoning is not sent back between turns. Not yet: an API model as the default of all, and pictures sent to one from
+  the Chat tab.
 - **Dictation and reading aloud**: the microphone writes with Whisper on this machine; an answer is read
   only by a voice installed on the computer, never by an online one.
 - **Files out**: an answer or a conversation is saved as Word, Markdown, JSON or, by printing, PDF. A thread that

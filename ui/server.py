@@ -433,7 +433,7 @@ class Handler(BaseHTTPRequestHandler):
             auth = self._session_auth_header()
             if auth:
                 headers["Authorization"] = auth
-        path = self.path
+        path, wrap = self.path, apimodels.same
         if is_gateway and body and self.command == "POST" and path.split("?")[0] == "/v1/chat/completions" and b'"api:' in body:
             try:      # a chat with an API model (apimodels.py): to its service, with the key kept here
                 asked = json.loads(body)
@@ -442,10 +442,8 @@ class Handler(BaseHTTPRequestHandler):
                     if not (self._local_ok(True) and (self._logged_in() or self._caller_local())):
                         self.close_connection = True
                         return self._json(403, {"error": {"message": "API models answer only this machine, or a login"}})
-                    u, path, key, asked = apimodels.outgoing(asked)
+                    u, path, headers, asked, wrap = apimodels.outgoing(asked)
                     body = json.dumps(asked).encode()
-                    headers = dict({"Content-Type": "application/json", "User-Agent": "nightjar"},
-                                   **({"Authorization": "Bearer " + key} if key else {}))
             except (ValueError, TypeError) as error:
                 return self._json(400, {"error": {"message": str(error)[:400]}})
         conn = responses_shim.gateway_connection(u)
@@ -465,7 +463,7 @@ class Handler(BaseHTTPRequestHandler):
             return unavailable(error)
         with responses_shim._cancel_on_disconnect(self, conn) as disconnected:
             try:
-                resp = conn.getresponse()
+                resp = wrap(conn.getresponse())
             except OSError as error:
                 if disconnected.is_set():
                     self.close_connection = True

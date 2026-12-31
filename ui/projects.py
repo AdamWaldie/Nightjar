@@ -429,10 +429,14 @@ def call_model(R, msgs, schemas, a, i):
     if ENGINE["compaction"]:
         body["context_compaction"] = "auto"
     base, own = CFG["gateway"]()
-    key, path = own or R.key, "/v1/chat/completions"
-    if on_api(c):
-        base, path, key, body = apimodels.outgoing(dict(body, model=wanted_model(c)))
-    conn = responses_shim.gateway_connection(base)
+    key = own or R.key
+
+    def request():      # made again for each try: an API model's is translated from the body as it is then
+        if on_api(c):
+            return apimodels.outgoing(dict(body, model=wanted_model(c)))
+        return base, "/v1/chat/completions", dict(
+            {"Content-Type": "application/json"}, **({"Authorization": "Bearer " + key} if key else {})), body, apimodels.same
+    conn = responses_shim.gateway_connection(request()[0])
     t0 = time.monotonic()
     first, pieces, usage, finish, said, reason, calls = None, 0, None, None, "", "", []
     try:
@@ -440,9 +444,9 @@ def call_model(R, msgs, schemas, a, i):
         R.sock = conn.sock
         R.check()
         while True:
-            conn.request("POST", path, json.dumps(body).encode(), dict(
-                {"Content-Type": "application/json", "User-Agent": "nightjar"}, **({"Authorization": "Bearer " + key} if key else {})))
-            r = conn.getresponse()
+            _, path, heads, send, wrap = request()
+            conn.request("POST", path, json.dumps(send).encode(), heads)
+            r = wrap(conn.getresponse())
             if r.status == 200:
                 break
             raw = r.read(65536)
