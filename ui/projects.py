@@ -23,6 +23,7 @@ A thread can have a mode of its own.
     GET  /projects/skillbook, /skill, /skill_job; POST /projects/skill_save, /skill_remove, /skill_translate, /skill_stop
                                                (skillbook.py)
     GET  /projects/plugins; POST /projects/plugin_add, /plugin_remove, /marketplace_add, /marketplace_remove   (plugins.py)
+    GET  /projects/providers; POST /projects/provider_add, /provider_remove                (apimodels.py)
     GET  /projects/connectors, /connector_tools; POST /projects/connector_*              (connectors.py)
     GET  /projects/tasks; POST /projects/task_*                                          (schedule.py)
     GET  /projects/git|gitdiff|checks?id=ID; POST /projects/git_commit, /git_push, /git_pr   (gitwork.py)
@@ -47,6 +48,7 @@ import time
 import urllib.request
 import uuid
 
+import apimodels
 import connectors
 import gitwork
 import jobs
@@ -326,6 +328,11 @@ def wanted_model(c):
             or CFG["models"] and CFG["models"].default_model() or "")
 
 
+def on_api(c):
+    """its model is a service's (apimodels.py): no slot of the engine, no change of its model"""
+    return apimodels.is_api(wanted_model(c))
+
+
 def model_now():
     return (CFG["models"].gateway_model_dir() if CFG["models"] else None) or ""
 
@@ -334,6 +341,10 @@ def take(R):
     """a slot of the engine for one model call, on the model this conversation uses. The coordinator goes
     first; runs that need another model wait until the ones on this model are through, then it is changed."""
     c = R.conv
+    if on_api(c):
+        with COND:
+            R.check()
+            return set_state(c, "run")
     with COND:
         WAIT.append(R)
         WAIT.sort(key=lambda r: r.conv["kind"] == "thread")
@@ -419,7 +430,13 @@ def call_model(R, msgs, schemas, a, i):
         body["context_compaction"] = "auto"
     base, own = CFG["gateway"]()
     key = own or R.key
-    conn = responses_shim.gateway_connection(base)
+
+    def request():      # made again for each try: an API model's is translated from the body as it is then
+        if on_api(c):
+            return apimodels.outgoing(dict(body, model=wanted_model(c)))
+        return base, "/v1/chat/completions", dict(
+            {"Content-Type": "application/json"}, **({"Authorization": "Bearer " + key} if key else {})), body, apimodels.same
+    conn = responses_shim.gateway_connection(request()[0])
     t0 = time.monotonic()
     first, pieces, usage, finish, said, reason, calls = None, 0, None, None, "", "", []
     try:
@@ -427,16 +444,16 @@ def call_model(R, msgs, schemas, a, i):
         R.sock = conn.sock
         R.check()
         while True:
-            conn.request("POST", "/v1/chat/completions", json.dumps(body).encode(), dict(
-                {"Content-Type": "application/json"}, **({"Authorization": "Bearer " + key} if key else {})))
-            r = conn.getresponse()
+            _, path, heads, send, wrap = request()
+            conn.request("POST", path, json.dumps(send).encode(), heads)
+            r = wrap(conn.getresponse())
             if r.status == 200:
                 break
             raw = r.read(65536)
             try:
                 e = json.loads(raw).get("error")
                 # a level or a limit this family does not take: the same without it
-                if r.status == 400 and isinstance(e, dict) and e.get("param") in ("reasoning_effort", "thinking_budget") and body.pop(e["param"], None):
+                if r.status == 400 and isinstance(e, dict) and e.get("param") in ("reasoning_effort", "thinking_budget", "temperature") and body.pop(e["param"], None):
                     if r.will_close:
                         conn.close()
                         conn.connect()
@@ -987,7 +1004,7 @@ def turn(R, a, i):
             if not R.holds:
                 take(R)
             try:
-                if ENGINE["image"]:
+                if ENGINE["image"] and not on_api(c):
                     raise RuntimeError("a project needs a text model")
                 said, reason, calls = call_model(R, msgs, schemas if n < ROUNDS and idle < 6 else [], a, i)
             finally:
@@ -1293,9 +1310,11 @@ def set_models(c, b):
     for k in ("model", "worker_model"):
         if k in b:
             path = text(b, k, 4000)
-            if path and not (CFG["models"] and CFG["models"].under_roots(os.path.realpath(path))):
+            if apimodels.is_api(path):
+                apimodels.target(path)
+            elif path and not (CFG["models"] and CFG["models"].under_roots(os.path.realpath(path))):
                 raise ValueError(k + ": not one of the installed models")
-            c[k] = os.path.realpath(path) if path else ""
+            c[k] = path if not path or apimodels.is_api(path) else os.path.realpath(path)
 
 
 def settings(p, b):
@@ -1563,6 +1582,8 @@ def handle(method, path, query, body, key=""):
             return 200, schedule.listing()
         if method == "GET" and path == "/projects/connectors":
             return 200, connectors.listing()
+        if method == "GET" and path == "/projects/providers":
+            return 200, apimodels.listing()
         if method == "GET" and path == "/projects/connector_tools":
             return 200, {"tools": connectors.schemas(ENGINE["context"])}
         if method == "GET" and path == "/projects/plugins":
@@ -1602,6 +1623,9 @@ def handle(method, path, query, body, key=""):
                 return 200, diagram_lib(bool(b.get("get")))
             if op.startswith("connector_"):
                 return 200, connector(op, b)
+            if op in ("provider_add", "provider_remove"):
+                roles.need("connectors")      # like a connector: a key, and what is written goes to a service
+                return 200, apimodels.add(b) if op == "provider_add" else apimodels.remove(b.get("id"))
             if op in ("job_stop", "job_output"):
                 return 200, job(op, b)
             if op == "shell":

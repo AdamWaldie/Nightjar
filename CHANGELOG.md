@@ -7,6 +7,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **API models and remote compute.** A provider's API or your own server on a remote GPU machine or cluster (any address
+  that answers the OpenAI chat API, and Claude through Anthropic's own API) can be added under "Get a model" and used in chats, projects and threads, beside or
+  without a local model. Conversations stay on this computer; keys stay in a file only its owner reads (`ui/README.md`).
 - **Projects.** A coordinator splits the work and starts worker threads that run at once in the server, edit files and
   run commands in the project's folder (asked for first by default), and go on with the page closed. Approvals, diffs,
   a thread beside its coordinator, an archive (`ui/README.md`). Each result is posted in the coordinator's conversation
