@@ -15,6 +15,9 @@ sys.path.insert(0, str(C.parent / "ui"))
 from openai_server import APIServer   # noqa: E402
 import server as ui                 # noqa: E402
 
+# ui/tools.py now has the name of the c/tools package: the tests loaded after this one find its modules there too
+sys.modules["tools"].__path__ = [str(C / "tools")]
+
 
 class _FakeEngine:
     model_id = "colibri"
